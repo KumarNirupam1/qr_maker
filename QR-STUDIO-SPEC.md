@@ -1,0 +1,339 @@
+# QR Studio: detailed project spec
+
+Use this file as the source of truth for opencode, GitHub Copilot or any coding agent. Work in the phases at the bottom, one at a time, and verify each before moving on.
+
+---
+
+## 1. Product summary
+
+**QR Studio** is a website where anyone (individuals, creators, small companies) creates **textured, multi-color, brand-ready QR codes** and downloads them. Every code is **automatically scan-tested** in the browser before download.
+
+**Positioning:** "QR codes worth scanning." Art-direction first (halftone, duotone, paper grain, pixel, engraved), with a logo in the middle, frames, and use-case templates.
+
+**Core differentiators**
+1. Texture and art styles, not only dot shapes and gradients.
+2. **Scan check** with a clear Passed / Risky / Failed badge.
+3. Use-case templates (company logo, restaurant, wedding, link-in-bio, payment link, review link).
+4. Private by default: all rendering happens in the browser, no account needed for basic use.
+
+**Non-goals for v1:** AI-illustrated QR (artwork hiding a QR), dynamic/editable QR, accounts, scan analytics, server-side image storage.
+
+---
+
+## 2. Target users
+
+| User | Wants |
+|---|---|
+| Small business owner | Branded QR with logo for menu, review link, payment link, printed on cards/table stands |
+| Creator / freelancer | Pretty QR for link-in-bio, portfolio, business card |
+| Event/wedding host | Themed QR for invites and signage |
+| Developer/designer | Clean SVG/PNG export without sign-up |
+
+---
+
+## 3. Tech stack
+
+- **Next.js** (App Router) + **TypeScript** (strict) + **Tailwind CSS**
+- **Fonts:** `next/font` with Geist (or Inter). Optional serif for gallery captions.
+- **QR matrix:** `qrcode` (npm). Use `QRCode.create(text, { errorCorrectionLevel: 'H' })` and read `qr.modules.size` and `qr.modules.get(row, col)`.
+- **Scan check:** `jsqr` on `ImageData` from the rendered canvas.
+- **State:** React `useReducer` or `zustand`. Keep settings in a single serializable object so it can sync to URL query params for sharing.
+- **Tests:** Vitest for payload builders, matrix helpers and scan-check logic. Playwright optional later.
+- **Hosting:** Vercel. No database in v1.
+
+Install:
+```bash
+npx create-next-app@latest qr-studio --ts --tailwind --app --eslint
+cd qr-studio
+npm i qrcode jsqr zustand
+npm i -D vitest @types/qrcode
+```
+
+---
+
+## 4. Project structure
+
+```
+src/
+  app/
+    layout.tsx            # fonts, metadata, theme
+    page.tsx              # landing
+    create/page.tsx       # studio
+    gallery/page.tsx
+    pricing/page.tsx
+    globals.css           # design tokens, halftone + grain utilities
+  components/
+    landing/ Hero.tsx  MiniGenerator.tsx  StyleGallery.tsx  HowItWorks.tsx  PricingTeaser.tsx  FooterArt.tsx
+    studio/  Studio.tsx  PayloadForm.tsx  StylePicker.tsx  PalettePicker.tsx  ShapeControls.tsx
+             TextureControls.tsx  LogoUploader.tsx  FramePicker.tsx  PreviewCanvas.tsx
+             ScanBadge.tsx  DownloadBar.tsx
+    ui/      Button.tsx  Chip.tsx  Slider.tsx  ColorInput.tsx  Card.tsx
+  lib/
+    payload.ts            # build QR text for each type
+    matrix.ts             # get modules, reserved zones, quiet zone
+    render/
+      plan.ts             # builds a RenderPlan (list of primitives)
+      canvas.ts           # draws a RenderPlan on canvas
+      svg.ts              # serializes a RenderPlan to SVG (no-texture styles)
+      textures.ts         # grain, halftone helpers
+      frames.ts
+    scan.ts               # scan check
+    contrast.ts           # luminance and contrast ratio
+    presets.ts            # style presets as data
+    url-state.ts          # settings <-> query string
+  types/index.ts
+tests/
+```
+
+---
+
+## 5. Core types
+
+```ts
+export type PayloadType = 'url' | 'text' | 'wifi' | 'upi' | 'email' | 'phone' | 'vcard';
+
+export type ModuleShape = 'square' | 'rounded' | 'dot' | 'halftone' | 'pixel' | 'hatch';
+export type FinderShape = 'square' | 'rounded' | 'circle';
+
+export interface Fill {
+  kind: 'solid' | 'gradient';
+  colors: string[];        // 1 for solid, 2-3 for gradient
+  angle?: number;          // degrees, for gradient
+}
+
+export interface StyleSettings {
+  payloadType: PayloadType;
+  text: string;                    // final string encoded in the QR
+  moduleShape: ModuleShape;
+  finderShape: FinderShape;
+  fill: Fill;                      // dark modules
+  finderFill?: Fill;               // optional different color for finder patterns
+  background: Fill;
+  grain: number;                   // 0-1 overlay amount, light areas only
+  halftoneStrength: number;        // 0-1, module size variation for 'halftone'
+  logo?: { dataUrl: string; scale: number; padding: number; shape: 'square'|'circle'|'rounded' };
+  frame: { kind: 'none'|'card'|'ticket'|'stamp'; label?: string; labelColor?: string };
+  quietZone: number;               // modules, min 4
+  size: number;                    // export px, default 1024
+}
+
+export interface ScanResult {
+  status: 'passed' | 'risky' | 'failed';
+  tests: { name: string; ok: boolean }[];
+  contrastRatio: number;
+  notes: string[];
+}
+```
+
+---
+
+## 6. Payload builders (`lib/payload.ts`)
+
+- **url:** trim, add `https://` if no scheme, validate with `new URL()`.
+- **text:** as is.
+- **wifi:** `WIFI:T:<WPA|WEP|nopass>;S:<ssid>;P:<password>;H:<true|false>;;`. Escape `\`, `;`, `,`, `:` and `"` in ssid/password with a backslash.
+- **upi:** `upi://pay?pa=<id>&pn=<name>&am=<amount>&cu=INR&tn=<note>` (URL-encode values; amount optional).
+- **email:** `mailto:<address>?subject=<..>&body=<..>`.
+- **phone:** `tel:<number>`.
+- **vcard:** vCard 3.0 string with `FN`, `ORG`, `TEL`, `EMAIL`, `URL`.
+- Unit-test each builder, especially escaping.
+- Warn if encoded length is above ~300 characters (denser codes are harder to scan).
+
+---
+
+## 7. Rendering architecture
+
+Use a **RenderPlan** so canvas and SVG exports stay consistent.
+
+```ts
+type Primitive =
+  | { t: 'rect'; x: number; y: number; w: number; h: number; r?: number; fill: string | Gradient }
+  | { t: 'circle'; cx: number; cy: number; r: number; fill: string | Gradient }
+  | { t: 'path'; d: string; fill: string | Gradient }
+  | { t: 'image'; dataUrl: string; x: number; y: number; w: number; h: number; clip?: 'circle'|'rounded' }
+  | { t: 'text'; x: number; y: number; text: string; font: string; fill: string; anchor: 'middle'|'start' };
+```
+
+**Pipeline**
+1. Build the matrix with error correction **H**.
+2. Compute layout: `cell = size / (matrixSize + 2 * quietZone)`.
+3. Mark **protected zones:** three 7x7 finder patterns (plus 1-module separator), timing patterns, alignment patterns (read reserved bits if available; otherwise skip decorating them). Never distort finder patterns beyond the chosen finder shape.
+4. Draw background (solid or gradient) and, for light textured styles, a very faint dot pattern.
+5. Draw dark modules according to `moduleShape`:
+   - `square`: full cell. `rounded`: rounded rect (radius ~35% of cell, merge neighbors optional). `dot`: circle diameter ~85% of cell.
+   - `halftone`: circle whose radius varies slightly with position (for example a smooth gradient across the code), minimum radius ~38% of cell so it still scans.
+   - `pixel`: slightly inset squares with 1px gap, optional 2-tone shading.
+   - `hatch`: short diagonal strokes inside each cell (engraved look). Keep stroke coverage high.
+6. Draw finder patterns separately in `finderShape` and `finderFill`.
+7. **Logo zone:** if a logo exists, compute a centered box of at most **25% of the QR width**. Remove modules whose cells intersect the box (plus `padding`). Draw a light backing shape, then the logo.
+8. Apply **grain** as a low-opacity overlay only on light areas. Do not overlay dark modules in a way that lowers contrast.
+9. Draw the frame (card/ticket/stamp) and label around the plan.
+10. Return the plan. `canvas.ts` draws it; `svg.ts` serializes it. If grain/halftone-noise is on, SVG export either rasterizes the texture as an embedded image or is disabled with a tooltip.
+
+---
+
+## 8. Scan check (`lib/scan.ts`)
+
+Run after each render (debounced ~300 ms) on an offscreen canvas.
+
+Tests:
+1. Decode at full size with `jsQR`.
+2. Decode at 50% and 25% scale (simulates a small print or distant camera).
+3. Decode after a 1px blur (`ctx.filter = 'blur(1px)'`).
+4. Check the decoded text equals the input text.
+5. Compute the **contrast ratio** between the fill's darkest representative color and the background's lightest.
+
+Status:
+- `passed`: all decode tests pass and contrast is at least 4:1.
+- `risky`: full-size decode passes but at least one reduced/blur test fails, or contrast is 3:1 to 4:1.
+- `failed`: full-size decode fails, decoded text differs, or contrast is below 3:1.
+
+Notes shown to the user (examples): "Make dots darker", "Reduce texture", "Logo is too large", "Use a lighter background".
+Disable the primary download button when status is `failed` (allow a secondary "Download anyway").
+Be honest in the UI: "Passed our check. Always test a printed copy with your phone."
+
+---
+
+## 9. Presets (starting points; the scan check decides what actually ships)
+
+| Name | Dots | Background | Style notes |
+|---|---|---|---|
+| Terracotta Riso | `#B5431A` | `#F4E6D0` | halftone modules, medium grain, rounded finders |
+| Cobalt Statue | `#1F3FFF` | `#F2D98A` | halftone, strong dot variation, square finders |
+| Paper Ink | `#141414` | `#F4EFE6` | hatch modules, light grain, thin frame |
+| Himalaya Dusk | gradient `#1B3A8C` to `#3E6FD0` | `#F6F1E4` | rounded modules, soft grain |
+| Thar Sunset | gradient `#A83210` to `#D9601A` | `#FFF3E0` | dots, circle finders |
+| Pixel Cloud | gradient `#2F6FD6` to `#4C9BEA` | `#EAF4FF` | pixel modules, square finders |
+
+Keep the light end of any gradient dark enough to hold at least 3:1 against the background.
+
+---
+
+## 10. Use-case templates (`/gallery` and studio quick-start)
+
+Each template pre-fills payload type, style, frame and label:
+- **Company logo:** URL, logo-centered, card frame with company name.
+- **Restaurant menu:** URL to PDF/menu page, frame label "Scan for menu".
+- **Wedding:** URL (RSVP/photos), ticket frame, warm palette.
+- **Link-in-bio:** URL, rounded/pixel style, small frame.
+- **Payment:** UPI or payment link, frame label "Scan to pay". Warn users to double check the payee.
+- **Google review:** review URL, label "Loved it? Leave a review".
+
+---
+
+## 11. Design system
+
+**Tokens (CSS variables in `globals.css`)**
+```css
+:root{
+  --paper:#F4EFE6; --ink:#141414; --muted:#6B6458;
+  --terracotta:#B5431A; --cobalt:#1F3FFF; --sand:#F2D98A;
+  --radius-lg:24px; --radius-pill:999px;
+}
+@media (prefers-color-scheme: dark){ :root{ --paper:#14120F; --ink:#F4EFE6; --muted:#A39B8C; } }
+```
+
+**Look and feel**
+- Minimal top nav: logo left, links (Create, Gallery, Pricing), one black pill CTA right.
+- Hero: very large, tight-tracking sans headline ("QR codes worth scanning."), short subtext, two buttons ("Make yours", "See styles"), and a big rounded (24px) block with a **halftone graphic generated in code**.
+- Halftone utility: `background: radial-gradient(circle, var(--ink) 0.8px, transparent 1.2px) 0 0 / 6px 6px;` layered with `mix-blend-mode: multiply` over a flat color block.
+- Grain: inline SVG `feTurbulence` as a data-URI overlay at ~6-10% opacity.
+- Footer: full-width illustration (CSS/SVG pixel cloud or line mountains) with link columns over it. Create it with code; do not use third-party images.
+- Buttons: black pill, white text; secondary: outlined pill. Cards: 1px border, 24px radius, no heavy shadows.
+- Fully responsive, light and dark mode, visible focus rings, `prefers-reduced-motion` respected.
+
+**Do not copy any reference screenshots or images.** Recreate the *style* only.
+
+---
+
+## 12. Pages and behavior
+
+**`/` Landing**
+Hero, mini-generator (URL input plus 3 style chips, live preview and scan badge), style gallery (6 presets), "How it works" (type, style, scan check, download), pricing teaser, footer art.
+
+**`/create` Studio**
+Two-column on desktop, stacked on mobile.
+- Left: payload type tabs, content form, style preset grid, palette pickers, module/finder shape, texture sliders (grain, halftone), logo upload (resize to max 512px, warn on tiny or very busy logos), frame picker.
+- Right: sticky preview canvas, Scan badge with expandable details, Download bar (PNG always; SVG when allowed; PDF later).
+- Settings synced to URL query params so a design can be shared and restored.
+
+**`/gallery`**: template cards that open the studio prefilled.
+
+**`/pricing`**: Free vs Pro comparison (see below).
+
+---
+
+## 13. Monetization (to be tested, not assumed)
+
+- **Free:** standard presets, 800px PNG, small "Made with QR Studio" mark.
+- **Pro (one-time, roughly $3-5, to be validated):** 2048px PNG, SVG, print PDF, no mark, premium textures and frames.
+- Implement the gate in a single `entitlements` module so payment can be added later without touching the renderer.
+- Payments in phase 6: choose a provider that supports sellers in India (compare Gumroad, Lemon Squeezy, Razorpay international, PayPal; check current availability and fees). Use license keys verified by a small API route.
+- Rule: never make a downloaded static QR stop working if someone stops paying.
+
+---
+
+## 14. Quality requirements
+
+- Every preset passes the scan check with its default URL, and works on at least 2 real phones at 3 print sizes.
+- The scan badge never shows "Passed" when decoding fails.
+- Logo upload never silently breaks scanning (auto-shrink, or warn).
+- Lighthouse: Performance 90+, Accessibility 95+ on `/` and `/create`.
+- Rendering is debounced; large exports run off the main thread where possible.
+- No tracking by default. Privacy line on the site: "Your QR is generated in your browser."
+- Never use third-party copyrighted artwork. Logo uploads stay in the browser.
+
+---
+
+## 15. Build phases (give these to the agent one at a time)
+
+1. **Foundation:** scaffold the app, design tokens, fonts, layout, nav, footer shell, `/` and `/create` placeholders.
+2. **Landing page:** hero with code-generated halftone graphic, style gallery placeholders, footer art, responsive, dark mode.
+3. **Basic studio:** payload types and builders (with tests), `qrcode` matrix, simple canvas renderer (square/rounded/dot, solid/gradient, background), PNG download.
+4. **Logo and frames:** logo uploader, logo zone clearing, backing shape, card/ticket/stamp frames with label.
+5. **Scan check:** `scan.ts`, `contrast.ts`, ScanBadge, tests, disable-download logic and helpful notes.
+6. **Texture styles:** halftone, pixel, hatch, grain, the six presets, URL state sync, SVG export for supported styles.
+7. **Templates and gallery:** use-case templates and `/gallery`.
+8. **Pricing and payments:** entitlements module, Free vs Pro limits, provider integration.
+9. **Polish:** SEO metadata and OG image, accessibility pass, performance pass, real-device scan testing.
+
+---
+
+## 16. Prompts to paste (one per phase)
+
+**Phase 1**
+> Read QR-STUDIO-SPEC.md. Implement Phase 1 only: scaffold Next.js (App Router, TypeScript, Tailwind), add the design tokens from section 11, set up next/font, create the layout with nav and footer shell, and empty `/` and `/create` pages. Do not implement later phases. Run lint and build, and list anything unfinished.
+
+**Phase 3**
+> Implement Phase 3 from QR-STUDIO-SPEC.md. Create `lib/payload.ts` with unit tests (Vitest) for every payload type including WiFi escaping, `lib/matrix.ts` using `qrcode` with error correction H, a canvas renderer for square/rounded/dot modules with solid and gradient fills, and a Studio page with live preview and PNG download. Keep the RenderPlan structure from section 7 even if only some primitives are used.
+
+**Phase 5**
+> Implement Phase 5: `lib/scan.ts` and `lib/contrast.ts` per section 8, a ScanBadge component showing Passed/Risky/Failed with expandable notes, debounced checks on every settings change, and download gating. Add tests with known-good and deliberately bad low-contrast inputs.
+
+**Phase 6**
+> Implement Phase 6: halftone, pixel and hatch module shapes, grain overlay (light areas only), the six presets from section 9, URL query-param state sync, and SVG export for styles without raster texture. Every preset must pass the scan check; adjust colors if not.
+
+---
+
+## 17. Agent instruction file (save as `AGENTS.md` for opencode, or `.github/copilot-instructions.md` for Copilot)
+
+```md
+# Project rules
+- Read QR-STUDIO-SPEC.md before every task. Follow the phase I name; do not start later phases.
+- Next.js App Router, TypeScript strict, Tailwind. No `any` unless commented.
+- All QR rendering runs in the browser. No server storage of user content.
+- Use the RenderPlan abstraction for drawing; do not draw directly from UI components.
+- Error correction level is always H.
+- Never copy third-party images, fonts without a license, or reference screenshots. Create visuals with CSS/SVG/canvas.
+- Add or update tests for any logic in lib/. Run lint, type-check and tests before saying a task is done.
+- After each task, list what changed, what is untested, and any known scan-reliability risks.
+```
+
+---
+
+## 18. Open decisions (confirm before building)
+
+- Product name and domain.
+- Payment provider and Pro price.
+- Whether SVG export should rasterize textures or be limited to clean styles.
+- Whether to add a minimal blog/changelog for social media posts.
