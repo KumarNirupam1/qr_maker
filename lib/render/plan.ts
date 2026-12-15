@@ -1,6 +1,13 @@
 import type { QRCode } from "qrcode";
 
-import type { Fill, FinderShape, ModuleShape, StyleSettings } from "@/types";
+import type {
+  Fill,
+  FinderShape,
+  FrameOptions,
+  LogoOptions,
+  ModuleShape,
+  StyleSettings,
+} from "@/types";
 
 export type RenderPrimitive =
   | {
@@ -18,10 +25,47 @@ export type RenderPrimitive =
       cy: number;
       r: number;
       fill: Fill;
+    }
+  | {
+      t: "path";
+      d: string;
+      fill: Fill;
+    }
+  | {
+      t: "grain";
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      strength: number;
+      seed: number;
+    }
+  | {
+      t: "image";
+      dataUrl: string;
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      clip: LogoOptions["shape"];
+      radius?: number;
+    }
+  | {
+      t: "text";
+      x: number;
+      y: number;
+      text: string;
+      fontSize: number;
+      fontWeight: number;
+      fontFamily: string;
+      fill: string;
+      anchor: "start" | "middle" | "end";
     };
 
 export interface RenderPlan {
   size: number;
+  width: number;
+  height: number;
   cellSize: number;
   moduleCount: number;
   background: Fill;
@@ -31,6 +75,189 @@ export interface RenderPlan {
 const FINDER_SIZE = 7;
 const FINDER_ZONE = FINDER_SIZE + 1;
 const MIN_QUIET_ZONE = 4;
+export const MAX_LOGO_SCALE = 0.25;
+export const MIN_LOGO_SCALE = 0.08;
+export const MIN_HALFTONE_RADIUS_RATIO = 0.38;
+export const MAX_HALFTONE_RADIUS_RATIO = 0.48;
+export const GRAIN_SEED = 0x51a7;
+
+const HATCH_DIAGONAL_BANDS: readonly [number, number][] = [
+  [0.04, 0.48],
+  [0.58, 1.42],
+  [1.52, 1.96],
+];
+
+const FRAME_SPACING: Record<
+  Exclude<FrameOptions["kind"], "none">,
+  { side: number; top: number; bottom: number }
+> = {
+  card: { side: 2.2, top: 2.2, bottom: 5.4 },
+  ticket: { side: 2.2, top: 2.2, bottom: 5.8 },
+  stamp: { side: 1.8, top: 1.8, bottom: 4.6 },
+};
+
+const FRAME_FONT_FAMILY = "Geist, ui-sans-serif, system-ui, sans-serif";
+
+interface FrameSpacing {
+  side: number;
+  top: number;
+  bottom: number;
+}
+
+interface LayoutGeometry {
+  cellSize: number;
+  width: number;
+  height: number;
+  qrOriginX: number;
+  qrOriginY: number;
+  qrCoreSize: number;
+  offsetX: number;
+  offsetY: number;
+  spacing: FrameSpacing;
+}
+
+function getFrameSpacing(
+  frame: FrameOptions | undefined,
+): FrameSpacing {
+  if (!frame || frame.kind === "none") {
+    return { side: 0, top: 0, bottom: 0 };
+  }
+
+  return FRAME_SPACING[frame.kind];
+}
+
+function computeLayout(
+  totalModules: number,
+  quietZone: number,
+  exportSize: number,
+  spacing: FrameSpacing,
+): LayoutGeometry {
+  const widthModules = totalModules + spacing.side * 2;
+  const heightModules = totalModules + spacing.top + spacing.bottom;
+  const cellSize = Math.max(
+    1,
+    Math.floor(exportSize / Math.max(widthModules, heightModules)),
+  );
+  const width = Math.round(cellSize * widthModules);
+  const height = Math.round(cellSize * heightModules);
+  const offsetX = Math.round(cellSize * spacing.side);
+  const offsetY = Math.round(cellSize * spacing.top);
+  const qrCoreSize = cellSize * totalModules;
+  const qrOriginX = offsetX + quietZone * cellSize;
+  const qrOriginY = offsetY + quietZone * cellSize;
+
+  return {
+    cellSize,
+    width,
+    height,
+    offsetX,
+    offsetY,
+    qrCoreSize,
+    qrOriginX,
+    qrOriginY,
+    spacing,
+  };
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function roundCoordinate(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+function clipSquareByDiagonalSum(
+  points: Point[],
+  bound: number,
+  keepGreaterEqual: boolean,
+): Point[] {
+  if (points.length === 0) {
+    return points;
+  }
+
+  const result: Point[] = [];
+
+  for (let index = 0; index < points.length; index += 1) {
+    const current = points[index];
+    const next = points[(index + 1) % points.length];
+    const currentValue = current.x + current.y;
+    const nextValue = next.x + next.y;
+    const currentInside = keepGreaterEqual
+      ? currentValue >= bound
+      : currentValue <= bound;
+    const nextInside = keepGreaterEqual
+      ? nextValue >= bound
+      : nextValue <= bound;
+
+    if (currentInside) {
+      result.push(current);
+    }
+
+    if (currentInside !== nextInside) {
+      const t = (bound - currentValue) / (nextValue - currentValue);
+      result.push({
+        x: current.x + (next.x - current.x) * t,
+        y: current.y + (next.y - current.y) * t,
+      });
+    }
+  }
+
+  return result;
+}
+
+function hatchBandPath(
+  x: number,
+  y: number,
+  cellSize: number,
+  lowSum: number,
+  highSum: number,
+): string | null {
+  const unitSquare: Point[] = [
+    { x: 0, y: 0 },
+    { x: 1, y: 0 },
+    { x: 1, y: 1 },
+    { x: 0, y: 1 },
+  ];
+
+  const clipped = clipSquareByDiagonalSum(
+    clipSquareByDiagonalSum(unitSquare, lowSum, true),
+    highSum,
+    false,
+  );
+
+  if (clipped.length < 3) {
+    return null;
+  }
+
+  return `${clipped
+    .map(
+      (point, index) =>
+        `${index === 0 ? "M" : "L"} ${roundCoordinate(x + point.x * cellSize)} ${roundCoordinate(y + point.y * cellSize)}`,
+    )
+    .join(" ")} Z`;
+}
+
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+interface LogoGeometry {
+  clearBox: Box;
+  centerX: number;
+  centerY: number;
+  imageBox: Box;
+  shape: LogoOptions["shape"];
+  dataUrl: string;
+}
 
 function finderOrigins(moduleCount: number): [number, number][] {
   return [
@@ -53,14 +280,90 @@ function isFinderZone(row: number, column: number, moduleCount: number) {
   );
 }
 
-function addModule(
-  primitives: RenderPrimitive[],
-  shape: ModuleShape,
-  x: number,
-  y: number,
+function boxesIntersect(a: Box, b: Box): boolean {
+  return (
+    a.x < b.x + b.w &&
+    a.x + a.w > b.x &&
+    a.y < b.y + b.h &&
+    a.y + a.h > b.y
+  );
+}
+
+function computeLogoGeometry(
+  moduleCount: number,
   cellSize: number,
-  fill: Fill,
-) {
+  quietZone: number,
+  offsetX: number,
+  offsetY: number,
+  logo: LogoOptions | undefined,
+): LogoGeometry | null {
+  if (!logo || !logo.dataUrl) {
+    return null;
+  }
+
+  const matrixPx = moduleCount * cellSize;
+  const qrOriginX = offsetX + quietZone * cellSize;
+  const qrOriginY = offsetY + quietZone * cellSize;
+  const safeScale = Math.min(
+    MAX_LOGO_SCALE,
+    Math.max(MIN_LOGO_SCALE, logo.scale),
+  );
+  const clearSize = matrixPx * safeScale;
+  const centerX = qrOriginX + matrixPx / 2;
+  const centerY = qrOriginY + matrixPx / 2;
+  const clearBox: Box = {
+    x: centerX - clearSize / 2,
+    y: centerY - clearSize / 2,
+    w: clearSize,
+    h: clearSize,
+  };
+
+  const paddingPx = Math.min(
+    clearSize * 0.22,
+    Math.max(cellSize * 0.35, Math.max(0, logo.padding) * cellSize),
+  );
+  const imageSize = Math.max(cellSize, clearSize - paddingPx * 2);
+
+  return {
+    clearBox,
+    centerX,
+    centerY,
+    imageBox: {
+      x: centerX - imageSize / 2,
+      y: centerY - imageSize / 2,
+      w: imageSize,
+      h: imageSize,
+    },
+    shape: logo.shape,
+    dataUrl: logo.dataUrl,
+  };
+}
+
+interface ModuleContext {
+  shape: ModuleShape;
+  x: number;
+  y: number;
+  cellSize: number;
+  fill: Fill;
+  row: number;
+  column: number;
+  moduleCount: number;
+  halftoneStrength: number;
+}
+
+function addModule(primitives: RenderPrimitive[], context: ModuleContext) {
+  const {
+    shape,
+    x,
+    y,
+    cellSize,
+    fill,
+    row,
+    column,
+    moduleCount,
+    halftoneStrength,
+  } = context;
+
   switch (shape) {
     case "rounded":
       primitives.push({
@@ -82,6 +385,47 @@ function addModule(
         fill,
       });
       return;
+    case "halftone": {
+      const variation =
+        moduleCount > 1 ? (row + column) / (2 * (moduleCount - 1)) : 0.5;
+      const strength = clamp(halftoneStrength, 0, 1);
+      const maxRatio =
+        MIN_HALFTONE_RADIUS_RATIO +
+        (MAX_HALFTONE_RADIUS_RATIO - MIN_HALFTONE_RADIUS_RATIO) * strength;
+      const radiusRatio =
+        MIN_HALFTONE_RADIUS_RATIO +
+        (maxRatio - MIN_HALFTONE_RADIUS_RATIO) * variation;
+      primitives.push({
+        t: "circle",
+        cx: x + cellSize / 2,
+        cy: y + cellSize / 2,
+        r: cellSize * radiusRatio,
+        fill,
+      });
+      return;
+    }
+    case "pixel": {
+      const inset = clamp(cellSize * 0.045, 0.4, 1.2);
+      const side = Math.max(1, cellSize - inset * 2);
+      primitives.push({
+        t: "rect",
+        x: x + inset,
+        y: y + inset,
+        w: side,
+        h: side,
+        fill,
+      });
+      return;
+    }
+    case "hatch": {
+      for (const [lowSum, highSum] of HATCH_DIAGONAL_BANDS) {
+        const d = hatchBandPath(x, y, cellSize, lowSum, highSum);
+        if (d) {
+          primitives.push({ t: "path", d, fill });
+        }
+      }
+      return;
+    }
     default:
       primitives.push({ t: "rect", x, y, w: cellSize, h: cellSize, fill });
   }
@@ -154,6 +498,210 @@ function addFinder(primitives: RenderPrimitive[], options: FinderOptions) {
   });
 }
 
+function addLogoPrimitives(
+  primitives: RenderPrimitive[],
+  logo: LogoGeometry,
+  background: Fill,
+) {
+  if (logo.shape === "circle") {
+    primitives.push({
+      t: "circle",
+      cx: logo.centerX,
+      cy: logo.centerY,
+      r: logo.clearBox.w / 2,
+      fill: background,
+    });
+  } else {
+    primitives.push({
+      t: "rect",
+      x: logo.clearBox.x,
+      y: logo.clearBox.y,
+      w: logo.clearBox.w,
+      h: logo.clearBox.h,
+      radius: logo.shape === "rounded" ? logo.clearBox.w * 0.2 : undefined,
+      fill: background,
+    });
+  }
+
+  primitives.push({
+    t: "image",
+    dataUrl: logo.dataUrl,
+    x: logo.imageBox.x,
+    y: logo.imageBox.y,
+    w: logo.imageBox.w,
+    h: logo.imageBox.h,
+    clip: logo.shape,
+    radius: logo.shape === "rounded" ? logo.imageBox.w * 0.16 : undefined,
+  });
+}
+
+function firstFillColor(fill: Fill): string {
+  return fill.colors[0] ?? "#141414";
+}
+
+function addFrameBasePrimitives(
+  primitives: RenderPrimitive[],
+  frame: FrameOptions,
+  layout: LayoutGeometry,
+  settings: StyleSettings,
+) {
+  if (frame.kind === "none") {
+    return;
+  }
+
+  const { width, height, cellSize } = layout;
+  const isStamp = frame.kind === "stamp";
+  const borderWidth = Math.max(
+    2,
+    Math.round(cellSize * (isStamp ? 0.14 : 0.2)),
+  );
+  const outerRadius =
+    frame.kind === "card"
+      ? cellSize * 1.1
+      : frame.kind === "ticket"
+        ? cellSize * 0.9
+        : 0;
+  const innerRadius =
+    outerRadius > 0 ? Math.max(0, outerRadius - borderWidth) : undefined;
+
+  primitives.push({
+    t: "rect",
+    x: 0,
+    y: 0,
+    w: width,
+    h: height,
+    radius: outerRadius > 0 ? outerRadius : undefined,
+    fill: settings.fill,
+  });
+
+  primitives.push({
+    t: "rect",
+    x: borderWidth,
+    y: borderWidth,
+    w: Math.max(0, width - borderWidth * 2),
+    h: Math.max(0, height - borderWidth * 2),
+    radius: innerRadius,
+    fill: settings.background,
+  });
+
+  if (frame.kind === "ticket") {
+    const notchRadius = cellSize * 0.72;
+    const dividerY = layout.offsetY + layout.qrCoreSize + cellSize * 0.6;
+    primitives.push({
+      t: "circle",
+      cx: 0,
+      cy: dividerY,
+      r: notchRadius,
+      fill: settings.background,
+    });
+    primitives.push({
+      t: "circle",
+      cx: width,
+      cy: dividerY,
+      r: notchRadius,
+      fill: settings.background,
+    });
+
+    const dotRadius = Math.max(0.75, cellSize * 0.055);
+    const startX = layout.offsetX + cellSize * 0.8;
+    const endX = width - layout.offsetX - cellSize * 0.8;
+    const step = Math.max(4, cellSize * 0.7);
+    for (let x = startX; x <= endX; x += step) {
+      primitives.push({
+        t: "circle",
+        cx: x,
+        cy: dividerY,
+        r: dotRadius,
+        fill: settings.fill,
+      });
+    }
+    return;
+  }
+
+  if (frame.kind === "stamp") {
+    const perforationRadius = Math.max(1.5, cellSize * 0.42);
+    const step = Math.max(8, cellSize * 1.25);
+    const start = step / 2;
+
+    for (let x = start; x < width; x += step) {
+      primitives.push({
+        t: "circle",
+        cx: x,
+        cy: 0,
+        r: perforationRadius,
+        fill: settings.background,
+      });
+      primitives.push({
+        t: "circle",
+        cx: x,
+        cy: height,
+        r: perforationRadius,
+        fill: settings.background,
+      });
+    }
+
+    for (let y = start; y < height; y += step) {
+      primitives.push({
+        t: "circle",
+        cx: 0,
+        cy: y,
+        r: perforationRadius,
+        fill: settings.background,
+      });
+      primitives.push({
+        t: "circle",
+        cx: width,
+        cy: y,
+        r: perforationRadius,
+        fill: settings.background,
+      });
+    }
+  }
+}
+
+function addFrameLabelPrimitive(
+  primitives: RenderPrimitive[],
+  frame: FrameOptions,
+  layout: LayoutGeometry,
+  settings: StyleSettings,
+) {
+  if (frame.kind === "none") {
+    return;
+  }
+
+  const label = frame.label?.trim();
+  if (!label) {
+    return;
+  }
+
+  const bottomSpace = layout.height - (layout.offsetY + layout.qrCoreSize);
+  if (bottomSpace <= 0) {
+    return;
+  }
+
+  const availableWidth = Math.max(1, layout.width - layout.offsetX * 2);
+  const maxFontSize = Math.max(
+    8,
+    Math.min(layout.cellSize * 1.05, bottomSpace * 0.4),
+  );
+  const fitFontSize =
+    availableWidth / (Math.max(1, label.length) * 0.58);
+  const fontSize = Math.max(8, Math.min(maxFontSize, fitFontSize));
+  const labelColor = frame.labelColor?.trim() || firstFillColor(settings.fill);
+
+  primitives.push({
+    t: "text",
+    x: layout.width / 2,
+    y: layout.offsetY + layout.qrCoreSize + bottomSpace * 0.6,
+    text: label,
+    fontSize,
+    fontWeight: 600,
+    fontFamily: FRAME_FONT_FAMILY,
+    fill: labelColor,
+    anchor: "middle",
+  });
+}
+
 export function buildRenderPlan(
   qr: QRCode,
   settings: StyleSettings,
@@ -162,9 +710,39 @@ export function buildRenderPlan(
   const quietZone = Math.max(MIN_QUIET_ZONE, Math.round(settings.quietZone));
   const totalModules = moduleCount + quietZone * 2;
   const exportSize = Math.max(1, Math.floor(settings.size));
-  const cellSize = Math.max(1, Math.floor(exportSize / totalModules));
-  const size = cellSize * totalModules;
+  const layout = computeLayout(
+    totalModules,
+    quietZone,
+    exportSize,
+    getFrameSpacing(settings.frame),
+  );
+  const { cellSize, width, height, qrOriginX, qrOriginY } = layout;
+  const size = Math.max(width, height);
   const primitives: RenderPrimitive[] = [];
+
+  addFrameBasePrimitives(primitives, settings.frame, layout, settings);
+
+  const logoGeometry = computeLogoGeometry(
+    moduleCount,
+    cellSize,
+    quietZone,
+    layout.offsetX,
+    layout.offsetY,
+    settings.logo,
+  );
+  const grainStrength = clamp(settings.grain, 0, 1);
+
+  if (grainStrength > 0) {
+    primitives.push({
+      t: "grain",
+      x: 0,
+      y: 0,
+      w: width,
+      h: height,
+      strength: grainStrength,
+      seed: GRAIN_SEED,
+    });
+  }
 
   for (let row = 0; row < moduleCount; row += 1) {
     for (let column = 0; column < moduleCount; column += 1) {
@@ -176,14 +754,40 @@ export function buildRenderPlan(
         continue;
       }
 
-      addModule(
-        primitives,
-        settings.moduleShape,
-        (column + quietZone) * cellSize,
-        (row + quietZone) * cellSize,
+      const x = qrOriginX + column * cellSize;
+      const y = qrOriginY + row * cellSize;
+
+      if (
+        logoGeometry &&
+        boxesIntersect(
+          { x, y, w: cellSize, h: cellSize },
+          logoGeometry.clearBox,
+        )
+      ) {
+        continue;
+      }
+
+      const isProtected =
+        row === 6 ||
+        column === 6 ||
+        Boolean(qr.modules.isReserved(row, column));
+      const effectiveShape: ModuleShape = isProtected
+        ? settings.moduleShape === "rounded"
+          ? "rounded"
+          : "square"
+        : settings.moduleShape;
+
+      addModule(primitives, {
+        shape: effectiveShape,
+        x,
+        y,
         cellSize,
-        settings.fill,
-      );
+        fill: settings.fill,
+        row,
+        column,
+        moduleCount,
+        halftoneStrength: settings.halftoneStrength,
+      });
     }
   }
 
@@ -191,8 +795,8 @@ export function buildRenderPlan(
 
   for (const [row, column] of finderOrigins(moduleCount)) {
     addFinder(primitives, {
-      x: (column + quietZone) * cellSize,
-      y: (row + quietZone) * cellSize,
+      x: qrOriginX + column * cellSize,
+      y: qrOriginY + row * cellSize,
       cellSize,
       shape: settings.finderShape,
       fill: finderFill,
@@ -200,8 +804,16 @@ export function buildRenderPlan(
     });
   }
 
+  if (logoGeometry) {
+    addLogoPrimitives(primitives, logoGeometry, settings.background);
+  }
+
+  addFrameLabelPrimitive(primitives, settings.frame, layout, settings);
+
   return {
     size,
+    width,
+    height,
     cellSize,
     moduleCount,
     background: settings.background,

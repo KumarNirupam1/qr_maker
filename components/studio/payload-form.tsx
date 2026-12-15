@@ -1,0 +1,446 @@
+"use client";
+
+import { useState } from "react";
+import { AlertTriangle } from "lucide-react";
+
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  buildPayload,
+  DEFAULT_PAYLOAD_DRAFTS,
+  hydrateDraftsFromPayload,
+  type PayloadDrafts,
+} from "@/lib/payload";
+import { useStudioStore } from "@/lib/studio-store";
+import type { PayloadType } from "@/types";
+
+const PAYLOAD_TABS: { value: PayloadType; label: string }[] = [
+  { value: "url", label: "URL" },
+  { value: "text", label: "Text" },
+  { value: "wifi", label: "Wi-Fi" },
+  { value: "upi", label: "UPI" },
+  { value: "email", label: "Email" },
+  { value: "phone", label: "Phone" },
+  { value: "vcard", label: "vCard" },
+];
+
+interface PayloadFormProps {
+  onPayloadChange?: () => void;
+}
+
+export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
+  const payloadType = useStudioStore((state) => state.settings.payloadType);
+  const setPayload = useStudioStore((state) => state.setPayload);
+
+  const [drafts, setDrafts] = useState<PayloadDrafts>(() => {
+    const current = useStudioStore.getState();
+    if (current.hydrationVersion === 0) {
+      return DEFAULT_PAYLOAD_DRAFTS;
+    }
+    return hydrateDraftsFromPayload(
+      current.settings.payloadType,
+      current.settings.text,
+      DEFAULT_PAYLOAD_DRAFTS,
+    );
+  });
+  const [touched, setTouched] = useState<Record<PayloadType, boolean>>({
+    url: false,
+    text: false,
+    wifi: false,
+    upi: false,
+    email: false,
+    phone: false,
+    vcard: false,
+  });
+
+  const activeResult = buildPayload(payloadType, drafts);
+  const showValidationError = touched[payloadType] && !activeResult.ok;
+
+  function applyDrafts(
+    nextType: PayloadType,
+    nextDrafts: PayloadDrafts,
+    markTouched: boolean,
+  ) {
+    setDrafts(nextDrafts);
+    if (markTouched) {
+      setTouched((prev) => ({ ...prev, [nextType]: true }));
+    }
+
+    const result = buildPayload(nextType, nextDrafts);
+    setPayload(nextType, result.ok ? result.value : "");
+    onPayloadChange?.();
+  }
+
+  function updateSection<K extends PayloadType>(
+    type: K,
+    patch: Partial<PayloadDrafts[K]>,
+  ) {
+    const nextDrafts: PayloadDrafts = {
+      ...drafts,
+      [type]: { ...drafts[type], ...patch },
+    };
+    applyDrafts(type, nextDrafts, true);
+  }
+
+  return (
+    <div className="grid gap-4">
+      <Tabs
+        value={payloadType}
+        onValueChange={(value) => {
+          const nextType = value as PayloadType;
+          applyDrafts(nextType, drafts, false);
+        }}
+      >
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 p-1">
+          {PAYLOAD_TABS.map((tab) => (
+            <TabsTrigger
+              key={tab.value}
+              value={tab.value}
+              className="flex-none px-2.5 py-1 text-xs sm:text-sm"
+            >
+              {tab.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+
+        <TabsContent value="url" className="pt-2">
+          <div className="grid gap-2">
+            <Label htmlFor="payload-url">Website URL</Label>
+            <Input
+              id="payload-url"
+              value={drafts.url.url}
+              onChange={(event) =>
+                updateSection("url", { url: event.target.value })
+              }
+              placeholder="https://qrstudio.in"
+              autoComplete="off"
+              spellCheck={false}
+              className="h-10 px-3"
+            />
+            <p className="text-xs text-muted-foreground">
+              Links without a scheme automatically use https://.
+            </p>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="text" className="pt-2">
+          <div className="grid gap-2">
+            <Label htmlFor="payload-text">Plain text</Label>
+            <Textarea
+              id="payload-text"
+              value={drafts.text.text}
+              onChange={(event) =>
+                updateSection("text", { text: event.target.value })
+              }
+              placeholder="Enter any message, note, or code"
+              rows={3}
+            />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="wifi" className="pt-2">
+          <div className="grid gap-3">
+            <div className="grid gap-2">
+              <Label htmlFor="payload-wifi-ssid">Network name (SSID)</Label>
+              <Input
+                id="payload-wifi-ssid"
+                value={drafts.wifi.ssid}
+                onChange={(event) =>
+                  updateSection("wifi", { ssid: event.target.value })
+                }
+                placeholder="Cafe Guest Wi-Fi"
+                autoComplete="off"
+                className="h-10 px-3"
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="payload-wifi-security">Security</Label>
+                <Select
+                  value={drafts.wifi.encryption}
+                  onValueChange={(value) => {
+                    if (
+                      value === "WPA" ||
+                      value === "WEP" ||
+                      value === "nopass"
+                    ) {
+                      updateSection("wifi", { encryption: value });
+                    }
+                  }}
+                >
+                  <SelectTrigger id="payload-wifi-security" className="h-10 w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="WPA">WPA / WPA2</SelectItem>
+                    <SelectItem value="WEP">WEP</SelectItem>
+                    <SelectItem value="nopass">No password</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="payload-wifi-password">Password</Label>
+                <Input
+                  id="payload-wifi-password"
+                  type="text"
+                  disabled={drafts.wifi.encryption === "nopass"}
+                  value={drafts.wifi.password}
+                  onChange={(event) =>
+                    updateSection("wifi", { password: event.target.value })
+                  }
+                  placeholder={
+                    drafts.wifi.encryption === "nopass"
+                      ? "Not required"
+                      : "Network password"
+                  }
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="h-10 px-3"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-border/70 px-3 py-2.5">
+              <Label htmlFor="payload-wifi-hidden" className="cursor-pointer text-xs">
+                Hidden network
+              </Label>
+              <Switch
+                id="payload-wifi-hidden"
+                checked={drafts.wifi.hidden}
+                onCheckedChange={(checked) =>
+                  updateSection("wifi", { hidden: checked })
+                }
+              />
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="upi" className="pt-2">
+          <div className="grid gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="payload-upi-id">UPI ID</Label>
+                <Input
+                  id="payload-upi-id"
+                  value={drafts.upi.pa}
+                  onChange={(event) =>
+                    updateSection("upi", { pa: event.target.value })
+                  }
+                  placeholder="shop@okaxis"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="h-10 px-3"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="payload-upi-name">Payee name</Label>
+                <Input
+                  id="payload-upi-name"
+                  value={drafts.upi.pn}
+                  onChange={(event) =>
+                    updateSection("upi", { pn: event.target.value })
+                  }
+                  placeholder="Roast & Co"
+                  autoComplete="off"
+                  className="h-10 px-3"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="payload-upi-amount">Amount in INR (optional)</Label>
+                <Input
+                  id="payload-upi-amount"
+                  inputMode="decimal"
+                  value={drafts.upi.am ?? ""}
+                  onChange={(event) =>
+                    updateSection("upi", { am: event.target.value })
+                  }
+                  placeholder="250"
+                  className="h-10 px-3"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="payload-upi-note">Note (optional)</Label>
+                <Input
+                  id="payload-upi-note"
+                  value={drafts.upi.tn ?? ""}
+                  onChange={(event) =>
+                    updateSection("upi", { tn: event.target.value })
+                  }
+                  placeholder="Table 4 order"
+                  className="h-10 px-3"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+              <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                Double-check your UPI ID and payee name by scanning with your
+                phone before printing.
+              </span>
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="email" className="pt-2">
+          <div className="grid gap-3">
+            <div className="grid gap-2">
+              <Label htmlFor="payload-email-address">Email address</Label>
+              <Input
+                id="payload-email-address"
+                type="email"
+                value={drafts.email.address}
+                onChange={(event) =>
+                  updateSection("email", { address: event.target.value })
+                }
+                placeholder="hello@qrstudio.in"
+                autoComplete="off"
+                className="h-10 px-3"
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="payload-email-subject">Subject (optional)</Label>
+              <Input
+                id="payload-email-subject"
+                value={drafts.email.subject ?? ""}
+                onChange={(event) =>
+                  updateSection("email", { subject: event.target.value })
+                }
+                placeholder="Quick question"
+                className="h-10 px-3"
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="payload-email-body">Message (optional)</Label>
+              <Textarea
+                id="payload-email-body"
+                value={drafts.email.body ?? ""}
+                onChange={(event) =>
+                  updateSection("email", { body: event.target.value })
+                }
+                placeholder="Prefilled message"
+                rows={2}
+              />
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="phone" className="pt-2">
+          <div className="grid gap-2">
+            <Label htmlFor="payload-phone">Phone number</Label>
+            <Input
+              id="payload-phone"
+              type="tel"
+              value={drafts.phone.number}
+              onChange={(event) =>
+                updateSection("phone", { number: event.target.value })
+              }
+              placeholder="+91 98765 43210"
+              autoComplete="off"
+              className="h-10 px-3"
+            />
+            <p className="text-xs text-muted-foreground">
+              Include country code (e.g. +91 or +1) for international callers.
+            </p>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="vcard" className="pt-2">
+          <div className="grid gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="payload-vcard-name">Full name</Label>
+                <Input
+                  id="payload-vcard-name"
+                  value={drafts.vcard.fullName}
+                  onChange={(event) =>
+                    updateSection("vcard", { fullName: event.target.value })
+                  }
+                  placeholder="Asha Verma"
+                  className="h-10 px-3"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="payload-vcard-org">Company (optional)</Label>
+                <Input
+                  id="payload-vcard-org"
+                  value={drafts.vcard.org ?? ""}
+                  onChange={(event) =>
+                    updateSection("vcard", { org: event.target.value })
+                  }
+                  placeholder="Studio North"
+                  className="h-10 px-3"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="payload-vcard-phone">Phone (optional)</Label>
+                <Input
+                  id="payload-vcard-phone"
+                  type="tel"
+                  value={drafts.vcard.phone ?? ""}
+                  onChange={(event) =>
+                    updateSection("vcard", { phone: event.target.value })
+                  }
+                  placeholder="+91 98765 43210"
+                  className="h-10 px-3"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="payload-vcard-email">Email (optional)</Label>
+                <Input
+                  id="payload-vcard-email"
+                  type="email"
+                  value={drafts.vcard.email ?? ""}
+                  onChange={(event) =>
+                    updateSection("vcard", { email: event.target.value })
+                  }
+                  placeholder="asha@example.com"
+                  className="h-10 px-3"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="payload-vcard-url">Website (optional)</Label>
+              <Input
+                id="payload-vcard-url"
+                value={drafts.vcard.url ?? ""}
+                onChange={(event) =>
+                  updateSection("vcard", { url: event.target.value })
+                }
+                placeholder="https://example.com"
+                autoComplete="off"
+                spellCheck={false}
+                className="h-10 px-3"
+              />
+            </div>
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      {showValidationError ? (
+        <p role="alert" className="text-xs leading-relaxed text-destructive">
+          {activeResult.error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

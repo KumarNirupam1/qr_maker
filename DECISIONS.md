@@ -8,6 +8,9 @@ Log every meaningful product, business, or technical decision here with date and
 - **Decision:** Keep Next.js App Router source folders at the repository root (`app/`, `components/`, `lib/`, `types/`) with `@/*` mapped to `./*` in `tsconfig.json`, rather than moving everything into `src/`.
 - **Why:** Matches the existing bootstrapped scaffold and `components.json` without breaking imports.
 
+## 2026-12-15 — UI Taste: Hybrid Print-Editorial + Canva-Calm Studio
+- **Decision:** Use a **Hybrid** visual system: Print-Editorial Brutalist framing across the brand, landing page, `/gallery`, and `/pricing` (subtle blueprint grid paper, crisp `1px` ink borders, tighter `8px` architectural radius, monospace technical badges, Sand/Cobalt/Terracotta highlights) paired with a calm, neutral Canva-style workspace inside `/create` so QR colors remain accurate and uncluttered.
+
 ## 2026-12-15 — Business Direction: One-Time Design & Print-Kit Studio + AI Style Copilot (Option A + C)
 - **Decision:** Focus v1 on **Static-First, One-Time Payment** QR codes + a **Print-Ready Design Catalog** (`/gallery` templates & print kits) + an **AI Style Copilot**, rather than building a dynamic redirect/analytics SaaS or B2B supply-chain/DPP tool.
 - **Why:**
@@ -24,3 +27,17 @@ Log every meaningful product, business, or technical decision here with date and
   - **AI Copilot Model:** **OpenAI mini model** (e.g. `gpt-4o-mini` / configurable env var) outputting strict validated `StyleSettings` JSON; capped per tier (2 free / 40 Pro / 100 Kit) + free client-side logo color extraction.
   - **SVG Export with Raster Grain:** Export clean vector SVG (omitting raster noise/grain) with a clear UI notice so outputs stay editable in Figma/Illustrator.
   - **First 3 Print-Kit Priorities:** 1) Restaurant Menu, 2) Google Review Counter Card, 3) UPI Payment & Guest Wi-Fi Sign.
+
+## 2026-12-15 — Texture Styles & Scan-Safe Preset Adjustments (Step 9)
+- **Decision:** Keep `hatch` (not dropped): implemented as diagonal 3-band polygon paths clipped per module, with the center of every dark cell covered so jsQR decodes reliably. Verified across full, 50%, 25%, and 1px-blur passes in `tests/scan.test.ts`.
+- **RenderPlan additions:** Added `path` (SVG-style `d` polygon, filled with `Fill`) and `grain` primitives to `lib/render/plan.ts`. Grain is emitted as the first primitive so it only textures light/background areas and is painted over by dark modules; `canvas.ts` renders it with a deterministic seeded ink-speckle pattern at max 12% opacity. SVG export will omit raster grain with a UI notice (per 2026-12-15 decision).
+- **Halftone rule:** Dots vary diagonally from 38% to 48% of cell radius scaled by `halftoneStrength`; protected timing/reserved modules stay square/rounded so scan geometry stays intact.
+- **Preset palette tweaks for ≥ 4:1 ScanCheck pass:** Terracotta Riso `#8F2E10` on `#F4E6D0`; Thar Sunset gradient `#82240A → #B03E10` on `#FFF3E0`; Pixel Cloud gradient `#17408F → #2F6FD6` on `#EAF4FF` (spec light end `#4C9BEA` failed at 2.63:1). Cobalt Statue keeps `#1F3FFF` on `#F2D98A` (4.69:1). All 6 presets now pass automated ScanCheck (decode at all scales + blur, contrast ≥ 4:1); physical print/phone QA remains.
+
+## 2026-12-15 — Frames, Share Links, SVG & Two-Size PNG Export (Step 10)
+- **Frame geometry:** `lib/render/plan.ts` expands the canvas beyond the QR core with frame spacing in module units (`card`, `ticket`, `stamp`); QR modules, finders, and center-logo geometry are offset into the framed area. Frame borders, ticket notches/dotted divider, stamp perforations, and CTA label emission stay strictly outside the 4-module quiet zone. Primitive order is frame base → grain → modules → finders → logo → label so the grain overlays light frame/background areas and dark shapes paint over it.
+- **RenderPlan layout:** Plans now carry `width` and `height` (plus legacy `size = max(width, height)`), `cellSize`, `moduleCount`, background, and primitives (added `text`). Both `canvas.ts` and new `svg.ts` consume the same plan; UI components never draw directly.
+- **URL state:** `lib/url-state.ts` serializes validated settings to query params (`v`, `type`, `text`, `shape`, `finder`, `fill`, `finderFill`, `bg`, `grain`, `halftone`, `quiet`, `size`, `frame`, `label`, `labelColor`). Uploaded logo data is deliberately never serialized; shared links hydrate settings and active payload form drafts (`hydrateDraftsFromPayload`). Invalid values fall back/clamp safely.
+- **SVG export:** `lib/render/svg.ts` serializes vector shapes, gradients (`userSpaceOnUse`), text, and clipped logo images. Raster grain is omitted (locked decision) and the studio shows a clear notice when grain > 0; SVG remains a clean editable vector file.
+- **PNG export:** Studio offers 1024 and 2048 px sizes (`StyleSettings.size` drives export and URL state). Preview/ScanCheck stay at 1024 px with the same proportions for speed; downloads render the selected export plan to an offscreen canvas. SVG uses the same selected size/dimensions.
+- **Verification:** Automated tests cover frames (geometry + jsQR decode for card/ticket/stamp), SVG markup/grain omission/clipping, URL round-trip/validation/logo exclusion, and payload hydration — 7 test files / 43 tests pass; `tsc`, `eslint`, and `next build` pass. Real-browser clipboard/share flow, real-phone scans, and physical print checks remain manual QA.

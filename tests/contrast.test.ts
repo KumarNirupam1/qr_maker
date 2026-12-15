@@ -73,11 +73,12 @@ describe("contrast utilities", () => {
     expect(inverted.status).toBe("failed");
   });
 
-  it("validates all current STYLE_PRESETS maintain >= 3:1 contrast", () => {
+  it("validates all STYLE_PRESETS pass the >= 4:1 scan threshold", () => {
     for (const preset of STYLE_PRESETS) {
       const evaluation = evaluateFillContrast(preset.fill, preset.background);
-      expect(evaluation.isDarkOnLight).toBe(true);
-      expect(evaluation.minStopRatio).toBeGreaterThanOrEqual(3);
+      expect(evaluation.isDarkOnLight, preset.id).toBe(true);
+      expect(evaluation.minStopRatio, preset.id).toBeGreaterThanOrEqual(4);
+      expect(evaluation.status, preset.id).toBe("passed");
     }
   });
 });

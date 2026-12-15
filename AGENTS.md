@@ -36,3 +36,16 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+# QR Studio project rules
+
+- Read `QR-STUDIO-SPEC.md` before every task. Follow the current phase in `QR-STUDIO-ROADMAP.md`; do not start later phases.
+- Next.js App Router, TypeScript strict, Tailwind. No `any` unless commented.
+- All QR rendering, logo processing, textures, and ScanCheck run in the browser. Never upload user payloads or logos; no server storage.
+- Always use error correction level `H`.
+- Every visual feature (modules, finders, logos, textures, frames, grain) must emit primitives through `buildRenderPlan()` in `lib/render/plan.ts` and be consumed by renderers (`lib/render/canvas.ts`, `lib/render/svg.ts`). UI components must never draw directly.
+- Never copy third-party images, screenshots, or unlicensed fonts. Generate all artwork in code (CSS/SVG/Canvas).
+- No preset or template ships unless it passes `ScanCheck` (contrast >= 4:1 and decode at full, 50%, 25%, and 1px blur).
+- Add or update Vitest tests for logic in `lib/`. For UI changes use `components/`.
+- Run `npm test`, `npx tsc --noEmit`, and `npm run lint` before saying a task is done.
+- After each task, report what changed, what is untested (e.g., real-phone print checks), and known scan-reliability risks.

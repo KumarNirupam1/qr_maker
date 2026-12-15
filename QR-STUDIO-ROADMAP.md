@@ -15,13 +15,21 @@ Assumed pace: about 10-15 hours a week (student schedule). Timelines below are m
 **Milestones**
 | Milestone | Target | Done when | Status |
 |---|---|---|---|
-| M1: Working studio | End of week 2 | Type a link, style it, download PNG | In progress (core `/create` studio built; needs theme tokens, contrast/payload utils, phone scan check) |
-| M2: Differentiated | End of week 4 | Logo + scan check + 3 texture presets work | Not started |
+| M1: Working studio | End of week 2 | Type a link, style it, download PNG | Code complete (needs phone scan check + git commit) |
+| M2: Differentiated | End of week 4 | Logo + scan check + 3 texture presets work | Code complete (logo, ScanCheck, halftone/pixel/hatch/grain, 6 scan-verified presets; phone/print QA + commit pending) |
 | M3: Launchable + Catalog | End of week 6 | Landing page live, 6 presets, design catalog & templates | Not started |
 | M4: AI Copilot + Monetized | End of week 8 | AI Style Copilot + one-time Pro/Kit checkout end to end | Not started |
 | M5: Validated | Week 12 | Decision gate (see Part 4) | Not started |
 
-> **Last updated:** 2026-12-13 (commit `cbe94a3`). Note: project uses root `app/`, `components/`, `lib/`, and `types/` directories rather than `src/`.
+> **Last updated:** 2026-12-15. Note: project uses root `app/`, `components/`, `lib/`, and `types/` directories rather than `src/`.
+>
+> **Current status:** Code complete through Step 10 (M2 code complete; physical phone/print QA and git commits pending). Next up: Step 11 landing page. Step 10 verified with 7 test files / 43 tests, `npx tsc --noEmit`, `eslint`, and `next build`.
+
+### Agent progress log
+
+- **Antigravity (Google AI agent) — Steps 0–8 (code):** Built the working foundation and studio: root App Router structure, design tokens/theme, Geist fonts, header/footer shell, placeholder pages, core types, contrast utilities/tests, payload builders + tabbed form + tests, ECC-H QR creation + PNG download, RenderPlan/canvas renderer, module/finder shapes, gradients/color controls, zustand settings store, six-style preset infrastructure, logo uploader with center-logo module clearing (≤25%), ScanCheck (full/50%/25%/blur + contrast) and ScanBadge/download gating, and 4 initial presets. Hit quota mid Steps 7–8; Step 8 still needed verification/tests, and texture work (Step 9) was not started.
+- **opencode (this session) — Steps 8–10 completed:** Verified logo + ScanCheck implementation; fixed WSL/Linux native bindings (`@rolldown/binding-linux-x64-gnu`, `lightningcss-linux-x64-gnu` + `.node` file, `@tailwindcss/oxide-linux-x64-gnu`) and set `turbopack.root`; completed Step 9 textures — halftone (`38%–48%` radius), pixel, hatch (3-band diagonal polygon paths), light-area-only seeded grain, halftone/grain sliders, 6 scan-verified presets with darkened palettes, and expanded tests (`tests/textures.test.ts`, `tests/scan.test.ts` full/50%/25%/blur). Updated `DECISIONS.md` and `AGENTS.md`.
+  - **Step 10 complete:** `lib/render/plan.ts` now computes framed layouts (outer `card`/`ticket`/`stamp` shapes, ticket notches + dotted divider, stamp perforations, CTA `text` primitive outside the 4-module quiet zone, offset-aware module/finder/logo geometry, width/height layout); `lib/render/canvas.ts` renders non-square plans, width/height gradients, and text; `lib/render/svg.ts` serializes clean vector SVG (background, gradients, rect/circle/path/text/image clip paths; omits raster grain); `lib/url-state.ts` encodes/validates settings query params and omits uploaded logos; `components/studio/frame-picker.tsx` adds frame style/label/label-color controls; `components/studio/create-studio.tsx` adds URL hydration/sync, Copy link, 1024/2048 PNG export via offscreen canvas, SVG download, grain-omission notice, and share/payload draft hydration; `lib/payload.ts` adds `hydrateDraftsFromPayload`; `lib/studio-store.ts` adds `replaceSettings` + `hydrationVersion`. Added `tests/frame.test.ts`, `tests/svg.test.ts`, `tests/url-state.test.ts`, frame decode coverage in `tests/scan.test.ts`, and hydration tests in `tests/payload.test.ts`. Final verification: `npm test` (7 files / 43 tests pass), `npx tsc --noEmit` (pass), `./node_modules/.bin/eslint` (pass), `npm run build` (pass). Still pending: physical phone/print QA, real-browser clipboard/share smoke test, and git commits.
 
 ---
 
@@ -31,7 +39,7 @@ Assumed pace: about 10-15 hours a week (student schedule). Timelines below are m
 - [x] `git init` (if needed), commit the clean scaffold, push to GitHub (private repo is fine).
 - [ ] Check `node -v` (use a current LTS — verified `v24.16.0`) and `npm run dev` opens the starter page.
 - [x] Copy `QR-STUDIO-SPEC.md` and this roadmap into the repo root (also added `QR-STUDIO-RULES.md`).
-- [ ] Create `AGENTS.md` using the block in section 17 of the spec (`AGENTS.md` exists with Next.js rules; QR Studio rules block not added yet).
+- [x] Create `AGENTS.md` using the block in section 17 of the spec *(`AGENTS.md` exists with Next.js rules + QR Studio project rules added)*.
 - [x] Create empty `DECISIONS.md` and `BACKLOG.md` *(created 2026-12-15)*.
 - [ ] Create a branch: `git checkout -b phase-1-foundation` (currently working on `main`).
 
@@ -62,9 +70,9 @@ npx shadcn@latest add button card tabs slider input label select toggle-group di
 - [ ] Commit latest Step 1–3 changes.
 
 ## Step 4: Payload builders (2 hours)
-- [ ] Create `src/lib/payload.ts` for url, text, wifi, upi, email, phone, vcard.
-- [ ] Write Vitest tests, especially Wi-Fi escaping and URL normalization.
-- [ ] `npm test` passes. Commit.
+- [x] Create `src/lib/payload.ts` for url, text, wifi, upi, email, phone, vcard *(created at `lib/payload.ts` + tabbed `components/studio/payload-form.tsx`)*.
+- [x] Write Vitest tests, especially Wi-Fi escaping and URL normalization *(created `tests/payload.test.ts`)*.
+- [x] `npm test` passes. *(Commit pending.)*
 
 ## Step 5: First working QR (3-4 hours) = Milestone M1 part 1
 - [x] Create `src/lib/matrix.ts`: `QRCode.create(text, { errorCorrectionLevel: 'H' })`, expose size and `get(row, col)` *(implemented as `createQrCode` in `lib/qr.ts`)*.
@@ -84,32 +92,32 @@ npx shadcn@latest add button card tabs slider input label select toggle-group di
 - [ ] Scan-test each combination on your phone. Commit. **M1 reached.** *(Needs phone scan verification.)*
 
 ## Step 7: Logo in the middle (3-4 hours)
-- [ ] Add `LogoUploader.tsx` (accept PNG/JPG/SVG; resize to max 512px in a canvas; keep in memory only).
-- [ ] In `plan.ts`: compute a centered box up to 25% of the QR width, remove modules under it plus padding, draw a light backing shape, then the logo.
-- [ ] Add a size slider capped at 25%.
-- [ ] Scan-test with 3 different logos. Commit.
+- [x] Add `LogoUploader.tsx` (accept PNG/JPG/SVG; resize to max 512px in a canvas; keep in memory only) *(created at `components/studio/logo-uploader.tsx`)*.
+- [x] In `plan.ts`: compute a centered box up to 25% of the QR width, remove modules under it plus padding, draw a light backing shape, then the logo *(implemented in `lib/render/plan.ts` + image drawing in `lib/render/canvas.ts`)*.
+- [x] Add a size slider capped at 25%.
+- [ ] Scan-test with 3 different logos. Commit. *(Automated jsQR test with a 20% logo passes; real-phone scan test pending.)*
 
 ## Step 8: Scan check (4-5 hours) = your key feature
-- [ ] Create `src/lib/scan.ts` using `jsqr`: decode at full size, 50% and 25% scale, and with 1px blur.
-- [ ] Combine with the contrast ratio into `passed / risky / failed`.
-- [ ] Create `ScanBadge.tsx` (green, amber, red) with short fix tips ("Make dots darker", "Reduce logo size").
-- [ ] Debounce the check by about 300 ms after each change.
-- [ ] Disable the main download button when status is `failed` (keep a secondary "Download anyway").
-- [ ] Write tests with known-good and low-contrast inputs.
-- [ ] Commit. **M2 part 1 reached.**
+- [x] Create `src/lib/scan.ts` using `jsqr`: decode at full size, 50% and 25% scale, and with 1px blur *(implemented in `lib/scan.ts`)*.
+- [x] Combine with the contrast ratio into `passed / risky / failed` *(implemented in `lib/contrast.ts` + `lib/scan.ts`)*.
+- [x] Create `ScanBadge.tsx` (green, amber, red) with short fix tips ("Make dots darker", "Reduce logo size") *(created at `components/studio/scan-badge.tsx`)*.
+- [x] Debounce the check by about 300 ms after each change *(in `components/studio/create-studio.tsx`)*.
+- [x] Disable the main download button when status is `failed` (keep a secondary "Download anyway").
+- [x] Write tests with known-good and low-contrast inputs *(in `tests/scan.test.ts`, `tests/contrast.test.ts`)*.
+- [ ] Commit. **M2 part 1 reached.** *(Code complete; real-phone print test + commit pending.)*
 
 ## Step 9: Texture styles (6-10 hours)
-- [ ] Add the `halftone` module shape (dot size varies, minimum about 38% of the cell).
-- [ ] Add `pixel` shape.
-- [ ] Add the `hatch` shape only if it still passes the scan check; otherwise record "dropped hatch" in `DECISIONS.md`.
-- [ ] Add a grain overlay (light areas only) with a strength slider.
-- [ ] Create all 6 presets from the spec. Run the scan check on each; adjust colors until each passes.
-- [ ] Test each preset printed on paper and scanned by 2 phones. Commit. **M2 reached.**
+- [x] Add the `halftone` module shape (dot size varies, minimum about 38% of the cell) *(in `lib/render/plan.ts` with `halftoneStrength` slider)*.
+- [x] Add `pixel` shape *(inset crisp squares in `lib/render/plan.ts`)*.
+- [x] Add the `hatch` shape only if it still passes the scan check; otherwise record "dropped hatch" in `DECISIONS.md` *(retained: 3-band diagonal path polygons; passes full/50%/25%/blur jsQR tests in `tests/scan.test.ts`)*.
+- [x] Add a grain overlay (light areas only) with a strength slider *(grain primitive rendered first in `lib/render/canvas.ts`; slider in `components/studio/style-controls.tsx`)*.
+- [x] Create all 6 presets from the spec. Run the scan check on each; adjust colors until each passes *(6 presets in `lib/presets.ts`, palette adjustments logged in `DECISIONS.md`, verified in `tests/scan.test.ts`)*.
+- [ ] Test each preset printed on paper and scanned by 2 phones. Commit. **M2 reached.** *(Automated checks pass; print/phone QA + commit pending. Next: Step 10.)*
 
 ## Step 10: Frames and share links (3-4 hours)
-- [ ] Add frames: none, card, ticket, stamp, with an editable label ("Scan me").
-- [ ] Sync settings to URL query params so a design can be shared and reloaded.
-- [ ] Add "Download PNG" at 2 sizes, plus SVG for styles with no raster texture.
+- [x] Add frames: none, card, ticket, stamp, with an editable label ("Scan me"). *(implemented in `lib/render/plan.ts`, `lib/render/canvas.ts`, `components/studio/frame-picker.tsx`; labels/decoration stay outside the 4-module quiet zone)*
+- [x] Sync settings to URL query params so a design can be shared and reloaded. *(implemented in `lib/url-state.ts` + `components/studio/create-studio.tsx` with Copy link, URL hydration, payload draft hydration, and logo omitted from URLs)*
+- [x] Add "Download PNG" at 2 sizes, plus SVG for styles with no raster texture. *(1024/2048 selector, offscreen PNG export, vector SVG via `lib/render/svg.ts`; SVG omits raster grain with visible notice)*
 
 ## Step 11: Landing page (8-12 hours)
 - [ ] Hero: big headline "QR codes worth scanning.", halftone graphic made with CSS/SVG, two buttons.

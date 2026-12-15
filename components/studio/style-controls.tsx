@@ -24,6 +24,9 @@ const MODULE_SHAPES: { value: ModuleShape; label: string }[] = [
   { value: "square", label: "Square" },
   { value: "rounded", label: "Rounded" },
   { value: "dot", label: "Dot" },
+  { value: "halftone", label: "Halftone" },
+  { value: "pixel", label: "Pixel" },
+  { value: "hatch", label: "Hatch" },
 ];
 
 const FINDER_SHAPES: { value: FinderShape; label: string }[] = [
@@ -69,7 +72,9 @@ export function StyleControls() {
       preset.moduleShape === settings.moduleShape &&
       preset.finderShape === settings.finderShape &&
       fillSignature(preset.fill) === fillSignature(settings.fill) &&
-      fillSignature(preset.background) === fillSignature(settings.background),
+      fillSignature(preset.background) === fillSignature(settings.background) &&
+      Math.abs(preset.grain - settings.grain) < 0.001 &&
+      Math.abs(preset.halftoneStrength - settings.halftoneStrength) < 0.001,
   )?.id;
 
   const fillKind = settings.fill.kind;
@@ -165,13 +170,13 @@ export function StyleControls() {
             }}
             variant="outline"
             spacing={0}
-            className="w-full"
+            className="grid w-full grid-cols-3"
           >
             {MODULE_SHAPES.map((option) => (
               <ToggleGroupItem
                 key={option.value}
                 value={option.value}
-                className="flex-1"
+                className="w-full"
               >
                 {option.label}
               </ToggleGroupItem>
@@ -292,6 +297,64 @@ export function StyleControls() {
               })
             }
           />
+        </fieldset>
+
+        <Separator />
+
+        <fieldset className="grid gap-4">
+          <legend className="mb-2 text-xs font-medium text-muted-foreground">
+            Texture
+          </legend>
+
+          <div className="grid gap-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">
+                Paper grain
+              </span>
+              <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                {Math.round(settings.grain * 100)}%
+              </span>
+            </div>
+            <Slider
+              min={0}
+              max={100}
+              step={5}
+              value={[Math.round(settings.grain * 100)]}
+              onValueChange={(value) => {
+                const pct = Array.isArray(value) ? value[0] : value;
+                updateSettings({ grain: pct / 100 });
+              }}
+              aria-label="Paper grain strength"
+            />
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              Applies to light areas only so dark modules stay crisp.
+            </p>
+          </div>
+
+          <div className="grid gap-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">
+                Halftone variation
+              </span>
+              <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                {Math.round(settings.halftoneStrength * 100)}%
+              </span>
+            </div>
+            <Slider
+              min={0}
+              max={100}
+              step={5}
+              value={[Math.round(settings.halftoneStrength * 100)]}
+              onValueChange={(value) => {
+                const pct = Array.isArray(value) ? value[0] : value;
+                updateSettings({ halftoneStrength: pct / 100 });
+              }}
+              aria-label="Halftone dot variation"
+            />
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              Used when the module shape is set to Halftone.
+            </p>
+          </div>
         </fieldset>
       </CardContent>
       <CardFooter className="justify-between gap-3 border-t bg-muted/30">
