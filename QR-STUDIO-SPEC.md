@@ -6,17 +6,18 @@ Use this file as the source of truth for opencode, GitHub Copilot or any coding 
 
 ## 1. Product summary
 
-**QR Studio** is a website where anyone (individuals, creators, small companies) creates **textured, multi-color, brand-ready QR codes** and downloads them. Every code is **automatically scan-tested** in the browser before download.
+**QR Studio** is a website where anyone (individuals, creators, small businesses) creates **textured, multi-color, brand-ready static QR codes** and **print-ready design kits**—from a curated catalog, manual studio controls, or an **AI Style Copilot**—and downloads them with a **one-time payment** (no subscriptions). Every code is **automatically scan-tested** in the browser before download.
 
-**Positioning:** "QR codes worth scanning." Art-direction first (halftone, duotone, paper grain, pixel, engraved), with a logo in the middle, frames, and use-case templates.
+**Positioning:** "QR codes worth scanning. Pay once, works forever." Art-direction first (halftone, duotone, paper grain, pixel, engraved), with a logo in the middle, print frames, use-case catalog, and AI-assisted styling.
 
 **Core differentiators**
 1. Texture and art styles, not only dot shapes and gradients.
 2. **Scan check** with a clear Passed / Risky / Failed badge.
-3. Use-case templates (company logo, restaurant, wedding, link-in-bio, payment link, review link).
-4. Private by default: all rendering happens in the browser, no account needed for basic use.
+3. **Design Catalog & Print Kits** (company logo, restaurant menu, wedding, link-in-bio, UPI/payment, review link, Wi-Fi card).
+4. **AI Style Copilot** that translates plain-English prompts or uploaded logos into validated, scan-safe `StyleSettings` (never raw diffusion QR pixels).
+5. Private & permanent by default: all QR rendering happens in the browser, codes never expire, and no account is needed for basic use.
 
-**Non-goals for v1:** AI-illustrated QR (artwork hiding a QR), dynamic/editable QR, accounts, scan analytics, server-side image storage.
+**Non-goals for v1:** AI image-generated QR pixels (ControlNet/diffusion art hiding a QR), dynamic/editable URL forwarding, accounts, scan analytics, server-side image/payload storage.
 
 ---
 
@@ -263,13 +264,14 @@ Two-column on desktop, stacked on mobile.
 
 ---
 
-## 13. Monetization (to be tested, not assumed)
+## 13. Monetization (one-time payment, geo-priced)
 
-- **Free:** standard presets, 800px PNG, small "Made with QR Studio" mark.
-- **Pro (one-time, roughly $3-5, to be validated):** 2048px PNG, SVG, print PDF, no mark, premium textures and frames.
-- Implement the gate in a single `entitlements` module so payment can be added later without touching the renderer.
-- Payments in phase 6: choose a provider that supports sellers in India (compare Gumroad, Lemon Squeezy, Razorpay international, PayPal; check current availability and fees). Use license keys verified by a small API route.
-- Rule: never make a downloaded static QR stop working if someone stops paying.
+- **Free:** standard presets, live `ScanCheck`, 800px PNG, small "Made with QR Studio" mark, 2 AI Copilot tries.
+- **Pro Pack (one-time — ₹199 in India / $7 international):** 2048px+ PNG, clean vector SVG (omits raster grain with a clear UI notice), print PDF, no mark, full texture/frame/template catalog, 40 AI Style Copilot prompts.
+- **Business / Print Kit (one-time — ₹499 in India / $15 international):** Pro Pack + multi-layout print kits (menu tents, review cards, UPI/Wi-Fi signs, sticker sheets) + 100 AI Style Copilot prompts.
+- Implement all gates (including AI quota) in a single `lib/entitlements.ts` module so payment can be added cleanly without touching the renderer.
+- Payments: **Razorpay** for India (INR/UPI/cards) and **Gumroad** for International (USD + Merchant of Record global tax handling), routed by country detection (`x-vercel-ip-country` + currency switcher). Use license keys / payment signatures verified by small API routes.
+- Rule: never make a downloaded static QR stop working.
 
 ---
 
@@ -287,15 +289,16 @@ Two-column on desktop, stacked on mobile.
 
 ## 15. Build phases (give these to the agent one at a time)
 
-1. **Foundation:** scaffold the app, design tokens, fonts, layout, nav, footer shell, `/` and `/create` placeholders.
+1. **Foundation:** scaffold the app, design tokens, fonts, layout, nav, footer shell, `/` and `/create` placeholders. *(In progress: scaffold & `/create` done; theme tokens & nav/footer pending.)*
 2. **Landing page:** hero with code-generated halftone graphic, style gallery placeholders, footer art, responsive, dark mode.
-3. **Basic studio:** payload types and builders (with tests), `qrcode` matrix, simple canvas renderer (square/rounded/dot, solid/gradient, background), PNG download.
+3. **Basic studio:** payload types and builders (with tests), `qrcode` matrix, simple canvas renderer (square/rounded/dot, solid/gradient, background), PNG download. *(Core studio & shapes done; `lib/payload.ts` & tests pending.)*
 4. **Logo and frames:** logo uploader, logo zone clearing, backing shape, card/ticket/stamp frames with label.
 5. **Scan check:** `scan.ts`, `contrast.ts`, ScanBadge, tests, disable-download logic and helpful notes.
 6. **Texture styles:** halftone, pixel, hatch, grain, the six presets, URL state sync, SVG export for supported styles.
-7. **Templates and gallery:** use-case templates and `/gallery`.
-8. **Pricing and payments:** entitlements module, Free vs Pro limits, provider integration.
-9. **Polish:** SEO metadata and OG image, accessibility pass, performance pass, real-device scan testing.
+7. **Design catalog, templates & print kits:** use-case catalog on `/gallery`, printable card/tent layouts, and SEO use-case pages.
+8. **AI Style Copilot:** client-side logo color extraction + `/api/ai-style` structured-JSON style assistant validated by `contrast.ts` and `ScanCheck`.
+9. **Pricing and one-time payments:** `lib/entitlements.ts` (exports, catalog, AI quota), Free vs Pro/Kit limits, license key verification & checkout.
+10. **Polish:** SEO metadata and OG image, accessibility pass, performance pass, real-device scan testing.
 
 ---
 
@@ -331,9 +334,10 @@ Two-column on desktop, stacked on mobile.
 
 ---
 
-## 18. Open decisions (confirm before building)
+## 18. Locked decisions (see `DECISIONS.md`)
 
-- Product name and domain.
-- Payment provider and Pro price.
-- Whether SVG export should rasterize textures or be limited to clean styles.
-- Whether to add a minimal blog/changelog for social media posts.
+- **Brand & Domain:** QR Studio on a `.in` domain (e.g. `qrstudio.in`).
+- **Pricing & Providers:** Geo-priced one-time tiers — India in INR via **Razorpay** (₹199 Pro / ₹499 Kit); International in USD via **Gumroad** ($7 Pro / $15 Kit).
+- **AI Style Copilot:** **OpenAI mini** model outputting validated `StyleSettings` JSON (capped per tier), paired with free client-side logo color extraction.
+- **SVG & Raster Grain:** Export clean vector SVG (omitting raster grain) with a clear user notice.
+- **First 3 Print Kits:** Restaurant Menu, Google Review Counter Card, UPI Payment & Guest Wi-Fi Sign.

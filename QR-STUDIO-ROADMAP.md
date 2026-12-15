@@ -8,30 +8,32 @@ Assumed pace: about 10-15 hours a week (student schedule). Timelines below are m
 
 # PART 1: THE PLAN (think first)
 
-**Goal:** a website where anyone makes a textured, multi-color QR with a logo, sees a scan check, and downloads it. Free to try, paid for HD/SVG/print files.
+**Goal:** a website where anyone makes a textured, multi-color, scan-verified QR code—either from a curated catalog of print-ready designs, manual customization, or an AI Style Copilot—and pays once (no monthly subscription) for HD/SVG/print-ready files.
 
-**Business logic in one paragraph:** QR generation itself is free everywhere, so you don't sell QR codes. You sell *better looking, verified-to-scan, print-ready* QR codes. Traffic comes from search (people looking for "QR code for Wi-Fi / menu / business card") and social posts showing beautiful before-and-after codes. A small percentage of visitors pay a small one-time fee.
+**Business logic in one paragraph:** Basic QR generation is free everywhere, so you don't sell raw QR codes or trap users in recurring redirect subscriptions. You sell *art-directed, verified-to-scan, print-ready* QR designs and niche templates (menus, review cards, Wi-Fi signs, payment standees, packaging stickers) on a **one-time payment** ("pay once, works forever"). Traffic comes from search (use-case pages) and social posts showing before-and-after codes + scan checks. An optional AI Style Copilot helps non-designers turn a plain-English prompt into safe `StyleSettings` verified by `ScanCheck`.
 
 **Milestones**
-| Milestone | Target | Done when |
-|---|---|---|
-| M1: Working studio | End of week 2 | Type a link, style it, download PNG |
-| M2: Differentiated | End of week 4 | Logo + scan check + 3 texture presets work |
-| M3: Launchable | End of week 6 | Landing page live on your domain, 6 presets, templates |
-| M4: Monetized | End of week 8 | Pro purchase works end to end |
-| M5: Validated | Week 12 | Decision gate (see Part 4) |
+| Milestone | Target | Done when | Status |
+|---|---|---|---|
+| M1: Working studio | End of week 2 | Type a link, style it, download PNG | In progress (core `/create` studio built; needs theme tokens, contrast/payload utils, phone scan check) |
+| M2: Differentiated | End of week 4 | Logo + scan check + 3 texture presets work | Not started |
+| M3: Launchable + Catalog | End of week 6 | Landing page live, 6 presets, design catalog & templates | Not started |
+| M4: AI Copilot + Monetized | End of week 8 | AI Style Copilot + one-time Pro/Kit checkout end to end | Not started |
+| M5: Validated | Week 12 | Decision gate (see Part 4) | Not started |
+
+> **Last updated:** 2026-12-13 (commit `cbe94a3`). Note: project uses root `app/`, `components/`, `lib/`, and `types/` directories rather than `src/`.
 
 ---
 
 # PART 2: BUILD STEPS (technical)
 
 ## Step 0: Safety setup (30 min)
-- [ ] `git init` (if needed), commit the clean scaffold, push to GitHub (private repo is fine).
-- [ ] Check `node -v` (use a current LTS) and `npm run dev` opens the starter page.
-- [ ] Copy `QR-STUDIO-SPEC.md` and this roadmap into the repo root.
-- [ ] Create `AGENTS.md` using the block in section 17 of the spec.
-- [ ] Create empty `DECISIONS.md` and `BACKLOG.md`.
-- [ ] Create a branch: `git checkout -b phase-1-foundation`.
+- [x] `git init` (if needed), commit the clean scaffold, push to GitHub (private repo is fine).
+- [ ] Check `node -v` (use a current LTS — verified `v24.16.0`) and `npm run dev` opens the starter page.
+- [x] Copy `QR-STUDIO-SPEC.md` and this roadmap into the repo root (also added `QR-STUDIO-RULES.md`).
+- [ ] Create `AGENTS.md` using the block in section 17 of the spec (`AGENTS.md` exists with Next.js rules; QR Studio rules block not added yet).
+- [x] Create empty `DECISIONS.md` and `BACKLOG.md` *(created 2026-12-15)*.
+- [ ] Create a branch: `git checkout -b phase-1-foundation` (currently working on `main`).
 
 ## Step 1: Install dependencies (15 min)
 ```bash
@@ -39,24 +41,25 @@ npm i qrcode jsqr zustand
 npm i -D vitest vite-tsconfig-paths @types/qrcode
 npx shadcn@latest add button card tabs slider input label select toggle-group dialog tooltip badge switch textarea
 ```
-- [ ] Add `"test": "vitest run"` to `package.json` scripts.
-- [ ] Create `vitest.config.ts` with the `vite-tsconfig-paths` plugin so `@/` imports work in tests.
-- [ ] Run `npm run build` once to confirm nothing is broken.
+> **Installed:** `qrcode`, `jsqr`, `zustand`, `vitest`, `vite-tsconfig-paths`, `@types/qrcode`, `@types/node@^24`, and shadcn UI components (`components/ui/*`).
+- [x] Add `"test": "vitest run"` to `package.json` scripts.
+- [x] Create `vitest.config.ts` with the `vite-tsconfig-paths` plugin so `@/` imports work in tests *(created as `vitest.config.mts`)*.
+- [x] Run `npm run build` once to confirm nothing is broken.
 - [ ] Commit: "chore: add deps".
 
 ## Step 2: Theme and layout (1-2 hours)
-- [ ] In `globals.css`, map the design tokens to shadcn variables (`--background` = paper `#F4EFE6`, `--foreground` = ink `#141414`, `--primary` = ink, `--accent` = terracotta `#B5431A`, `--radius` about `1.5rem`). Add the dark-mode values.
-- [ ] Add Geist (or Inter) with `next/font` in `layout.tsx`.
-- [ ] Build a minimal nav: logo, links (Create, Gallery, Pricing), black pill button.
-- [ ] Build a footer shell (links only; art comes later).
-- [ ] Create placeholder pages: `/create`, `/gallery`, `/pricing`.
+- [x] In `globals.css`, map the design tokens to shadcn variables (`--background` = paper `#F4EFE6`, `--foreground` = ink `#141414`, `--primary` = ink, `--accent` = terracotta `#B5431A`, `--radius` `1rem`–`1.5rem`). Add the dark-mode values + `.bg-halftone` / `.bg-grain` utilities.
+- [x] Add Geist (or Inter) with `next/font` in `layout.tsx` *(Geist, Geist Mono, and Inter loaded + QR Studio metadata updated)*.
+- [x] Build a minimal nav: logo, links (Create, Gallery, Pricing), black pill button *(implemented in `components/site-header.tsx`)*.
+- [x] Build a footer shell (links only; art comes later) *(implemented in `components/site-footer.tsx`)*.
+- [x] Create placeholder pages: `/create`, `/gallery`, `/pricing`.
 - [ ] Check on your phone. Commit.
 
 ## Step 3: Types, presets, utilities (1 hour)
-- [ ] Create `src/types/index.ts` with the types from spec section 5.
-- [ ] Create `src/lib/presets.ts` with 2 presets for now (Terracotta Riso, Paper Ink) as plain objects.
-- [ ] Create `src/lib/contrast.ts` (relative luminance and contrast ratio) and its tests.
-- [ ] Commit.
+- [x] Create `src/types/index.ts` with the types from spec section 5 *(created at `types/index.ts`)*.
+- [x] Create `src/lib/presets.ts` with 2 presets for now (Terracotta Riso, Paper Ink) as plain objects *(created at `lib/presets.ts` with 4 presets: Terracotta Riso, Paper Ink, Himalaya Dusk, Thar Sunset)*.
+- [x] Create `src/lib/contrast.ts` (relative luminance and contrast ratio) and its tests *(created at `lib/contrast.ts` + `tests/contrast.test.ts`, 7 tests passing)*.
+- [ ] Commit latest Step 1–3 changes.
 
 ## Step 4: Payload builders (2 hours)
 - [ ] Create `src/lib/payload.ts` for url, text, wifi, upi, email, phone, vcard.
@@ -64,21 +67,21 @@ npx shadcn@latest add button card tabs slider input label select toggle-group di
 - [ ] `npm test` passes. Commit.
 
 ## Step 5: First working QR (3-4 hours) = Milestone M1 part 1
-- [ ] Create `src/lib/matrix.ts`: `QRCode.create(text, { errorCorrectionLevel: 'H' })`, expose size and `get(row, col)`.
-- [ ] Create `src/lib/render/plan.ts` (builds primitives) and `canvas.ts` (draws them). Start with square modules, one solid color, plain background.
-- [ ] Create `PreviewCanvas.tsx` (client component).
-- [ ] Create a basic `Studio.tsx`: a text input on the left, preview on the right.
-- [ ] Add a "Download PNG" button using `canvas.toBlob`.
-- [ ] **Test:** scan the downloaded PNG with your phone. Commit and merge the branch.
+- [x] Create `src/lib/matrix.ts`: `QRCode.create(text, { errorCorrectionLevel: 'H' })`, expose size and `get(row, col)` *(implemented as `createQrCode` in `lib/qr.ts`)*.
+- [x] Create `src/lib/render/plan.ts` (builds primitives) and `canvas.ts` (draws them). Start with square modules, one solid color, plain background *(created at `lib/render/plan.ts` and `lib/render/canvas.ts`)*.
+- [x] Create `PreviewCanvas.tsx` (client component) *(canvas preview integrated in `components/studio/create-studio.tsx`)*.
+- [x] Create a basic `Studio.tsx`: a text input on the left, preview on the right *(implemented as `components/studio/create-studio.tsx` on `app/create/page.tsx`)*.
+- [x] Add a "Download PNG" button using `canvas.toBlob` *(implemented via `downloadCanvasAsPng` in `lib/qr.ts`)*.
+- [ ] **Test:** scan the downloaded PNG with your phone. Commit and merge the branch. *(Code committed on `main` in `cbe94a3`; phone scan check pending.)*
 
 ## Step 6: Colors and shapes (3-4 hours)
-- [ ] Add dot shapes: square, rounded, dot.
-- [ ] Add finder shapes: square, rounded, circle.
-- [ ] Add gradients (2 colors, angle) and color pickers.
-- [ ] Add background color.
-- [ ] Store all settings in one `StyleSettings` object (zustand store).
-- [ ] Add 2 to 4 presets as buttons that set the whole object.
-- [ ] Scan-test each combination on your phone. Commit. **M1 reached.**
+- [x] Add dot shapes: square, rounded, dot *(in `lib/render/plan.ts` and `components/studio/style-controls.tsx`)*.
+- [x] Add finder shapes: square, rounded, circle *(in `lib/render/plan.ts` and `components/studio/style-controls.tsx`)*.
+- [x] Add gradients (2 colors, angle) and color pickers *(in `lib/render/canvas.ts`, `components/studio/style-controls.tsx`, and `components/studio/color-control.tsx`)*.
+- [x] Add background color.
+- [x] Store all settings in one `StyleSettings` object (zustand store) *(in `lib/studio-store.ts`)*.
+- [x] Add 2 to 4 presets as buttons that set the whole object *(4 presets in `lib/presets.ts`)*.
+- [ ] Scan-test each combination on your phone. Commit. **M1 reached.** *(Needs phone scan verification.)*
 
 ## Step 7: Logo in the middle (3-4 hours)
 - [ ] Add `LogoUploader.tsx` (accept PNG/JPG/SVG; resize to max 512px in a canvas; keep in memory only).
@@ -116,13 +119,14 @@ npx shadcn@latest add button card tabs slider input label select toggle-group di
 - [ ] Footer with illustration made in code (pixel cloud or line mountains).
 - [ ] Check mobile and dark mode. Run Lighthouse and fix the biggest issues.
 
-## Step 12: Templates and gallery (4-6 hours)
-- [ ] Templates: Company logo, Restaurant menu, Wedding, Link-in-bio, Payment, Google review.
-- [ ] `/gallery` cards that open `/create` prefilled.
+## Step 12: Design catalog, templates & print kits (4-6 hours)
+- [ ] Priority Print Kits first: **Restaurant Menu**, **Google Review Counter Card**, **UPI Payment & Guest Wi-Fi Sign**, plus Company logo, Wedding, Link-in-bio.
+- [ ] `/gallery` design catalog cards with live preview/filter by use case that open `/create` prefilled.
+- [ ] Print-ready frame/card layouts (counter card, table tent, sticker layout) with safe margins outside the 4-module quiet zone.
 - [ ] Add one SEO page per use case (for example `/qr-code-for-wifi`, `/qr-code-for-restaurant-menu`) with a short intro and the studio embedded. These are your search traffic pages.
 
 ## Step 13: Launch basics (4-6 hours) = Milestone M3
-- [ ] Buy a domain.
+- [ ] Buy `.in` domain (e.g. `qrstudio.in`).
 - [ ] Deploy to Vercel (connect the GitHub repo, set the domain).
 - [ ] Add metadata, Open Graph image, favicon, sitemap and robots.
 - [ ] Add simple privacy-friendly analytics (for example Plausible or Vercel Analytics; check current pricing).
@@ -130,13 +134,19 @@ npx shadcn@latest add button card tabs slider input label select toggle-group di
 - [ ] Add a feedback link (email or a simple form).
 - [ ] Test everything on 2 phones and 2 browsers.
 
-## Step 14: Payments (6-10 hours) = Milestone M4
-- [ ] Choose a provider. Compare Gumroad, Lemon Squeezy, Razorpay international and PayPal for **sellers in India**. Check current availability, fees, payout options and tax handling before deciding.
-- [ ] Create one product: "Pro pack" (about $3-5 one-time, to be tested).
-- [ ] Create `src/lib/entitlements.ts` as the only place that decides Free vs Pro.
-- [ ] After purchase, deliver a license key. Add a small API route to verify it, and store the "pro" flag in the browser.
-- [ ] Free: 800px PNG with a small mark. Pro: 2048px PNG, SVG, print PDF, no mark, premium textures.
-- [ ] Do a real test purchase yourself. Check the refund process.
+## Step 14: AI Style Copilot (4-6 hours)
+- [ ] Add client-side logo palette extraction (zero API cost) so uploaded logos suggest contrast-safe colors automatically.
+- [ ] Add `/api/ai-style` route using **OpenAI mini model** (`gpt-4o-mini` / configurable): takes a plain-English prompt, returns validated `StyleSettings` JSON + suggested frame CTA label.
+- [ ] Validate all AI outputs through `contrast.ts` + `ScanCheck` before applying (never generate raw QR pixels with image AI).
+- [ ] Enforce quota via `lib/entitlements.ts` (2 free tries; 40 prompts in Pro Pack; 100 prompts in Business Print Kit).
+
+## Step 15: One-time payments & entitlements (6-10 hours) = Milestone M4
+- [ ] Integrate **Razorpay** (INR / UPI / Indian cards) for India and **Gumroad** (USD + Merchant of Record tax handling) for International, routed by country detection (`x-vercel-ip-country` + currency switcher).
+- [ ] Create one-time products: **Pro Pack** (₹199 / $7) and **Business Print Kit** (₹499 / $15).
+- [ ] Create `lib/entitlements.ts` as the only place that decides Free vs Pro/Kit (export resolution, SVG/PDF, watermark, full catalog, AI Copilot quota).
+- [ ] After purchase, deliver/verify a license key via API route (Gumroad license API + Razorpay payment signature verification), and store the unlocked license state in the browser.
+- [ ] Free: 800px PNG with a small mark, 2 AI tries. Pro/Kit: 2048px+ PNG, clean vector SVG (with notice if grain is omitted), print PDF, no mark, full catalog & AI quota.
+- [ ] Do a real test purchase yourself on both Razorpay and Gumroad. Check the refund process.
 - [ ] Make sure already-downloaded codes keep working forever.
 
 ---
