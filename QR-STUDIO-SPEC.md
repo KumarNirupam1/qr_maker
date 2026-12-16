@@ -17,7 +17,7 @@ Use this file as the source of truth for opencode, GitHub Copilot or any coding 
 4. **AI Style Copilot** that translates plain-English prompts or uploaded logos into validated, scan-safe `StyleSettings` (never raw diffusion QR pixels).
 5. Private & permanent by default: all QR rendering happens in the browser, codes never expire, and no account is needed for basic use.
 
-**Non-goals for v1:** AI image-generated QR pixels (ControlNet/diffusion art hiding a QR), dynamic/editable URL forwarding, accounts, scan analytics, server-side image/payload storage.
+**Non-goals for v1:** AI image-generated QR pixels (ControlNet/diffusion art hiding a QR), dynamic/editable URL forwarding, customer accounts or saved customer projects, per-code scan analytics, and server-side image/payload storage. A private owner/admin identity is separate from customer accounts. If an admin console is added, it may persist catalog and business configuration only; it must never receive user QR payloads or uploaded logos.
 
 ---
 
@@ -40,7 +40,7 @@ Use this file as the source of truth for opencode, GitHub Copilot or any coding 
 - **Scan check:** `jsqr` on `ImageData` from the rendered canvas.
 - **State:** React `useReducer` or `zustand`. Keep settings in a single serializable object so it can sync to URL query params for sharing.
 - **Tests:** Vitest for payload builders, matrix helpers and scan-check logic. Playwright optional later.
-- **Hosting:** Vercel. No database in v1.
+- **Hosting:** Vercel. Public QR generation remains browser-only and needs no database. The planned owner admin console may add a managed data store for catalog and business configuration only; it must not store QR payloads, generated QR images, or user logos.
 
 Install:
 ```bash
@@ -341,3 +341,22 @@ Two-column on desktop, stacked on mobile.
 - **AI Style Copilot:** **OpenAI mini** model outputting validated `StyleSettings` JSON (capped per tier), paired with free client-side logo color extraction.
 - **SVG & Raster Grain:** Export clean vector SVG (omitting raster grain) with a clear user notice.
 - **First 3 Print Kits:** Restaurant Menu, Google Review Counter Card, UPI Payment & Guest Wi-Fi Sign.
+
+---
+
+## 19. Owner Admin Console (planned; implementation follows the roadmap)
+
+The admin console is a private product-operations tool for the QR Studio owner. Detailed scope, sequencing, acceptance criteria, and decisions still open are in `ADMIN-DASHBOARD-PLAN.md`.
+
+**Admin requirements**
+
+- **ADM-REQ-001 — Private access:** Require authenticated, server-authorized admin access for every admin page and data mutation. The initial release is owner-only; it does not add customer accounts or public sign-up.
+- **ADM-REQ-002 — No-code catalog operations:** Let an authorized admin create, edit, preview, publish, unpublish, archive, and restore built-in catalog templates and preset defaults without editing application source.
+- **ADM-REQ-003 — Scan-safe publishing:** A template or preset cannot be published unless its schema is valid and its rendered default example passes the required contrast and full/50%/25%/blur ScanCheck. Show the result and actionable failures in the editor.
+- **ADM-REQ-004 — Safe content states:** Preserve draft and published versions, record who changed them and when, and allow rollback to a previous published version.
+- **ADM-REQ-005 — Business configuration:** Provide structured management of public product descriptions and prices. Payment credentials and entitlement enforcement remain server-controlled; editing copy or price must not grant an entitlement.
+- **ADM-REQ-006 — Privacy-safe operations:** Admin analytics and health views may use aggregate business metrics only. They must not expose or retain customer payloads, QR images, or uploaded logos.
+- **ADM-REQ-007 — Accountability:** Record administrative changes in an append-only audit history with actor, action, entity, timestamp, and a safe before/after summary.
+- **ADM-REQ-008 — Structured editing only:** Use validated forms for templates, styles, and copy. Do not allow arbitrary JavaScript, HTML, SQL, raw database access, or unvalidated style JSON to be published.
+
+**Admin data boundary:** The admin console manages QR Studio's built-in presets, catalog entries, print-kit definitions, public business copy, and permitted product configuration. It does not manage individual customers' generated QR codes, payloads, logos, Wi-Fi credentials, or scan histories. Rendering, logo processing, and ScanCheck remain in the browser.

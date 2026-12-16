@@ -16,7 +16,7 @@ import {
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "Pay once, own your static QR codes forever. No monthly subscriptions or broken prints.",
+    "See QR Studio's planned one-time pricing. Checkout and paid-plan limits are not live yet.",
 };
 
 const TIERS = [
@@ -24,7 +24,7 @@ const TIERS = [
     name: "Free",
     priceInr: "₹0",
     priceUsd: "$0",
-    badge: "No sign-up",
+    badge: "Planned",
     description: "Try styles, verify scan safety, and export standard PNGs.",
     features: [
       "Core shapes & presets",
@@ -40,7 +40,7 @@ const TIERS = [
     name: "Pro Pack",
     priceInr: "₹199",
     priceUsd: "$7",
-    badge: "One-time",
+    badge: "Planned · One-time",
     description:
       "Everything you need for brand-ready, high-resolution exports that never expire.",
     features: [
@@ -58,7 +58,7 @@ const TIERS = [
     name: "Business Print Kit",
     priceInr: "₹499",
     priceUsd: "$15",
-    badge: "One-time",
+    badge: "Planned · One-time",
     description:
       "Multi-layout printable kits for cafes, shops, and local businesses.",
     features: [
@@ -84,12 +84,12 @@ export default function PricingPage() {
             Pricing
           </p>
           <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            Pay once. Keep your QR codes forever.
+            Planned plans. Free to create today.
           </h1>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Zero subscriptions and zero link lock-in. Your static QR codes keep
-            working permanently. Local pricing shown for India (INR via
-            Razorpay) and International (USD via Gumroad).
+            The plans and prices below are planned, not active offers.
+            Payments and plan-based limits are not live yet; all current Studio
+            exports are available to everyone.
           </p>
         </div>
 

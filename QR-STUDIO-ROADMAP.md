@@ -15,21 +15,24 @@ Assumed pace: about 10-15 hours a week (student schedule). Timelines below are m
 **Milestones**
 | Milestone | Target | Done when | Status |
 |---|---|---|---|
-| M1: Working studio | End of week 2 | Type a link, style it, download PNG | Code complete (needs phone scan check + git commit) |
-| M2: Differentiated | End of week 4 | Logo + scan check + 3 texture presets work | Code complete (logo, ScanCheck, halftone/pixel/hatch/grain, 6 scan-verified presets; phone/print QA + commit pending) |
+| M1: Working studio | End of week 2 | Type a link, style it, download PNG | Code complete; phone scan check pending |
+| M2: Differentiated | End of week 4 | Logo + scan check + 3 texture presets work | Code complete (logo, ScanCheck, halftone/pixel/hatch/grain, 6 scan-verified presets); phone/print QA pending |
 | M3: Launchable + Catalog | End of week 6 | Landing page live, 6 presets, design catalog & templates | Not started |
-| M4: AI Copilot + Monetized | End of week 8 | AI Style Copilot + one-time Pro/Kit checkout end to end | Not started |
-| M5: Validated | Week 12 | Decision gate (see Part 4) | Not started |
+| M4: Admin-ready catalog | After M3; estimate after provider selection | Owner can safely manage and publish catalog content without editing source | Not started |
+| M5: AI Copilot + Monetized | Re-estimate after M4 | AI Style Copilot + one-time Pro/Kit checkout end to end | Not started |
+| M6: Validated | 12 weeks after public launch | Decision gate (see Part 4) | Not started |
 
-> **Last updated:** 2026-12-15. Note: project uses root `app/`, `components/`, `lib/`, and `types/` directories rather than `src/`.
+> **Last updated:** 2026-12-16. Note: project uses root `app/`, `components/`, `lib/`, and `types/` directories rather than `src/`.
 >
-> **Current status:** Code complete through Step 10 (M2 code complete; physical phone/print QA and git commits pending). Next up: Step 11 landing page. Step 10 verified with 7 test files / 43 tests, `npx tsc --noEmit`, `eslint`, and `next build`.
+> **Current status:** Code complete through Step 10. The next implementation phase is Step 11, the landing page. Physical phone/print QA and the real-browser clipboard/share smoke test remain pending. The existing code is committed on `main`; the latest checked commit includes Steps 1–10. Step 10 was verified with 7 test files / 43 tests, `npx tsc --noEmit`, ESLint, and `next build`.
+>
+> **Admin scope:** The owner-only admin console is planned as Step 14, after the public catalog model in Step 12 and launch basics in Step 13. It manages QR Studio's own presets, templates, print-kit definitions, and approved business copy—not customers' QR payloads or uploaded logos. See `ADMIN-DASHBOARD-PLAN.md`.
 
 ### Agent progress log
 
 - **Antigravity (Google AI agent) — Steps 0–8 (code):** Built the working foundation and studio: root App Router structure, design tokens/theme, Geist fonts, header/footer shell, placeholder pages, core types, contrast utilities/tests, payload builders + tabbed form + tests, ECC-H QR creation + PNG download, RenderPlan/canvas renderer, module/finder shapes, gradients/color controls, zustand settings store, six-style preset infrastructure, logo uploader with center-logo module clearing (≤25%), ScanCheck (full/50%/25%/blur + contrast) and ScanBadge/download gating, and 4 initial presets. Hit quota mid Steps 7–8; Step 8 still needed verification/tests, and texture work (Step 9) was not started.
 - **opencode (this session) — Steps 8–10 completed:** Verified logo + ScanCheck implementation; fixed WSL/Linux native bindings (`@rolldown/binding-linux-x64-gnu`, `lightningcss-linux-x64-gnu` + `.node` file, `@tailwindcss/oxide-linux-x64-gnu`) and set `turbopack.root`; completed Step 9 textures — halftone (`38%–48%` radius), pixel, hatch (3-band diagonal polygon paths), light-area-only seeded grain, halftone/grain sliders, 6 scan-verified presets with darkened palettes, and expanded tests (`tests/textures.test.ts`, `tests/scan.test.ts` full/50%/25%/blur). Updated `DECISIONS.md` and `AGENTS.md`.
-  - **Step 10 complete:** `lib/render/plan.ts` now computes framed layouts (outer `card`/`ticket`/`stamp` shapes, ticket notches + dotted divider, stamp perforations, CTA `text` primitive outside the 4-module quiet zone, offset-aware module/finder/logo geometry, width/height layout); `lib/render/canvas.ts` renders non-square plans, width/height gradients, and text; `lib/render/svg.ts` serializes clean vector SVG (background, gradients, rect/circle/path/text/image clip paths; omits raster grain); `lib/url-state.ts` encodes/validates settings query params and omits uploaded logos; `components/studio/frame-picker.tsx` adds frame style/label/label-color controls; `components/studio/create-studio.tsx` adds URL hydration/sync, Copy link, 1024/2048 PNG export via offscreen canvas, SVG download, grain-omission notice, and share/payload draft hydration; `lib/payload.ts` adds `hydrateDraftsFromPayload`; `lib/studio-store.ts` adds `replaceSettings` + `hydrationVersion`. Added `tests/frame.test.ts`, `tests/svg.test.ts`, `tests/url-state.test.ts`, frame decode coverage in `tests/scan.test.ts`, and hydration tests in `tests/payload.test.ts`. Final verification: `npm test` (7 files / 43 tests pass), `npx tsc --noEmit` (pass), `./node_modules/.bin/eslint` (pass), `npm run build` (pass). Still pending: physical phone/print QA, real-browser clipboard/share smoke test, and git commits.
+  - **Step 10 complete:** `lib/render/plan.ts` now computes framed layouts (outer `card`/`ticket`/`stamp` shapes, ticket notches + dotted divider, stamp perforations, CTA `text` primitive outside the 4-module quiet zone, offset-aware module/finder/logo geometry, width/height layout); `lib/render/canvas.ts` renders non-square plans, width/height gradients, and text; `lib/render/svg.ts` serializes clean vector SVG (background, gradients, rect/circle/path/text/image clip paths; omits raster grain); `lib/url-state.ts` encodes/validates settings query params and omits uploaded logos; `components/studio/frame-picker.tsx` adds frame style/label/label-color controls; `components/studio/create-studio.tsx` adds URL hydration/sync, Copy link, 1024/2048 PNG export via offscreen canvas, SVG download, grain-omission notice, and share/payload draft hydration; `lib/payload.ts` adds `hydrateDraftsFromPayload`; `lib/studio-store.ts` adds `replaceSettings` + `hydrationVersion`. Added `tests/frame.test.ts`, `tests/svg.test.ts`, `tests/url-state.test.ts`, frame decode coverage in `tests/scan.test.ts`, and hydration tests in `tests/payload.test.ts`. Final verification: `npm test` (7 files / 43 tests pass), `npx tsc --noEmit` (pass), `./node_modules/.bin/eslint` (pass), `npm run build` (pass). Still pending: physical phone/print QA and the real-browser clipboard/share smoke test.
 
 ---
 
@@ -142,13 +145,23 @@ npx shadcn@latest add button card tabs slider input label select toggle-group di
 - [ ] Add a feedback link (email or a simple form).
 - [ ] Test everything on 2 phones and 2 browsers.
 
-## Step 14: AI Style Copilot (4-6 hours)
+## Step 14: Owner admin console (estimate after auth/database choice) = Milestone M4
+- [ ] Choose a managed database and authentication provider; document migrations, backup/restore, local setup, and hosting cost before implementation.
+- [ ] Add private owner authentication and server-side authorization for every admin read/write. No public admin sign-up and no customer accounts.
+- [ ] Add an admin dashboard and structured catalog/preset editor for drafts, previews, publish/unpublish, archive, version history, and rollback.
+- [ ] Preview with `buildRenderPlan()` and the existing renderers; block publishing unless schema validation, contrast >= 4:1, and full/50%/25%/1px-blur ScanCheck pass.
+- [ ] Store catalog/business configuration only. Never persist or expose customer QR payloads, generated QR images, uploaded logos, Wi-Fi credentials, or per-code scan history.
+- [ ] Add append-only audit history, safe public catalog cache invalidation, authorization/validation/publish tests, and database recovery procedures.
+- [ ] Keep order/refund management out of this phase; add read-only payment operations only after Step 16 integrates and verifies payment providers.
+- [ ] Complete the acceptance criteria in `ADMIN-DASHBOARD-PLAN.md`. Keep provider selection and analytics privacy decisions open until approved.
+
+## Step 15: AI Style Copilot (4-6 hours)
 - [ ] Add client-side logo palette extraction (zero API cost) so uploaded logos suggest contrast-safe colors automatically.
 - [ ] Add `/api/ai-style` route using **OpenAI mini model** (`gpt-4o-mini` / configurable): takes a plain-English prompt, returns validated `StyleSettings` JSON + suggested frame CTA label.
 - [ ] Validate all AI outputs through `contrast.ts` + `ScanCheck` before applying (never generate raw QR pixels with image AI).
 - [ ] Enforce quota via `lib/entitlements.ts` (2 free tries; 40 prompts in Pro Pack; 100 prompts in Business Print Kit).
 
-## Step 15: One-time payments & entitlements (6-10 hours) = Milestone M4
+## Step 16: One-time payments & entitlements (6-10 hours) = Milestone M5
 - [ ] Integrate **Razorpay** (INR / UPI / Indian cards) for India and **Gumroad** (USD + Merchant of Record tax handling) for International, routed by country detection (`x-vercel-ip-country` + currency switcher).
 - [ ] Create one-time products: **Pro Pack** (₹199 / $7) and **Business Print Kit** (₹499 / $15).
 - [ ] Create `lib/entitlements.ts` as the only place that decides Free vs Pro/Kit (export resolution, SVG/PDF, watermark, full catalog, AI Copilot quota).
@@ -223,9 +236,9 @@ Visitors, QR codes created, downloads, scan-check pass rate, Pro purchases, conv
 | 4 | Step 9 (textures and presets); decision gate 1 |
 | 5 | Steps 10-11 (frames, share links, landing page) |
 | 6 | Steps 12-13 (templates, SEO pages, deploy); soft launch to friends |
-| 7 | Fix feedback; start posting seriously; Step 14 start |
-| 8 | Finish payments; public launch |
-| 9-12 | Weekly SEO page, content, feedback fixes; decision gate at week 12 |
+| 7-8 | Step 14 owner-admin console; validate catalog operations and re-estimate AI/payment dates |
+| After admin | Step 15 AI Copilot, then Step 16 payments; do not take live payments before legal and refund readiness |
+| 12 weeks after public launch | Weekly SEO page, content, feedback fixes; run the validation decision gate |
 
 ---
 

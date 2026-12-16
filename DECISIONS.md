@@ -4,6 +4,13 @@ Log every meaningful product, business, or technical decision here with date and
 
 ---
 
+## 2026-12-16 — Owner Admin Console Scope
+- **Decision:** Plan a private, owner-operated admin console after the public catalog foundation. It will manage QR Studio-owned catalog templates, presets, print-kit definitions, approved product copy, and later allowlisted business settings without source edits.
+- **Privacy boundary:** The admin console must never store or expose customer QR payloads, generated QR images, uploaded logos, Wi-Fi credentials, or per-code scan history. Customer QR creation, rendering, and ScanCheck remain browser-only; customer accounts remain out of scope.
+- **Publishing guardrail:** Catalog changes use structured forms, draft/published/archived states, version history, audit events, and rollback. A built-in style/template must pass schema validation and browser ScanCheck (contrast >= 4:1; full, 50%, 25%, and 1px-blur decode) before publish.
+- **Implementation order:** Add the admin phase after Step 12 establishes the public catalog and Step 13 launch basics, but before AI and payment integration. See `ADMIN-DASHBOARD-PLAN.md`.
+- **Open decisions:** Database/auth providers, backup strategy, analytics/consent, and whether a second admin user is needed remain undecided until implementation planning.
+
 ## 2026-12-13 — Root Directory Structure (`app/`, `components/`, `lib/`, `types/`)
 - **Decision:** Keep Next.js App Router source folders at the repository root (`app/`, `components/`, `lib/`, `types/`) with `@/*` mapped to `./*` in `tsconfig.json`, rather than moving everything into `src/`.
 - **Why:** Matches the existing bootstrapped scaffold and `components.json` without breaking imports.
