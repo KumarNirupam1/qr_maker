@@ -22,21 +22,21 @@ const STATUS_CONFIG = {
     label: "SCAN CHECK: PASSED",
     icon: CheckCircle2,
     pillClass:
-      "border-emerald-700/40 bg-emerald-500/15 text-emerald-900 dark:border-emerald-400/40 dark:text-emerald-300",
+      "border-emerald-700/40 bg-emerald-100 text-emerald-950",
     containerClass: "border-emerald-700/25 bg-emerald-500/5",
   },
   risky: {
     label: "SCAN CHECK: RISKY",
     icon: AlertTriangle,
     pillClass:
-      "border-amber-700/40 bg-amber-400/25 text-amber-950 dark:border-amber-400/40 dark:text-amber-200",
+      "border-amber-700/40 bg-amber-100 text-amber-950",
     containerClass: "border-amber-700/30 bg-amber-500/10",
   },
   failed: {
     label: "SCAN CHECK: FAILED",
     icon: XCircle,
     pillClass:
-      "border-destructive/40 bg-destructive/15 text-destructive",
+      "border-red-700/40 bg-red-100 text-red-950",
     containerClass: "border-destructive/35 bg-destructive/5",
   },
 } as const;
@@ -122,7 +122,7 @@ export function ScanBadge({ result, isChecking }: ScanBadgeProps) {
               <span
                 className={
                   test.ok
-                    ? "font-medium text-emerald-700 dark:text-emerald-400"
+                    ? "font-medium text-foreground"
                     : "font-medium text-destructive"
                 }
               >

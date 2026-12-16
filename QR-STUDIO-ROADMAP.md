@@ -17,14 +17,14 @@ Assumed pace: about 10-15 hours a week (student schedule). Timelines below are m
 |---|---|---|---|
 | M1: Working studio | End of week 2 | Type a link, style it, download PNG | Code complete; phone scan check pending |
 | M2: Differentiated | End of week 4 | Logo + scan check + 3 texture presets work | Code complete (logo, ScanCheck, halftone/pixel/hatch/grain, 6 scan-verified presets); phone/print QA pending |
-| M3: Launchable + Catalog | End of week 6 | Landing page live, 6 presets, design catalog & templates | Not started |
+| M3: Launchable + Catalog | End of week 6 | Landing page live, 6 presets, design catalog & templates | In progress: Step 12 catalog, print kits, and SEO pages implemented; physical QA pending |
 | M4: Admin-ready catalog | After M3; estimate after provider selection | Owner can safely manage and publish catalog content without editing source | Not started |
 | M5: AI Copilot + Monetized | Re-estimate after M4 | AI Style Copilot + one-time Pro/Kit checkout end to end | Not started |
 | M6: Validated | 12 weeks after public launch | Decision gate (see Part 4) | Not started |
 
 > **Last updated:** 2026-12-16. Note: project uses root `app/`, `components/`, `lib/`, and `types/` directories rather than `src/`.
 >
-> **Current status:** Code complete through Step 10. The next implementation phase is Step 11, the landing page. Physical phone/print QA and the real-browser clipboard/share smoke test remain pending. The existing code is committed on `main`; the latest checked commit includes Steps 1–10. Step 10 was verified with 7 test files / 43 tests, `npx tsc --noEmit`, ESLint, and `next build`.
+> **Current status:** Step 11 is complete; Step 12 catalog work is implemented in the working tree: seven catalog templates, filterable live previews, prefilled studio links, print layouts, and seven SEO use-case pages with the studio embedded. Verification is in progress. Physical phone/print QA, the real-browser clipboard/share smoke test, and SVG editor/import checks remain pending. `main` is at `977541e` (landing page + owner admin plan); Step 11 Lighthouse/performance/accessibility fixes and Step 12 work are uncommitted. Step 11 baseline: 7 test files / 43 tests, `npx tsc --noEmit`, ESLint, and `next build` passed; Lighthouse mobile `/`: 94 performance / 100 accessibility / 100 best practices / 100 SEO; `/create`: 90 / 100 / 100 / 100.
 >
 > **Admin scope:** The owner-only admin console is planned as Step 14, after the public catalog model in Step 12 and launch basics in Step 13. It manages QR Studio's own presets, templates, print-kit definitions, and approved business copy—not customers' QR payloads or uploaded logos. See `ADMIN-DASHBOARD-PLAN.md`.
 
@@ -33,6 +33,8 @@ Assumed pace: about 10-15 hours a week (student schedule). Timelines below are m
 - **Antigravity (Google AI agent) — Steps 0–8 (code):** Built the working foundation and studio: root App Router structure, design tokens/theme, Geist fonts, header/footer shell, placeholder pages, core types, contrast utilities/tests, payload builders + tabbed form + tests, ECC-H QR creation + PNG download, RenderPlan/canvas renderer, module/finder shapes, gradients/color controls, zustand settings store, six-style preset infrastructure, logo uploader with center-logo module clearing (≤25%), ScanCheck (full/50%/25%/blur + contrast) and ScanBadge/download gating, and 4 initial presets. Hit quota mid Steps 7–8; Step 8 still needed verification/tests, and texture work (Step 9) was not started.
 - **opencode (this session) — Steps 8–10 completed:** Verified logo + ScanCheck implementation; fixed WSL/Linux native bindings (`@rolldown/binding-linux-x64-gnu`, `lightningcss-linux-x64-gnu` + `.node` file, `@tailwindcss/oxide-linux-x64-gnu`) and set `turbopack.root`; completed Step 9 textures — halftone (`38%–48%` radius), pixel, hatch (3-band diagonal polygon paths), light-area-only seeded grain, halftone/grain sliders, 6 scan-verified presets with darkened palettes, and expanded tests (`tests/textures.test.ts`, `tests/scan.test.ts` full/50%/25%/blur). Updated `DECISIONS.md` and `AGENTS.md`.
   - **Step 10 complete:** `lib/render/plan.ts` now computes framed layouts (outer `card`/`ticket`/`stamp` shapes, ticket notches + dotted divider, stamp perforations, CTA `text` primitive outside the 4-module quiet zone, offset-aware module/finder/logo geometry, width/height layout); `lib/render/canvas.ts` renders non-square plans, width/height gradients, and text; `lib/render/svg.ts` serializes clean vector SVG (background, gradients, rect/circle/path/text/image clip paths; omits raster grain); `lib/url-state.ts` encodes/validates settings query params and omits uploaded logos; `components/studio/frame-picker.tsx` adds frame style/label/label-color controls; `components/studio/create-studio.tsx` adds URL hydration/sync, Copy link, 1024/2048 PNG export via offscreen canvas, SVG download, grain-omission notice, and share/payload draft hydration; `lib/payload.ts` adds `hydrateDraftsFromPayload`; `lib/studio-store.ts` adds `replaceSettings` + `hydrationVersion`. Added `tests/frame.test.ts`, `tests/svg.test.ts`, `tests/url-state.test.ts`, frame decode coverage in `tests/scan.test.ts`, and hydration tests in `tests/payload.test.ts`. Final verification: `npm test` (7 files / 43 tests pass), `npx tsc --noEmit` (pass), `./node_modules/.bin/eslint` (pass), `npm run build` (pass). Still pending: physical phone/print QA and the real-browser clipboard/share smoke test.
+  - **Step 11 complete (landing + Lighthouse):** Built `/` with hero specimen, lazy mini studio, real-output style gallery, how-it-works, pricing teaser, and code-drawn footer illustration; committed in `977541e` with `ADMIN-DASHBOARD-PLAN.md`. Lighthouse fixes: hero QR now server-rendered inline SVG via `LandingQrSvg` (`buildRenderPlan()` + `buildSvgMarkup()`); mini workbench and gallery previews are lazy client islands (`next/dynamic` + IntersectionObserver); unused Geist Sans font removed; dark-mode accent contrast raised (`#dc6a3f`), `ScanBadge` pills use fixed accessible colors, and Base UI sliders forward labels to the range input via `getAriaLabel`; ScanCheck now runs jsQR decodes in a Web Worker (`lib/scan-client.ts`, `workers/scan.worker.ts`) with synchronous fallback, using pure `evaluateScanStatus` in `lib/scan-evaluation.ts`. Verification: 43 tests, tsc, ESLint, build pass; Lighthouse mobile `/`: performance 94 / accessibility 100 / best practices 100 / SEO 100; `/create`: 90 / 100 / 100 / 100. Real-browser CDP checks confirm hero SVG, lazy mini studio + gallery canvases, and `SCAN CHECK: PASSED` on both pages. Physical print/phone QA, clipboard/share smoke, and SVG editor/import smoke still pending.
+  - **Step 12 implementation (catalog + SEO use cases):** Added seven catalog templates (Restaurant Menu, Google Review Counter Card, UPI Payment Standee, Guest Wi-Fi Table Tent, Company Logo Card, Wedding RSVP Ticket, Creator Link-in-Bio Sticker), with new counter-card/table-tent/sticker frame kinds, real lazy QR previews and use-case filtering on `/gallery`, safe prefilled `/create` links, and seven use-case landing pages with metadata, embedded studio, print advice, and cross-links. Added catalog and print-layout tests. Physical phone/print QA and the earlier clipboard/share and SVG editor/import checks remain pending.
 
 ---
 
@@ -123,18 +125,18 @@ npx shadcn@latest add button card tabs slider input label select toggle-group di
 - [x] Add "Download PNG" at 2 sizes, plus SVG for styles with no raster texture. *(1024/2048 selector, offscreen PNG export, vector SVG via `lib/render/svg.ts`; SVG omits raster grain with visible notice)*
 
 ## Step 11: Landing page (8-12 hours)
-- [ ] Hero: big headline "QR codes worth scanning.", halftone graphic made with CSS/SVG, two buttons.
-- [ ] Mini generator on the page (URL input, 3 style chips, live preview, scan badge).
-- [ ] Style gallery using **real outputs from your own studio**.
-- [ ] "How it works" in 3 steps.
-- [ ] Footer with illustration made in code (pixel cloud or line mountains).
-- [ ] Check mobile and dark mode. Run Lighthouse and fix the biggest issues.
+- [x] Hero: big headline "QR codes worth scanning.", halftone graphic made with CSS/SVG, two buttons *(in `components/landing/hero.tsx` + `landing-qr-svg.tsx`)*.
+- [x] Mini generator on the page (URL input, 3 style chips, live preview, scan badge) *(lazy-loaded `components/landing/mini-generator-workbench.tsx` via `lazy-mini-workbench.tsx`)*.
+- [x] Style gallery using **real outputs from your own studio** *(lazy real-renderer canvases in `components/landing/style-gallery.tsx`)*.
+- [x] "How it works" in 3 steps *(`components/landing/how-it-works.tsx`)*.
+- [x] Footer with illustration made in code (pixel cloud or line mountains) *(`components/site-footer.tsx`)*.
+- [x] Check mobile and dark mode. Run Lighthouse and fix the biggest issues. *(Lighthouse mobile: `/` 94/100/100/100, `/create` 90/100/100/100; worker-offloaded ScanCheck, lazy islands, accessible contrast + slider labels. Physical phone/print QA and clipboard/share smoke remain pending.)*
 
 ## Step 12: Design catalog, templates & print kits (4-6 hours)
-- [ ] Priority Print Kits first: **Restaurant Menu**, **Google Review Counter Card**, **UPI Payment & Guest Wi-Fi Sign**, plus Company logo, Wedding, Link-in-bio.
-- [ ] `/gallery` design catalog cards with live preview/filter by use case that open `/create` prefilled.
-- [ ] Print-ready frame/card layouts (counter card, table tent, sticker layout) with safe margins outside the 4-module quiet zone.
-- [ ] Add one SEO page per use case (for example `/qr-code-for-wifi`, `/qr-code-for-restaurant-menu`) with a short intro and the studio embedded. These are your search traffic pages.
+- [x] Priority Print Kits first: **Restaurant Menu**, **Google Review Counter Card**, **UPI Payment & Guest Wi-Fi Sign**, plus Company logo, Wedding, Link-in-bio.
+- [x] `/gallery` design catalog cards with live preview/filter by use case that open `/create` prefilled.
+- [x] Print-ready frame/card layouts (counter card, table tent, sticker layout) with safe margins outside the 4-module quiet zone.
+- [x] Add one SEO page per use case (for example `/qr-code-for-wifi`, `/qr-code-for-restaurant-menu`) with a short intro and the studio embedded. These are your search traffic pages.
 
 ## Step 13: Launch basics (4-6 hours) = Milestone M3
 - [ ] Buy `.in` domain (e.g. `qrstudio.in`).

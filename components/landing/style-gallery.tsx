@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import { LandingQrPreview } from "@/components/landing/landing-qr-preview";
+import { LazyQrPreview } from "@/components/landing/lazy-qr-preview";
 import {
   DEFAULT_SETTINGS,
   getPresetStyle,
@@ -68,12 +68,12 @@ export function StyleGallery() {
                 <span className="absolute top-4 left-5 font-mono text-[10px] tracking-[0.16em] text-[#141414]/70 uppercase">
                   {String(index + 1).padStart(2, "0")}
                 </span>
-                <LandingQrPreview
+                <LazyQrPreview
                   presetId={preset.id}
                   text={EXAMPLE_TEXT}
                   size={480}
                   ariaLabel={`QR code preview in the ${preset.name} style`}
-                  className="h-auto w-full max-w-[220px] drop-shadow-[0_18px_28px_rgba(20,20,20,0.12)]"
+                  className="max-w-[220px] drop-shadow-[0_18px_28px_rgba(20,20,20,0.12)]"
                 />
               </div>
 

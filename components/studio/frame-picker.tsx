@@ -11,15 +11,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { FRAME_KIND_OPTIONS } from "@/lib/frame-kinds";
 import { useStudioStore } from "@/lib/studio-store";
 import type { FrameOptions } from "@/types";
-
-const FRAME_KINDS: { value: FrameOptions["kind"]; label: string }[] = [
-  { value: "none", label: "None" },
-  { value: "card", label: "Card" },
-  { value: "ticket", label: "Ticket" },
-  { value: "stamp", label: "Stamp" },
-];
 
 const DEFAULT_FRAME_LABEL = "Scan me";
 const FALLBACK_COLOR = "#141414";
@@ -56,7 +50,8 @@ export function FramePicker() {
       <CardHeader>
         <CardTitle>Frame</CardTitle>
         <CardDescription>
-          Add a print border and label outside the 4-module quiet zone.
+          Add a print border, card, table tent, or sticker label outside the
+          4-module quiet zone.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
@@ -74,13 +69,13 @@ export function FramePicker() {
             }}
             variant="outline"
             spacing={0}
-            className="grid w-full grid-cols-4"
+            className="grid w-full grid-cols-2 sm:grid-cols-3"
           >
-            {FRAME_KINDS.map((option) => (
+            {FRAME_KIND_OPTIONS.map((option) => (
               <ToggleGroupItem
                 key={option.value}
                 value={option.value}
-                className="w-full"
+                className="w-full whitespace-nowrap"
               >
                 {option.label}
               </ToggleGroupItem>

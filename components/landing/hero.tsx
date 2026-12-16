@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 
-import { LandingQrPreview } from "@/components/landing/landing-qr-preview";
+import { LandingQrSvg } from "@/components/landing/landing-qr-svg";
 
 const HERO_POINTS = [
   "High error correction",
@@ -94,12 +94,12 @@ export function Hero() {
                 <span>Sample code</span>
                 <span>Scan / 01</span>
               </div>
-              <LandingQrPreview
+              <LandingQrSvg
                 presetId="paper-ink"
                 text="https://example.com"
                 size={480}
                 ariaLabel="Example QR code in the Paper Ink style"
-                className="mt-3 h-auto w-full"
+                className="mt-3 w-full"
               />
               <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#141414]/10 pt-3">
                 <span className="font-mono text-[10px] tracking-[0.14em] text-[#141414] uppercase">

@@ -27,7 +27,7 @@ import {
   downloadSvg,
   SVG_GRAIN_NOTICE,
 } from "@/lib/render/svg";
-import { runScanCheck } from "@/lib/scan";
+import { runScanCheckAsync } from "@/lib/scan-client";
 import { useStudioStore } from "@/lib/studio-store";
 import {
   parseSettingsFromSearch,
@@ -44,7 +44,11 @@ type QrState =
   | { qr: QRCode; error: null }
   | { qr: null; error: string | null };
 
-export function CreateStudio() {
+interface CreateStudioProps {
+  initialSettings?: StyleSettings;
+}
+
+export function CreateStudio({ initialSettings }: CreateStudioProps = {}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const settings = useStudioStore((state) => state.settings);
   const updateSettings = useStudioStore((state) => state.updateSettings);
@@ -65,16 +69,18 @@ export function CreateStudio() {
       hydratedUrlRef.current = true;
       const parsed = parseSettingsFromSearch(
         window.location.search,
-        state.settings,
+        initialSettings ?? state.settings,
       );
 
       if (parsed.found) {
         state.replaceSettings(parsed.settings);
+        lastSyncedSettingsRef.current = parsed.settings;
+      } else if (initialSettings) {
+        state.replaceSettings(initialSettings);
+        lastSyncedSettingsRef.current = initialSettings;
+      } else {
+        lastSyncedSettingsRef.current = state.settings;
       }
-
-      lastSyncedSettingsRef.current = parsed.found
-        ? parsed.settings
-        : state.settings;
       return;
     }
 
@@ -89,7 +95,7 @@ export function CreateStudio() {
       ? `${window.location.pathname}?${query}`
       : window.location.pathname;
     window.history.replaceState(window.history.state, "", nextUrl);
-  }, [settings]);
+  }, [settings, initialSettings]);
 
   const { qr, error } = useMemo<QrState>(() => {
     if (!settings.text.trim()) {
@@ -145,9 +151,19 @@ export function CreateStudio() {
           if (cancelled) {
             return;
           }
-          const result = runScanCheck(canvas, settings);
-          setScanResult(result);
-          setIsCheckingScan(false);
+
+          void runScanCheckAsync(canvas, settings)
+            .then((result) => {
+              if (!cancelled) {
+                setScanResult(result);
+                setIsCheckingScan(false);
+              }
+            })
+            .catch(() => {
+              if (!cancelled) {
+                setIsCheckingScan(false);
+              }
+            });
         }, SCAN_CHECK_DEBOUNCE_MS);
       })
       .catch(() => {

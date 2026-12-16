@@ -109,4 +109,24 @@ describe("URL state serialization", () => {
     );
     expect(noneFrame.settings.frame).toEqual({ kind: "none" });
   });
+
+  it("round-trips print-kit frame kinds", () => {
+    for (const kind of ["counter-card", "table-tent", "sticker"] as const) {
+      const settings: StyleSettings = {
+        ...DEFAULT_SETTINGS,
+        text: "https://example.com/menu",
+        frame: {
+          kind,
+          label: "Scan for menu",
+          labelColor: "#123456",
+        },
+      };
+      const parsed = parseSettingsFromSearch(
+        serializeSettingsToSearch(settings),
+      );
+
+      expect(parsed.found, kind).toBe(true);
+      expect(parsed.settings.frame, kind).toEqual(settings.frame);
+    }
+  });
 });

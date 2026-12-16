@@ -1,3 +1,4 @@
+import { FRAME_KINDS } from "@/lib/frame-kinds";
 import { DEFAULT_SETTINGS } from "@/lib/presets";
 import type {
   Fill,
@@ -28,13 +29,6 @@ const MODULE_SHAPES: readonly ModuleShape[] = [
 ];
 
 const FINDER_SHAPES: readonly FinderShape[] = ["square", "rounded", "circle"];
-
-const FRAME_KINDS: readonly FrameOptions["kind"][] = [
-  "none",
-  "card",
-  "ticket",
-  "stamp",
-];
 
 const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 const MAX_SHARED_TEXT_LENGTH = 1500;

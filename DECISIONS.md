@@ -4,6 +4,14 @@ Log every meaningful product, business, or technical decision here with date and
 
 ---
 
+## 2026-12-16 — Step 11 Landing, Lighthouse & Worker ScanCheck
+- **Landing delivery:** The hero QR is a server-rendered inline SVG built with `buildRenderPlan()` + `buildSvgMarkup()`; the mini studio and gallery previews are lazy client islands (`next/dynamic` + IntersectionObserver) so `qrcode`, rendering, and ScanCheck code stay out of the initial `/` bundle. UI components still never draw QR visuals directly.
+- **Lighthouse fixes:** Removed unused Geist Sans loading (Inter + Geist Mono remain). Raised dark-mode accent to `#dc6a3f` for ≥ 4.5:1 link contrast on cards; `ScanBadge` status pills use fixed light backgrounds/dark text; Base UI slider thumbs forward `aria-label` via `getAriaLabel`.
+- **Off-main-thread ScanCheck:** Added `lib/scan-client.ts` + `workers/scan.worker.ts` to transfer RGBA buffers for full/50%/25%/blur decodes into a Web Worker; pure summary logic lives in `lib/scan-evaluation.ts`, while `lib/scan.ts` keeps the synchronous jsQR implementation for tests and worker fallback. This preserves ScanCheck pass/fail behavior while cutting `/create` TBT from ~1.73s to ~410ms.
+- **Verified:** 43 tests, `tsc`, ESLint, and `next build` pass. Lighthouse mobile: `/` 94 performance / 100 accessibility / 100 best practices / 100 SEO; `/create` 90 / 100 / 100 / 100. Real-browser checks confirm `SCAN CHECK: PASSED` and lazy preview rendering. Phone/print QA, clipboard/share smoke, and SVG editor/import smoke remain pending.
+
+---
+
 ## 2026-12-16 — Owner Admin Console Scope
 - **Decision:** Plan a private, owner-operated admin console after the public catalog foundation. It will manage QR Studio-owned catalog templates, presets, print-kit definitions, approved product copy, and later allowlisted business settings without source edits.
 - **Privacy boundary:** The admin console must never store or expose customer QR payloads, generated QR images, uploaded logos, Wi-Fi credentials, or per-code scan history. Customer QR creation, rendering, and ScanCheck remain browser-only; customer accounts remain out of scope.

@@ -69,6 +69,13 @@ export interface RenderPlan {
   cellSize: number;
   moduleCount: number;
   background: Fill;
+  qrBox: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    quietZone: number;
+  };
   primitives: RenderPrimitive[];
 }
 
@@ -94,6 +101,9 @@ const FRAME_SPACING: Record<
   card: { side: 2.2, top: 2.2, bottom: 5.4 },
   ticket: { side: 2.2, top: 2.2, bottom: 5.8 },
   stamp: { side: 1.8, top: 1.8, bottom: 4.6 },
+  "counter-card": { side: 3.2, top: 5.6, bottom: 8.0 },
+  "table-tent": { side: 8.0, top: 3.2, bottom: 7.0 },
+  sticker: { side: 3.4, top: 2.4, bottom: 5.6 },
 };
 
 const FRAME_FONT_FAMILY = "Geist, ui-sans-serif, system-ui, sans-serif";
@@ -539,6 +549,29 @@ function firstFillColor(fill: Fill): string {
   return fill.colors[0] ?? "#141414";
 }
 
+function addFrameFooterRule(
+  primitives: RenderPrimitive[],
+  layout: LayoutGeometry,
+  fill: Fill,
+) {
+  const bottomSpace = layout.height - (layout.offsetY + layout.qrCoreSize);
+  const ruleWidth = layout.width - layout.offsetX * 2;
+  if (bottomSpace <= 0 || ruleWidth <= 0) {
+    return;
+  }
+
+  const lineHeight = Math.max(1, layout.cellSize * 0.06);
+  primitives.push({
+    t: "rect",
+    x: layout.offsetX,
+    y: layout.offsetY + layout.qrCoreSize + bottomSpace * 0.2,
+    w: ruleWidth,
+    h: lineHeight,
+    radius: lineHeight / 2,
+    fill,
+  });
+}
+
 function addFrameBasePrimitives(
   primitives: RenderPrimitive[],
   frame: FrameOptions,
@@ -551,16 +584,23 @@ function addFrameBasePrimitives(
 
   const { width, height, cellSize } = layout;
   const isStamp = frame.kind === "stamp";
+  const isSticker = frame.kind === "sticker";
   const borderWidth = Math.max(
     2,
-    Math.round(cellSize * (isStamp ? 0.14 : 0.2)),
+    Math.round(cellSize * (isStamp ? 0.14 : isSticker ? 0.28 : 0.2)),
   );
   const outerRadius =
     frame.kind === "card"
       ? cellSize * 1.1
       : frame.kind === "ticket"
         ? cellSize * 0.9
-        : 0;
+        : frame.kind === "counter-card"
+          ? cellSize * 1.6
+          : frame.kind === "table-tent"
+            ? cellSize * 0.7
+            : isSticker
+              ? cellSize * 2.2
+              : 0;
   const innerRadius =
     outerRadius > 0 ? Math.max(0, outerRadius - borderWidth) : undefined;
 
@@ -656,6 +696,151 @@ function addFrameBasePrimitives(
         fill: settings.background,
       });
     }
+    return;
+  }
+
+  if (frame.kind === "counter-card") {
+    const barHeight = cellSize * 0.38;
+    const barY = layout.offsetY * 0.36;
+    const contentWidth = width - layout.offsetX * 2;
+    const barWidth = Math.min(contentWidth, cellSize * 5.6);
+
+    if (barWidth > 0 && barY + barHeight <= layout.offsetY) {
+      primitives.push({
+        t: "rect",
+        x: layout.offsetX,
+        y: barY,
+        w: barWidth,
+        h: barHeight,
+        radius: barHeight / 2,
+        fill: settings.fill,
+      });
+
+      const dotRadius = cellSize * 0.18;
+      const dotGap = cellSize * 0.72;
+      const lastDotX = width - layout.offsetX - dotRadius;
+      for (let index = 0; index < 3; index += 1) {
+        const dotX = lastDotX - index * dotGap;
+        if (
+          dotX - dotRadius >
+          layout.offsetX + barWidth + cellSize * 0.4
+        ) {
+          primitives.push({
+            t: "circle",
+            cx: dotX,
+            cy: barY + barHeight / 2,
+            r: dotRadius,
+            fill: settings.fill,
+          });
+        }
+      }
+    }
+
+    addFrameFooterRule(primitives, layout, settings.fill);
+    return;
+  }
+
+  if (frame.kind === "table-tent") {
+    const centerX = width / 2;
+    const motifY = layout.offsetY * 0.5;
+    const lineHeight = Math.max(1, cellSize * 0.07);
+    const lineStart = layout.offsetX + cellSize * 1.1;
+    const lineEnd = width - layout.offsetX - cellSize * 1.1;
+    const gapHalf = cellSize * 1.5;
+
+    if (motifY - lineHeight / 2 >= 0) {
+      const leftWidth = centerX - gapHalf - lineStart;
+      if (leftWidth > 0) {
+        primitives.push({
+          t: "rect",
+          x: lineStart,
+          y: motifY - lineHeight / 2,
+          w: leftWidth,
+          h: lineHeight,
+          radius: lineHeight / 2,
+          fill: settings.fill,
+        });
+      }
+
+      const rightStart = centerX + gapHalf;
+      const rightWidth = lineEnd - rightStart;
+      if (rightWidth > 0) {
+        primitives.push({
+          t: "rect",
+          x: rightStart,
+          y: motifY - lineHeight / 2,
+          w: rightWidth,
+          h: lineHeight,
+          radius: lineHeight / 2,
+          fill: settings.fill,
+        });
+      }
+
+      const diamond = cellSize * 0.52;
+      if (diamond > 0 && motifY + diamond <= layout.offsetY) {
+        primitives.push({
+          t: "path",
+          d: `M ${roundCoordinate(centerX)} ${roundCoordinate(motifY - diamond)} L ${roundCoordinate(centerX + diamond)} ${roundCoordinate(motifY)} L ${roundCoordinate(centerX)} ${roundCoordinate(motifY + diamond)} L ${roundCoordinate(centerX - diamond)} ${roundCoordinate(motifY)} Z`,
+          fill: settings.fill,
+        });
+      }
+    }
+
+    addFrameFooterRule(primitives, layout, settings.fill);
+    return;
+  }
+
+  if (isSticker) {
+    const inset = Math.max(borderWidth * 2.2, cellSize * 0.58);
+    const lineWidth = Math.max(1, Math.round(cellSize * 0.09));
+
+    if (inset > 0 && inset + lineWidth < layout.offsetY) {
+      const top = inset;
+      const bottom = height - inset - lineWidth;
+      const innerTop = inset + lineWidth;
+      const innerBottom = height - inset - lineWidth;
+      const verticalHeight = innerBottom - innerTop;
+
+      primitives.push({
+        t: "rect",
+        x: inset,
+        y: top,
+        w: Math.max(0, width - inset * 2),
+        h: lineWidth,
+        radius: lineWidth / 2,
+        fill: settings.fill,
+      });
+      primitives.push({
+        t: "rect",
+        x: inset,
+        y: bottom,
+        w: Math.max(0, width - inset * 2),
+        h: lineWidth,
+        radius: lineWidth / 2,
+        fill: settings.fill,
+      });
+
+      if (verticalHeight > 0) {
+        primitives.push({
+          t: "rect",
+          x: inset,
+          y: innerTop,
+          w: lineWidth,
+          h: verticalHeight,
+          radius: lineWidth / 2,
+          fill: settings.fill,
+        });
+        primitives.push({
+          t: "rect",
+          x: width - inset - lineWidth,
+          y: innerTop,
+          w: lineWidth,
+          h: verticalHeight,
+          radius: lineWidth / 2,
+          fill: settings.fill,
+        });
+      }
+    }
   }
 }
 
@@ -679,10 +864,17 @@ function addFrameLabelPrimitive(
     return;
   }
 
+  const isPrintLayout =
+    frame.kind === "counter-card" ||
+    frame.kind === "table-tent" ||
+    frame.kind === "sticker";
   const availableWidth = Math.max(1, layout.width - layout.offsetX * 2);
   const maxFontSize = Math.max(
     8,
-    Math.min(layout.cellSize * 1.05, bottomSpace * 0.4),
+    Math.min(
+      layout.cellSize * (isPrintLayout ? 1.5 : 1.05),
+      bottomSpace * 0.4,
+    ),
   );
   const fitFontSize =
     availableWidth / (Math.max(1, label.length) * 0.58);
@@ -692,10 +884,13 @@ function addFrameLabelPrimitive(
   primitives.push({
     t: "text",
     x: layout.width / 2,
-    y: layout.offsetY + layout.qrCoreSize + bottomSpace * 0.6,
+    y:
+      layout.offsetY +
+      layout.qrCoreSize +
+      bottomSpace * (isPrintLayout ? 0.62 : 0.6),
     text: label,
     fontSize,
-    fontWeight: 600,
+    fontWeight: isPrintLayout ? 700 : 600,
     fontFamily: FRAME_FONT_FAMILY,
     fill: labelColor,
     anchor: "middle",
@@ -817,6 +1012,13 @@ export function buildRenderPlan(
     cellSize,
     moduleCount,
     background: settings.background,
+    qrBox: {
+      x: layout.offsetX,
+      y: layout.offsetY,
+      width: layout.qrCoreSize,
+      height: layout.qrCoreSize,
+      quietZone,
+    },
     primitives,
   };
 }

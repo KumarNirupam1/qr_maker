@@ -31,7 +31,14 @@ export interface LogoOptions {
 }
 
 export interface FrameOptions {
-  kind: "none" | "card" | "ticket" | "stamp";
+  kind:
+    | "none"
+    | "card"
+    | "ticket"
+    | "stamp"
+    | "counter-card"
+    | "table-tent"
+    | "sticker";
   label?: string;
   labelColor?: string;
 }

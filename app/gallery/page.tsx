@@ -1,69 +1,37 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
 
+import { CatalogGallery } from "@/components/catalog/catalog-gallery";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { CATALOG_USE_CASES, getCatalogCardModels } from "@/lib/catalog";
 
 export const metadata: Metadata = {
   title: "Design Catalog",
   description:
-    "Browse scan-verified QR presets and ready-to-print templates for menus, Google reviews, UPI payments, Wi-Fi, and events.",
+    "Browse scan-verified QR templates and print kits for restaurant menus, Google reviews, UPI payments, Wi-Fi, logos, weddings, and link-in-bio pages.",
 };
 
-const UPCOMING_KITS = [
-  {
-    title: "Restaurant Menu",
-    tag: "Priority Kit",
-    description:
-      "Warm riso and editorial table-tent frames built for café tables and printed menus.",
-  },
-  {
-    title: "Google Review Counter Card",
-    tag: "Priority Kit",
-    description:
-      "High-contrast counter cards with clear CTA badges so customers leave reviews in one scan.",
-  },
-  {
-    title: "UPI Payment & Guest Wi-Fi",
-    tag: "Priority Kit",
-    description:
-      "Clean payment standees and Wi-Fi cards with payee checks and quiet-zone safety.",
-  },
-  {
-    title: "Company Logo & Packaging",
-    tag: "Coming Soon",
-    description:
-      "Center-logo QR styles with brand-safe backing plates and crisp SVG export.",
-  },
-  {
-    title: "Wedding & Event Invites",
-    tag: "Coming Soon",
-    description:
-      "Ticket and stamp frames tuned for RSVP links and photo sharing.",
-  },
-  {
-    title: "Creator Link-in-Bio",
-    tag: "Coming Soon",
-    description:
-      "Rounded and pixel modules ready for business cards, stickers, and portfolios.",
-  },
+const GUARANTEES = [
+  "Error correction H on every code",
+  "4-module quiet zone protected in print layouts",
+  "Scan-checked at full size, 50%, 25%, and 1px blur",
 ];
 
 export default function GalleryPage() {
+  const templates = getCatalogCardModels();
+  const useCases = CATALOG_USE_CASES.map((useCase) => ({
+    id: useCase.id,
+    label: useCase.filterLabel,
+  }));
+
   return (
     <div className="flex flex-1 flex-col">
       <SiteHeader />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-        <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div className="max-w-2xl">
             <p className="mb-3 text-xs font-medium tracking-[0.2em] text-muted-foreground uppercase">
               Design Catalog
@@ -72,8 +40,8 @@ export default function GalleryPage() {
               Print-ready templates, verified to scan
             </h1>
             <p className="mt-3 text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Use-case templates and print kits are on the way. Start in the
-              studio right now with our core presets.
+              Pick a use case, preview the real render, then open it in the
+              studio with the layout, payload, and label already filled in.
             </p>
           </div>
           <Link
@@ -84,27 +52,19 @@ export default function GalleryPage() {
           </Link>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {UPCOMING_KITS.map((kit) => (
-            <Card key={kit.title} className="rounded-2xl">
-              <CardHeader>
-                <div className="mb-2">
-                  <Badge variant="secondary">{kit.tag}</Badge>
-                </div>
-                <CardTitle>{kit.title}</CardTitle>
-                <CardDescription>{kit.description}</CardDescription>
-              </CardHeader>
-              <CardContent className="mt-auto">
-                <Link
-                  href="/create"
-                  className="text-sm font-medium text-accent hover:underline"
-                >
-                  Customize in studio →
-                </Link>
-              </CardContent>
-            </Card>
+        <ul className="mb-8 grid gap-2 rounded-2xl border border-border bg-card/70 p-4 text-sm text-muted-foreground sm:grid-cols-3">
+          {GUARANTEES.map((item) => (
+            <li key={item} className="flex items-start gap-2 leading-relaxed">
+              <CheckCircle2
+                className="mt-0.5 size-4 shrink-0 text-accent"
+                aria-hidden="true"
+              />
+              <span>{item}</span>
+            </li>
           ))}
-        </div>
+        </ul>
+
+        <CatalogGallery templates={templates} useCases={useCases} />
       </main>
 
       <SiteFooter />

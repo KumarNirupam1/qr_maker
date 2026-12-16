@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import {
+  CATALOG_TEMPLATES,
+  resolveTemplateSettings,
+} from "@/lib/catalog";
 import { evaluateFillContrast, parseHexColor } from "@/lib/contrast";
 import { DEFAULT_SETTINGS, getPresetStyle, STYLE_PRESETS } from "@/lib/presets";
 import { createQrCode } from "@/lib/qr";
@@ -353,6 +357,54 @@ describe("scan check & jsQR decoding", () => {
       expect(decoded, kind).toBe(text);
     }
   });
+
+  it("passes ScanCheck for every catalog template across all scales and blur", () => {
+    for (const template of CATALOG_TEMPLATES) {
+      const settings = resolveTemplateSettings(template);
+      const qr = createQrCode(settings.text.trim());
+      const plan = buildRenderPlan(qr, settings);
+      const fullBuf = rasterizePlanToRgba(plan, 1);
+      const buf50 = rasterizePlanToRgba(plan, 0.5);
+      const buf25 = rasterizePlanToRgba(plan, 0.25);
+      const blurred = blurRgba(
+        fullBuf.data,
+        fullBuf.width,
+        fullBuf.height,
+      );
+
+      const fullDecoded = decodeRgbaBuffer(
+        fullBuf.data,
+        fullBuf.width,
+        fullBuf.height,
+      );
+      const decoded50 = decodeRgbaBuffer(buf50.data, buf50.width, buf50.height);
+      const decoded25 = decodeRgbaBuffer(buf25.data, buf25.width, buf25.height);
+      const decodedBlur = decodeRgbaBuffer(
+        blurred,
+        fullBuf.width,
+        fullBuf.height,
+      );
+
+      expect(fullDecoded, `${template.id} (full)`).toBe(settings.text);
+      expect(decoded50, `${template.id} (50%)`).toBe(settings.text);
+      expect(decoded25, `${template.id} (25%)`).toBe(settings.text);
+      expect(decodedBlur, `${template.id} (blur)`).toBe(settings.text);
+
+      const result = evaluateScanStatus({
+        fullDecoded,
+        expectedText: settings.text,
+        scale50Ok: decoded50 === settings.text,
+        scale25Ok: decoded25 === settings.text,
+        blurOk: decodedBlur === settings.text,
+        contrast: evaluateFillContrast(settings.fill, settings.background),
+        hasLogo: Boolean(settings.logo),
+        grain: settings.grain,
+      });
+
+      expect(result.status, `${template.id} status`).toBe("passed");
+      expect(result.contrastRatio, `${template.id} contrast`).toBeGreaterThanOrEqual(4);
+    }
+  }, 60_000);
 
   it("never reports passed when decoded text differs or reduced scale fails", () => {
     const highContrast = evaluateFillContrast(
