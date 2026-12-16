@@ -4,6 +4,11 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 First, run the development server:
 
+For production SEO metadata, copy `.env.example` to `.env.local` and set
+`NEXT_PUBLIC_SITE_URL` to the absolute site origin (without a path). On Vercel,
+the production hostname is used automatically when that variable is unset.
+Optionally set `NEXT_PUBLIC_FEEDBACK_EMAIL` to enable the footer feedback link.
+
 ```bash
 npm run dev
 # or

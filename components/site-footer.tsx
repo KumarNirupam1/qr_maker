@@ -5,7 +5,11 @@ const FOOTER_LINKS = [
   { href: "/create", label: "Create" },
   { href: "/gallery", label: "Design Catalog" },
   { href: "/pricing", label: "Pricing" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
 ];
+
+const feedbackEmail = process.env.NEXT_PUBLIC_FEEDBACK_EMAIL?.trim();
 
 interface SiteFooterProps {
   withArt?: boolean;
@@ -78,10 +82,18 @@ export function SiteFooter({ withArt = false }: SiteFooterProps) {
               {item.label}
             </Link>
           ))}
+          {feedbackEmail ? (
+            <a
+              href={`mailto:${feedbackEmail}`}
+              className="rounded-sm transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              Feedback
+            </a>
+          ) : null}
         </div>
 
         <div className="flex flex-col gap-1 sm:items-end">
-          <p>Your QR is generated in your browser. Nothing is uploaded.</p>
+          <p>QR creation stays in your browser. Shared links can contain QR content.</p>
           <p>Always test a printed copy with your phone.</p>
         </div>
       </div>

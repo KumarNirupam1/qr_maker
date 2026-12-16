@@ -1,0 +1,78 @@
+import type { Metadata } from "next";
+
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+
+export const metadata: Metadata = {
+  title: "Terms",
+  description:
+    "Pre-launch terms for using QR Studio's browser-based QR creation tools.",
+};
+
+const SECTIONS = [
+  {
+    title: "The service",
+    paragraphs: [
+      "QR Studio provides browser-based tools for creating static QR codes and print layouts. A static QR code does not expire, but the website, file, or service encoded in it may change or become unavailable.",
+      "The plans and prices shown on the pricing page are planned only. Checkout, paid plans, and plan-based limits are not active.",
+    ],
+  },
+  {
+    title: "Your responsibility",
+    paragraphs: [
+      "You are responsible for checking the destination and content encoded in each QR code before sharing or printing it. For payment codes, verify the payee details and make a small test payment. Only upload logos and other material you are allowed to use.",
+      "ScanCheck is an automated test, not a guarantee that every phone, camera, print process, or real-world condition will scan the code. Always test a proof at its final size and on the surface where it will be used.",
+    ],
+  },
+  {
+    title: "Acceptable use",
+    paragraphs: [
+      "Do not use QR Studio to create or distribute codes that facilitate unlawful activity, impersonation, fraud, or infringement of another person's rights. You remain responsible for the content and destination you choose.",
+    ],
+  },
+  {
+    title: "Availability and notice status",
+    paragraphs: [
+      "The website is provided on a pre-launch, best-effort basis and may change or be unavailable. These draft terms need review and operator details before the service is publicly launched or accepts payment.",
+    ],
+  },
+];
+
+export default function TermsPage() {
+  return (
+    <div className="flex flex-1 flex-col">
+      <SiteHeader />
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 lg:py-14">
+        <p className="mb-3 font-mono text-xs tracking-[0.18em] text-muted-foreground uppercase">
+          QR Studio · Legal
+        </p>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+          Terms of use
+        </h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Last updated: December 16, 2026
+        </p>
+        <p className="mt-6 rounded-2xl border border-accent/30 bg-accent/5 p-4 text-sm leading-relaxed">
+          These are draft pre-launch terms, not reviewed legal terms. Do not
+          rely on them as final terms for a commercial launch.
+        </p>
+
+        <div className="mt-9 grid gap-8">
+          {SECTIONS.map((section) => (
+            <section key={section.title}>
+              <h2 className="text-xl font-semibold tracking-tight">
+                {section.title}
+              </h2>
+              <div className="mt-3 grid gap-3 text-sm leading-relaxed text-muted-foreground">
+                {section.paragraphs.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}
