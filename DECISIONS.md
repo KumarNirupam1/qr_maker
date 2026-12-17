@@ -4,6 +4,14 @@ Log every meaningful product, business, or technical decision here with date and
 
 ---
 
+## 2026-12-17 — Neon Postgres Foundation for Owner Admin
+- **Decision:** Use Neon Postgres as the managed database for Step 14 owner-admin catalog/business configuration, accessed only on the server via `pg` with `@neon/env` validation against `neon.ts` and `attachDatabasePool` from `@vercel/functions`.
+- **Scope:** `lib/db.ts` caches a small pool on `globalThis` to survive serverless reuse. `GET /api/health/database` runs `SELECT 1` with `no-store` and returns 200/503; it is an operational check only and never accepts or returns customer data.
+- **Privacy boundary:** Only QR Studio-owned presets, templates, print-kit definitions, approved copy, and admin records may be stored. Customer QR payloads, logos, Wi-Fi credentials, generated images, and per-code scan history remain browser-only.
+- **Still open before admin implementation:** owner auth wiring, catalog schema/migrations, backup/restore runbook, hosting cost review, and whether `@better-auth/infra` becomes the selected auth path.
+
+---
+
 ## 2026-12-16 — Step 11 Landing, Lighthouse & Worker ScanCheck
 - **Landing delivery:** The hero QR is a server-rendered inline SVG built with `buildRenderPlan()` + `buildSvgMarkup()`; the mini studio and gallery previews are lazy client islands (`next/dynamic` + IntersectionObserver) so `qrcode`, rendering, and ScanCheck code stay out of the initial `/` bundle. UI components still never draw QR visuals directly.
 - **Lighthouse fixes:** Removed unused Geist Sans loading (Inter + Geist Mono remain). Raised dark-mode accent to `#dc6a3f` for ≥ 4.5:1 link contrast on cards; `ScanBadge` status pills use fixed light backgrounds/dark text; Base UI slider thumbs forward `aria-label` via `getAriaLabel`.
