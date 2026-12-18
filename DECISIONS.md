@@ -4,6 +4,18 @@ Log every meaningful product, business, or technical decision here with date and
 
 ---
 
+## 2026-12-18 — Step 14 Owner Admin Console & Managed Catalog
+
+- **Decision:** Implement the owner-only console with Better Auth email/password on Neon Postgres, accessed only through server-only modules using `pg` and SQL migrations. No customer accounts, public admin sign-up, or admin access from public navigation.
+- **Authorization and sessions:** `ADMIN_EMAIL` is a server-side allowlist; sign-up is disabled; sessions are database-backed and expire after 8 hours; sign-in is rate-limited to 5 attempts per minute per client. The protected layout and every catalog server action require a valid session and allowlisted owner actor. The owner CLI provisions or resets the single owner, revokes existing sessions, and writes an audit event.
+- **Catalog workflow:** `catalog_entry` stores structured metadata and working draft state; `catalog_version` stores immutable published snapshots and ScanCheck evidence; `admin_audit_event` is append-only via a database trigger. Publishing requires server-side schema validation plus passed ScanCheck evidence recorded within 24 hours (contrast >= 4:1 and full/50%/25%/1px-blur decodes). Rollback creates a new version from a prior snapshot, and archiving hides an entry from public listings without affecting downloaded codes.
+- **Public integration:** Public gallery, use-case, style-preset, and studio reads merge published managed catalog entries over the built-in catalog through `lib/admin/catalog-public-merge.ts`. Public reads use `use cache` with tag `catalog`; mutations call `updateTag("catalog")` and revalidate affected public and admin routes. Database read failures fall back to the built-in catalog so public QR creation remains unaffected.
+- **Privacy and scope:** The console previews only fixed, public sample payloads through `buildRenderPlan()` and the existing Canvas/SVG renderers. Customer payloads, logos, generated QR images, Wi-Fi credentials, and per-code scan history are never persisted or logged. Product/price management (`ADM-REQ-005`), analytics, and orders/refunds remain out of this MVP until their phases are approved.
+- **Verification:** 14 Vitest files / 104 tests pass, `npx tsc --noEmit` passes, lint reports 0 errors (4 pre-existing warnings in `.github/modernize`), and `npm run build` succeeds. A production-mode smoke test against an isolated Neon schema verified sign-in/session, protected pages, draft save, publish v1/v2, public cache updates and use-case note, rollback, archive removal, audit log UI, sign-out, disabled sign-up, and sign-in rate limiting. Production owner password reset revoked the prior session; new sign-in and sign-out succeeded.
+- **Still pending:** Physical phone/print QA for published templates, full browser/mobile accessibility walkthrough, Neon backup/restore rehearsal, hosting-cost review, production credential handoff, and Step 13 domain/deployment/analytics/two-device launch checks.
+
+---
+
 ## 2026-12-17 — Neon Postgres Foundation for Owner Admin
 - **Decision:** Use Neon Postgres as the managed database for Step 14 owner-admin catalog/business configuration, accessed only on the server via `pg` with `@neon/env` validation against `neon.ts` and `attachDatabasePool` from `@vercel/functions`.
 - **Scope:** `lib/db.ts` caches a small pool on `globalThis` to survive serverless reuse. `GET /api/health/database` runs `SELECT 1` with `no-store` and returns 200/503; it is an operational check only and never accepts or returns customer data.

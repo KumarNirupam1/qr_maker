@@ -100,7 +100,7 @@ async function main() {
   if (!databaseUrl) throw new Error("DATABASE_URL is required.");
 
   const email = readArgument("email") ?? process.env.ADMIN_EMAIL ?? "";
-  let password = readArgument("password") ?? process.env.ADMIN_PASSWORD;
+  let password = process.env.ADMIN_PASSWORD;
   if (!password) {
     password = await promptHidden("New owner password: ");
   }

@@ -36,7 +36,7 @@ export function getDatabasePool(): Pool {
     connectionString: postgres.databaseUrl,
     max: 5,
     idleTimeoutMillis: 10_000,
-    connectionTimeoutMillis: 5_000,
+    connectionTimeoutMillis: 10_000,
   });
 
   attachDatabasePool(pool);

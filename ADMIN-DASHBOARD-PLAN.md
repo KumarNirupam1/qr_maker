@@ -1,6 +1,7 @@
 # QR Studio Owner Admin Console — Implementation Plan
 
-**Status:** Planned; no admin code is implemented yet.  
+**Status:** Catalog MVP implemented and locally verified on 2026-12-18 (see `DECISIONS.md` and `QR-STUDIO-ROADMAP.md`). Owner auth, catalog editor, versioning, audit history, cache invalidation, and public integration are complete. Product/price management, aggregate analytics, backup/restore rehearsal, full browser/mobile accessibility walkthrough, physical print/phone QA, and production credential handoff remain open.
+
 **Placement:** New Step 14 in `QR-STUDIO-ROADMAP.md`, after the public catalog foundation (Step 12) and launch basics (Step 13), before AI and payments.  
 **Purpose:** Let the product owner maintain catalog and business content through a secured dashboard instead of editing and redeploying source for routine changes.
 
@@ -124,31 +125,31 @@ Do not start this work before Steps 11–13 are complete. Keep the work on a sep
 
 ### Phase A — Decisions and foundations
 
-- [ ] **A1.** Select the managed database, authentication provider, deployment-compatible connection strategy, and migration tool; document cost, backups, environment setup, and local development procedure.
-- [ ] **A2.** Define the catalog record schema, version snapshots, allowed style values, publication states, admin identity provisioning, and audit event format.
-- [ ] **A3.** Add server-only database/auth modules and migration scripts; add tests proving no database credential is imported into client bundles.
+- [ ] **A1.** Select the managed database, authentication provider, deployment-compatible connection strategy, and migration tool; document cost, backups, environment setup, and local development procedure. *(Neon Postgres + Better Auth selected; migrations and local setup are documented in `README.md`; backup/restore rehearsal and hosting-cost review remain open.)*
+- [x] **A2.** Define the catalog record schema, version snapshots, allowed style values, publication states, admin identity provisioning, and audit event format.
+- [x] **A3.** Add server-only database/auth modules and migration scripts; add tests proving no database credential is imported into client bundles. *(`server-only` modules plus a production build guard against client imports; authorization tests cover the admin boundary.)*
 
 ### Phase B — Admin access and shell
 
-- [ ] **B1.** Add `/admin/login` and the protected admin layout/navigation without exposing admin links in public navigation.
-- [ ] **B2.** Enforce owner authorization on every admin server operation; reject anonymous and non-admin access to pages and mutations.
-- [ ] **B3.** Add session expiration, logout, login rate limiting, safe errors, and audit events for successful/failed access as supported by the chosen auth provider.
+- [x] **B1.** Add `/admin/login` and the protected admin layout/navigation without exposing admin links in public navigation.
+- [x] **B2.** Enforce owner authorization on every admin server operation; reject anonymous and non-admin access to pages and mutations.
+- [x] **B3.** Add session expiration, logout, login rate limiting, safe errors, and audit events for successful/failed access as supported by the chosen auth provider. *(8-hour DB sessions, logout, sign-in rate limiting, and safe errors are verified; owner provisioning/reset is audited. Individual sign-in attempts are not written to `admin_audit_event`.)*
 
 ### Phase C — Catalog management
 
-- [ ] **C1.** Add catalog list/search/filter and structured create/edit forms for presets, templates, and print-kit entries.
-- [ ] **C2.** Add browser preview through `buildRenderPlan()` and the existing renderers, using only fixed public test payloads.
-- [ ] **C3.** Add the ScanCheck publish checklist; block publication on invalid schema, contrast below 4:1, or any required decode failure.
-- [ ] **C4.** Add draft/published/archived states, immutable published snapshots, audit history, rollback, and cache invalidation.
-- [ ] **C5.** Replace hard-coded public catalog/preset reads with the catalog service while preserving a safe public read path and browser-only QR generation.
+- [x] **C1.** Add catalog list/search/filter and structured create/edit forms for presets, templates, and print-kit entries.
+- [x] **C2.** Add browser preview through `buildRenderPlan()` and the existing renderers, using only fixed public test payloads.
+- [x] **C3.** Add the ScanCheck publish checklist; block publication on invalid schema, contrast below 4:1, or any required decode failure.
+- [x] **C4.** Add draft/published/archived states, immutable published snapshots, audit history, rollback, and cache invalidation.
+- [x] **C5.** Replace hard-coded public catalog/preset reads with the catalog service while preserving a safe public read path and browser-only QR generation.
 
 ### Phase D — Business operations and release gates
 
-- [ ] **D1.** Add the overview and audit log with catalog counts, draft/publish health, and recent admin changes; do not display customer QR data.
+- [x] **D1.** Add the overview and audit log with catalog counts, draft/publish health, and recent admin changes; do not display customer QR data.
 - [ ] **D2.** After payment architecture is approved, add structured product/price display management. Keep provider verification and entitlement enforcement in server code.
 - [ ] **D3.** After analytics privacy/consent decisions, add aggregate metrics only; verify that no payload, logo, QR image, or per-code scan event is collected.
-- [ ] **D4.** Add database backup/restore and migration rollback runbooks; complete authorization, input-validation, audit-redaction, and publish-gate tests.
-- [ ] **D5.** Perform admin browser/mobile accessibility checks, production-like auth tests, published-template phone/print QA, and an owner walkthrough before enabling the console in production.
+- [ ] **D4.** Add database backup/restore and migration rollback runbooks; complete authorization, input-validation, audit-redaction, and publish-gate tests. *(Test coverage is complete; backup/restore and rollback runbooks remain pending.)*
+- [ ] **D5.** Perform admin browser/mobile accessibility checks, production-like auth tests, published-template phone/print QA, and an owner walkthrough before enabling the console in production. *(Production-like auth and full lifecycle runtime smoke tests pass; browser/mobile walkthrough, physical print QA, and owner walkthrough remain pending.)*
 
 ### Dependencies
 
