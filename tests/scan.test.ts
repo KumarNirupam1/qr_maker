@@ -266,6 +266,23 @@ describe("scan check & jsQR decoding", () => {
     }
   });
 
+  it("keeps a free watermarked proof scannable", () => {
+    const text = "https://qrstudio.in/free-proof";
+    const qr = createQrCode(text);
+    const plan = buildRenderPlan(
+      qr,
+      {
+        ...DEFAULT_SETTINGS,
+        text,
+        size: 800,
+      },
+      { proofWatermark: true },
+    );
+    const buf = rasterizePlanToRgba(plan, 1);
+
+    expect(decodeRgbaBuffer(buf.data, buf.width, buf.height)).toBe(text);
+  });
+
   it("clears modules for a 20% center logo and still decodes accurately", () => {
     const text = "https://qrstudio.in/verify";
     const qr = createQrCode(text);

@@ -19,7 +19,7 @@ Assumed pace: about 10-15 hours a week (student schedule). Timelines below are m
 | M2: Differentiated | End of week 4 | Logo + scan check + 3 texture presets work | Code complete (logo, ScanCheck, halftone/pixel/hatch/grain, 6 scan-verified presets); phone/print QA pending |
 | M3: Launchable + Catalog | End of week 6 | Landing page live, 6 presets, design catalog & templates | In progress: Step 13 code committed and locally validated; domain, deployment, analytics, and physical QA pending |
 | M4: Admin-ready catalog | After M3; estimate after provider selection | Owner can safely manage and publish catalog content without editing source | In progress: owner auth, catalog draft/publish/archive/rollback, audit history, and public integration implemented and locally verified; backup/restore rehearsal, browser/mobile QA, and print QA pending |
-| M5: AI Copilot + Monetized | Re-estimate after M4 | AI Style Copilot + one-time Pro/Kit checkout end to end | Not started |
+| M5: Monetized launch | Re-estimate after M4 | Free watermarked proof + Dodo Pro/Kit checkout end to end; AI deferred post-launch | In progress: pre-Dodo entitlements/proof gating next |
 | M6: Validated | 12 weeks after public launch | Decision gate (see Part 4) | Not started |
 
 > **Last updated:** 2026-12-18. Note: project uses root `app/`, `components/`, `lib/`, and `types/` directories rather than `src/`.
@@ -164,19 +164,22 @@ npx shadcn@latest add button card tabs slider input label select toggle-group di
 - [x] Keep order/refund management out of this phase; add read-only payment operations only after Step 16 integrates and verifies payment providers.
 - [ ] Complete the acceptance criteria in `ADMIN-DASHBOARD-PLAN.md`. Keep provider selection and analytics privacy decisions open until approved. *(Catalog MVP criteria are locally verified; product/price management, aggregate analytics, backup/restore rehearsal, browser/mobile accessibility walkthrough, and physical print/phone QA remain open.)*
 
-## Step 15: AI Style Copilot (4-6 hours)
+## Step 15 (deferred post-launch): AI Style Copilot (4-6 hours)
+> Do not start this before Step 16 and the first public launch. The launch has no AI prompts or AI charges.
 - [ ] Add client-side logo palette extraction (zero API cost) so uploaded logos suggest contrast-safe colors automatically.
 - [ ] Add `/api/ai-style` route using **OpenAI mini model** (`gpt-4o-mini` / configurable): takes a plain-English prompt, returns validated `StyleSettings` JSON + suggested frame CTA label.
 - [ ] Validate all AI outputs through `contrast.ts` + `ScanCheck` before applying (never generate raw QR pixels with image AI).
 - [ ] Enforce quota via `lib/entitlements.ts` (2 free tries; 40 prompts in Pro Pack; 100 prompts in Business Print Kit).
 
-## Step 16: One-time Dodo payments & entitlements (6-10 hours) = Milestone M5
+## Step 16 (next): One-time Dodo payments & entitlements (6-10 hours) = Milestone M5
+- [x] Pre-payment entitlements/proof groundwork: `lib/entitlements.ts`, browser licence storage, watermarked 800px proof, clean-export gating, pricing copy, and tests.
+- [ ] Update plan/pricing guardrails for launch: no AI advertising, all templates previewable, watermarked free proof, clean paid files only, and accurate one-time prices.
 - [ ] Integrate **Dodo Payments** as the sole Merchant of Record for India and International; no Razorpay or Gumroad. Use hosted checkout sessions created server-side and select INR vs USD pricing via country/currency switcher (`x-vercel-ip-country` + manual fallback).
-- [ ] Create four one-time products in the Dodo dashboard (**Pro-INR ₹199, Pro-USD $7, Kit-INR ₹499, Kit-USD $15**) with tax category, metadata, and auto-issued license keys; store product IDs in server env only.
+- [ ] Create four one-time products in the Dodo dashboard (**Pro-INR ₹199, Pro-USD $12, Kit-INR ₹499, Kit-USD $29**) with tax category, metadata, and auto-issued license keys; store product IDs in server env only.
 - [ ] Add a server-only Dodo integration (for example `@dodopayments/nextjs`): checkout-session route, signature-verified webhook route, and license validation/restore route. Keep the API key and webhook secret in env; never expose them to the browser or admin console.
 - [ ] Fulfil entitlements only after verified `payment.succeeded`; handle `failed`, `cancelled`, and `processing` events plus idempotent retries. The browser return page may show status/license key but must never grant access by itself.
-- [ ] Create `lib/entitlements.ts` as the only place that decides Free vs Pro/Kit (export resolution, SVG/PDF, watermark, full catalog, AI Copilot quota). Store the unlocked license state in the browser and allow validating/restoring it on another device.
-- [ ] Free: 800px PNG with a small mark, 2 AI tries. Pro/Kit: 2048px+ PNG, clean vector SVG (with notice if grain is omitted), print PDF, no mark, full catalog & AI quota.
+- [ ] Keep `lib/entitlements.ts` as the only place that decides Free vs Pro/Kit (export resolution, SVG/PDF, watermark, full catalog, future AI Copilot quota). Store the unlocked license state in the browser and allow validating/restoring it on another device.
+- [ ] Free: watermarked 800px proof PNG. Pro/Kit: clean 2048px PNG, clean vector SVG (with notice if grain is omitted), print PDF, no watermark, full catalog; Kit adds print kits.
 - [ ] Test in Dodo test mode: India UPI/card + international card, invalid webhook signature, duplicate/replayed webhook, refund revoking the license, and license activation/restore. Then make one real low-value live purchase yourself and check the refund process.
 - [ ] Document Dodo fees, FX, payout threshold/schedule (USD/GBP/EUR wallets to the owner's Indian bank), ~48-hour Indian card/UPI settlement, support contact, and refund/Privacy terms naming Dodo as Merchant of Record before enabling live payments.
 - [ ] Make sure already-downloaded codes keep working forever.
@@ -192,11 +195,11 @@ npx shadcn@latest add button card tabs slider input label select toggle-group di
 | Freelancer/creator | Wants a nice QR for cards and bios | HD/SVG without watermark |
 | Wedding/event host | Wants QR that matches the theme | Themed styles and frames |
 
-## Pricing to test (guesses, not facts)
-- Free: basic export with a small mark.
-- Pro pack: $3-5 one-time.
-- Later: style packs ($2-4 each) or a "Brand Kit" ($9-15) with logo-in-center, matching colors and 3 frame variations.
-- Test two price points with different visitors and compare.
+## Launch pricing (confirmed 2026-12-18)
+- Free: full preview, ScanCheck, and watermarked 800px proof PNG.
+- Pro Pack: ₹199 India / $12 international one-time for clean 2048px PNG, SVG, and print PDF.
+- Business Print Kit: ₹499 India / $29 international one-time for Pro + print layouts/kits.
+- Test price points later with different visitors; do not add a subscription for v1.
 
 ## Costs to expect (check current prices)
 - Domain: around one to two thousand rupees a year.
@@ -248,8 +251,8 @@ Visitors, QR codes created, downloads, scan-check pass rate, Pro purchases, conv
 | 5 | Steps 10-11 (frames, share links, landing page) |
 | 6 | Steps 12-13 (templates, SEO pages, deploy); soft launch to friends |
 | 7-8 | Step 14 owner-admin console; validate catalog operations and re-estimate AI/payment dates |
-| After admin | Step 15 AI Copilot, then Step 16 payments; do not take live payments before legal and refund readiness |
-| 12 weeks after public launch | Weekly SEO page, content, feedback fixes; run the validation decision gate |
+| After admin | Step 16 pre-payment gating + Dodo payments (no AI at launch); do not take live payments before legal and refund readiness |
+| 12 weeks after public launch | Weekly SEO page, content, feedback fixes; run the validation decision gate; reconsider AI only after launch |
 
 ---
 

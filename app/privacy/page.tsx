@@ -19,6 +19,13 @@ const SECTIONS = [
     ],
   },
   {
+    title: "Licences and payments (when enabled)",
+    paragraphs: [
+      "When paid plans launch, payment processing will be handled by Dodo Payments as Merchant of Record. QR Studio may store a licence key, plan, provider reference, payment status, and email address in the browser or application database to provide access, restore purchases, and handle support.",
+      "QR content, uploaded logos, generated images, and scan history are not sent to the payment provider. Dodo Payments processes payment details under its own privacy policy.",
+    ],
+  },
+  {
     title: "Analytics and operational data",
     paragraphs: [
       "This version of QR Studio does not include product analytics or advertising trackers. The hosting provider may process ordinary technical request data to deliver and protect the website; provider-specific details will be added before public launch.",
@@ -51,7 +58,7 @@ export default function PrivacyPage() {
           Privacy
         </h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          Last updated: December 16, 2026
+          Last updated: December 18, 2026
         </p>
         <p className="mt-6 rounded-2xl border border-accent/30 bg-accent/5 p-4 text-sm leading-relaxed">
           QR Studio creates QR codes in your browser. Shared links can contain

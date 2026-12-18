@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Download, Link2, QrCode, ShieldCheck } from "lucide-react";
 import type { QRCode } from "qrcode";
@@ -19,6 +20,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  FREE_PROOF_SIZE,
+  PAID_PNG_SIZES,
+  isPaidPlan,
+} from "@/lib/entitlements";
 import { createQrCode, downloadCanvasAsPng } from "@/lib/qr";
 import { drawRenderPlan } from "@/lib/render/canvas";
 import { buildRenderPlan } from "@/lib/render/plan";
@@ -29,6 +35,7 @@ import {
 } from "@/lib/render/svg";
 import { runScanCheckAsync } from "@/lib/scan-client";
 import { useStudioStore } from "@/lib/studio-store";
+import { useLicensePlan } from "@/lib/use-license-plan";
 import type { StylePreset } from "@/lib/presets";
 import {
   parseSettingsFromSearch,
@@ -39,7 +46,7 @@ import type { ScanResult, StyleSettings } from "@/types";
 const DENSE_CONTENT_THRESHOLD = 300;
 const SCAN_CHECK_DEBOUNCE_MS = 300;
 const PREVIEW_SIZE = 1024;
-const PNG_EXPORT_SIZES = [1024, 2048] as const;
+const DEFAULT_PAID_EXPORT_SIZE = PAID_PNG_SIZES[PAID_PNG_SIZES.length - 1];
 
 type QrState =
   | { qr: QRCode; error: null }
@@ -57,6 +64,8 @@ export function CreateStudio({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const settings = useStudioStore((state) => state.settings);
   const updateSettings = useStudioStore((state) => state.updateSettings);
+  const licensePlan = useLicensePlan();
+  const isPaid = isPaidPlan(licensePlan);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [shareError, setShareError] = useState<string | null>(null);
@@ -127,8 +136,26 @@ export function CreateStudio({
         : null,
     [qr, settings],
   );
-  const exportPlan = useMemo(
-    () => (qr ? buildRenderPlan(qr, settings) : null),
+  const exportPlan = useMemo(() => {
+    if (!qr) {
+      return null;
+    }
+
+    const exportSize =
+      PAID_PNG_SIZES.find((size) => size === settings.size) ??
+      DEFAULT_PAID_EXPORT_SIZE;
+
+    return buildRenderPlan(qr, { ...settings, size: exportSize });
+  }, [qr, settings]);
+  const proofPlan = useMemo(
+    () =>
+      qr
+        ? buildRenderPlan(
+            qr,
+            { ...settings, size: FREE_PROOF_SIZE },
+            { proofWatermark: true },
+          )
+        : null,
     [qr, settings],
   );
 
@@ -186,7 +213,9 @@ export function CreateStudio({
   }, [plan, settings]);
 
   async function handleDownload() {
-    if (!exportPlan) {
+    const targetPlan = isPaid ? exportPlan : proofPlan;
+
+    if (!targetPlan) {
       return;
     }
 
@@ -195,11 +224,12 @@ export function CreateStudio({
 
     try {
       const exportCanvas = document.createElement("canvas");
-      await drawRenderPlan(exportCanvas, exportPlan);
-      await downloadCanvasAsPng(
-        exportCanvas,
-        `qr-studio-${exportPlan.width}x${exportPlan.height}.png`,
-      );
+      await drawRenderPlan(exportCanvas, targetPlan);
+      const filename = isPaid
+        ? `qr-studio-${targetPlan.width}x${targetPlan.height}.png`
+        : `qr-studio-proof-${targetPlan.width}x${targetPlan.height}.png`;
+
+      await downloadCanvasAsPng(exportCanvas, filename);
     } catch (cause) {
       setDownloadError(
         cause instanceof Error ? cause.message : "Could not download the PNG.",
@@ -210,7 +240,7 @@ export function CreateStudio({
   }
 
   function handleSvgDownload() {
-    if (!exportPlan) {
+    if (!isPaid || !exportPlan) {
       return;
     }
 
@@ -249,9 +279,13 @@ export function CreateStudio({
   const characterCount = settings.text.trim().length;
   const isDense = characterCount > DENSE_CONTENT_THRESHOLD;
   const isScanFailed = scanResult?.status === "failed";
+  const downloadablePlan = isPaid ? exportPlan : proofPlan;
+  const paidExportSize =
+    PAID_PNG_SIZES.find((size) => size === settings.size) ??
+    DEFAULT_PAID_EXPORT_SIZE;
   const canPrimaryDownload =
-    exportPlan !== null && !isDownloading && !isScanFailed;
-  const canDownloadSvg = exportPlan !== null && !isScanFailed;
+    downloadablePlan !== null && !isDownloading && !isScanFailed;
+  const canDownloadSvg = isPaid && exportPlan !== null && !isScanFailed;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start">
@@ -348,33 +382,35 @@ export function CreateStudio({
         <CardFooter className="flex-col items-stretch gap-3 border-t bg-muted/30 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <ToggleGroup
-                value={[String(settings.size)]}
-                onValueChange={(value) => {
-                  const nextSize = Number(value[0]);
-                  if (
-                    PNG_EXPORT_SIZES.includes(
-                      nextSize as (typeof PNG_EXPORT_SIZES)[number],
-                    )
-                  ) {
-                    updateSettings({ size: nextSize });
-                  }
-                }}
-                variant="outline"
-                spacing={0}
-                aria-label="Export size"
-                className="h-10"
-              >
-                {PNG_EXPORT_SIZES.map((size) => (
-                  <ToggleGroupItem
-                    key={size}
-                    value={String(size)}
-                    className="h-10 px-3 text-xs"
-                  >
-                    {size}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
+              {isPaid ? (
+                <ToggleGroup
+                  value={[String(paidExportSize)]}
+                  onValueChange={(value) => {
+                    const nextSize = Number(value[0]);
+                    if (PAID_PNG_SIZES.some((size) => size === nextSize)) {
+                      updateSettings({ size: nextSize });
+                    }
+                  }}
+                  variant="outline"
+                  spacing={0}
+                  aria-label="Export size"
+                  className="h-10"
+                >
+                  {PAID_PNG_SIZES.map((size) => (
+                    <ToggleGroupItem
+                      key={size}
+                      value={String(size)}
+                      className="h-10 px-3 text-xs"
+                    >
+                      {size}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              ) : (
+                <span className="inline-flex h-10 items-center rounded-lg border border-border bg-background px-3 font-mono text-xs text-muted-foreground">
+                  800px proof
+                </span>
+              )}
 
               <Button
                 type="button"
@@ -384,22 +420,37 @@ export function CreateStudio({
                 className="h-10 px-4"
               >
                 <Download className="size-4" aria-hidden="true" />
-                {isDownloading ? "Preparing PNG…" : "Download PNG"}
+                {isDownloading
+                  ? isPaid
+                    ? "Preparing PNG…"
+                    : "Preparing proof…"
+                  : isPaid
+                    ? "Download PNG"
+                    : "Download free proof"}
               </Button>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                onClick={handleSvgDownload}
-                disabled={!canDownloadSvg}
-                className="h-10 px-4"
-              >
-                <Download className="size-4" aria-hidden="true" />
-                Download SVG
-              </Button>
+              {isPaid ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  onClick={handleSvgDownload}
+                  disabled={!canDownloadSvg}
+                  className="h-10 px-4"
+                >
+                  <Download className="size-4" aria-hidden="true" />
+                  Download SVG
+                </Button>
+              ) : (
+                <Link
+                  href="/pricing"
+                  className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-background px-4 text-sm font-medium transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  Unlock clean files
+                </Link>
+              )}
 
-              {isScanFailed && exportPlan ? (
+              {isPaid && isScanFailed && exportPlan ? (
                 <Button
                   type="button"
                   variant="outline"
@@ -431,11 +482,15 @@ export function CreateStudio({
 
           <div className="flex max-w-[260px] flex-col gap-1 sm:items-end sm:text-right">
             <p className="font-mono text-xs text-muted-foreground tabular-nums">
-              {exportPlan
-                ? `${exportPlan.width} × ${exportPlan.height} px · PNG / SVG`
-                : "PNG / SVG"}
+              {isPaid
+                ? exportPlan
+                  ? `${exportPlan.width} × ${exportPlan.height} px · clean PNG / SVG`
+                  : "Clean PNG / SVG"
+                : proofPlan
+                  ? `${proofPlan.width} × ${proofPlan.height} px · watermarked proof`
+                  : "800px watermarked proof"}
             </p>
-            {settings.grain > 0 && exportPlan ? (
+            {isPaid && settings.grain > 0 && exportPlan ? (
               <p className="text-xs text-muted-foreground">
                 {SVG_GRAIN_NOTICE}
               </p>
@@ -452,8 +507,9 @@ export function CreateStudio({
             ) : null}
             {!downloadError && !shareError ? (
               <p className="text-xs text-muted-foreground">
-                Test a printout before bulk printing. Selected size applies to
-                PNG and SVG.
+                {isPaid
+                  ? "Test a printout before bulk printing. Selected size applies to PNG and SVG."
+                  : "Free proof is watermarked and not for production printing."}
               </p>
             ) : null}
           </div>

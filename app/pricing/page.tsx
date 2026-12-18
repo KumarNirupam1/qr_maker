@@ -16,7 +16,7 @@ import {
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "See QR Studio's planned one-time pricing. Checkout and paid-plan limits are not live yet.",
+    "See QR Studio's planned one-time pricing for clean QR exports. Checkout is not live yet; free users can create and download a watermarked proof.",
 };
 
 const TIERS = [
@@ -24,31 +24,33 @@ const TIERS = [
     name: "Free",
     priceInr: "₹0",
     priceUsd: "$0",
-    badge: "Planned",
-    description: "Try styles, verify scan safety, and export standard PNGs.",
+    badge: "Free",
+    description:
+      "Explore every template, verify scan safety, and download a proof to evaluate your design.",
     features: [
-      "Core shapes & presets",
-      "Automated browser ScanCheck",
-      "800px PNG export (subtle mark)",
-      "2 AI Style Copilot tries",
+      "Full studio preview & templates",
+      "Live browser ScanCheck",
+      "Watermarked 800px proof PNG",
+      "No clean HD, SVG, or print files",
+      "No account needed",
     ],
-    cta: "Start creating",
+    cta: "Start free",
     href: "/create",
     highlighted: false,
   },
   {
     name: "Pro Pack",
     priceInr: "₹199",
-    priceUsd: "$7",
+    priceUsd: "$12",
     badge: "Planned · One-time",
     description:
-      "Everything you need for brand-ready, high-resolution exports that never expire.",
+      "Brand-ready files for cards, posters, and packaging that keep working forever.",
     features: [
-      "2048px+ HD PNG & Print PDF",
+      "Clean 2048px HD PNG",
       "Clean editable Vector SVG",
+      "Print PDF",
       "No watermark",
       "Full texture, logo & frame catalog",
-      "40 AI Style Copilot prompts",
     ],
     cta: "Try free in Studio",
     href: "/create",
@@ -57,15 +59,15 @@ const TIERS = [
   {
     name: "Business Print Kit",
     priceInr: "₹499",
-    priceUsd: "$15",
+    priceUsd: "$29",
     badge: "Planned · One-time",
     description:
-      "Multi-layout printable kits for cafes, shops, and local businesses.",
+      "Printable counter and table layouts for cafes, shops, and local businesses.",
     features: [
       "Everything in Pro Pack",
       "Menu tents, review cards & UPI signs",
       "Printable sticker & counter layouts",
-      "100 AI Style Copilot prompts",
+      "Print-ready layout files",
     ],
     cta: "Browse catalog",
     href: "/gallery",
@@ -84,12 +86,13 @@ export default function PricingPage() {
             Pricing
           </p>
           <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            Planned plans. Free to create today.
+            Pay once. Keep your QR files forever.
           </h1>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground sm:text-lg">
-            The plans and prices below are planned, not active offers.
-            Payments and plan-based limits are not live yet; all current Studio
-            exports are available to everyone.
+            The plans and prices below are launch targets, not active offers.
+            Checkout and paid downloads are not live yet. Free Studio access
+            includes a full preview, ScanCheck, and a watermarked 800px proof;
+            clean production files unlock with a one-time purchase.
           </p>
         </div>
 
@@ -149,6 +152,13 @@ export default function PricingPage() {
             </Card>
           ))}
         </div>
+
+        <p className="mt-6 max-w-3xl text-xs leading-relaxed text-muted-foreground">
+          Launch prices are one-time payments, not subscriptions. AI Style
+          Copilot is planned for after launch and is not included in these
+          launch prices. Static QR codes already downloaded keep working
+          forever.
+        </p>
       </main>
 
       <SiteFooter />

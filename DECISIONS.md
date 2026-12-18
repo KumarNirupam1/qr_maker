@@ -4,10 +4,22 @@ Log every meaningful product, business, or technical decision here with date and
 
 ---
 
+## 2026-12-18 — Launch Scope: No AI, Free Watermarked Proof, Paid Clean Exports
+
+- **Decision:** Launch v1 without AI Style Copilot. The next build phase is Dodo payments/entitlements, not AI. AI Copilot and quota enforcement move to post-launch after real users validate the core product.
+- **Launch offer:** Free includes the full studio preview, ScanCheck, and a **watermarked 800px proof PNG**; free users do not get clean production files. Pro unlocks clean 2048px PNG, SVG, and print PDF for **₹199 / $12**. Business Print Kit adds print layouts/kits for **₹499 / $29**. All prices are one-time; no subscription.
+- **Guardrails:** Public previews/proofs are watermarked; clean exports require a paid entitlement; never store QR payloads, logos, Wi-Fi credentials, scan history, or generated images on the server or in payment metadata. Licence state in the browser is only a convenience; Dodo webhook/licence validation is the future authority for paid access. Accept that screenshots/client-side copying cannot be fully prevented.
+- **AI/search visibility:** Allow search and citation crawlers; do not use cloaking, fake reviews, hidden text, or prompt-injection tricks. Keep preview assets watermarked, publish clear anti-scraping/copyright terms, and use structured product/FAQ content where accurate.
+- **Sequence:** Finish pre-payment entitlements/proof gating and guardrails, integrate Dodo checkout/webhook/licence validation, complete launch QA, then reconsider AI and catalog product/price admin.
+- **Implementation checkpoint (2026-12-18):** Added `lib/entitlements.ts`, browser licence storage/hook, proof watermark option in `buildRenderPlan()`, studio free-proof/paid-export gating, updated pricing/landing copy, AI crawler/search rules, and draft terms/privacy clauses. 15 Vitest files / 113 tests pass and `npx tsc --noEmit` is clean. `npm run build` compiled successfully then stalled in the WSL TypeScript phase; `npm run lint` also stalls in WSL, so both must be run on Windows before Dodo integration.
+- **Supersedes:** the AI-in-first-launch plan and the earlier $7/$15 international pricing.
+
+---
+
 ## 2026-12-18 — Payment Provider: Dodo Payments (Replaces Razorpay + Gumroad)
 
 - **Decision:** Use **Dodo Payments** as the sole payment provider and Merchant of Record for both India and international sales. Remove the planned Razorpay (India) + Gumroad (International) split. Dodo handles one-time hosted checkout, global tax/VAT/GST calculation and remittance, payment methods (UPI/cards in India, international cards/wallets), refunds, disputes, and license-key issuance.
-- **Pricing/products:** Keep one-time geo-priced tiers: Pro Pack ₹199 / $7; Business Print Kit ₹499 / $15. Because a Dodo product price is fixed in one currency, create four one-time products (Pro-INR, Pro-USD, Kit-INR, Kit-USD) and select by country/currency. Product IDs and API credentials live only in server environment variables; no payment secrets in the admin console or browser.
+- **Pricing/products:** Keep one-time geo-priced tiers: Pro Pack ₹199 / $12; Business Print Kit ₹499 / $29 (international prices updated by the launch-scope decision above). Because a Dodo product price is fixed in one currency, create four one-time products (Pro-INR, Pro-USD, Kit-INR, Kit-USD) and select by country/currency. Product IDs and API credentials live only in server environment variables; no payment secrets in the admin console or browser.
 - **Entitlements:** Fulfil only from signature-verified Dodo webhooks (`payment.succeeded`; handle `failed`, `cancelled`, and `processing`), never from the browser redirect. Use Dodo-issued license keys with license validation/activation through a server route for entitlement checks and restore. `lib/entitlements.ts` remains the only gate for export resolution, catalog access, SVG/PDF, watermark, and AI quota. Minimal payment/license records may store provider IDs, status, and email; never QR payloads, logos, or generated images.
 - **Payouts/compliance:** Dodo pays out in USD/GBP/EUR wallets (INR is a checkout currency only); the owner's Indian bank handles conversion and may charge FX/receiving fees. The owner must complete Dodo individual onboarding (PAN/KYC, own-name bank account), create the four products, and place the API key and webhook secret in `.env`/Vercel before live payments. Indian card/UPI payments may take about 48 hours to settle; do not fulfil before webhook confirmation.
 - **Verification required before launch:** Test-mode purchase for Indian UPI/card and international card, invalid webhook signature, duplicate/replayed webhook handling, refund revoking the license, license restore, one real low-value live purchase, and a fee/FX/payout review. No live payments until Terms, Privacy (naming Dodo as Merchant of Record), refund policy, and support contact are published.
@@ -58,6 +70,8 @@ Log every meaningful product, business, or technical decision here with date and
 - **Decision:** Use a **Hybrid** visual system: Print-Editorial Brutalist framing across the brand, landing page, `/gallery`, and `/pricing` (subtle blueprint grid paper, crisp `1px` ink borders, tighter `8px` architectural radius, monospace technical badges, Sand/Cobalt/Terracotta highlights) paired with a calm, neutral Canva-style workspace inside `/create` so QR colors remain accurate and uncluttered.
 
 ## 2026-12-15 — Business Direction: One-Time Design & Print-Kit Studio + AI Style Copilot (Option A + C)
+
+> **Superseded in part on 2026-12-18:** launch scope is now no AI, free watermarked 800px proof, and paid clean exports. International prices are $12 (Pro) and $29 (Kit). See the 2026-12-18 launch-scope decision at the top.
 - **Decision:** Focus v1 on **Static-First, One-Time Payment** QR codes + a **Print-Ready Design Catalog** (`/gallery` templates & print kits) + an **AI Style Copilot**, rather than building a dynamic redirect/analytics SaaS or B2B supply-chain/DPP tool.
 - **Why:**
   - Zero ongoing redirect/database hosting liability and zero "subscription hostage" friction—codes work forever.

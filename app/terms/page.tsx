@@ -14,13 +14,14 @@ const SECTIONS = [
     title: "The service",
     paragraphs: [
       "QR Studio provides browser-based tools for creating static QR codes and print layouts. A static QR code does not expire, but the website, file, or service encoded in it may change or become unavailable.",
-      "The plans and prices shown on the pricing page are planned only. Checkout, paid plans, and plan-based limits are not active.",
+      "The plans and prices shown on the pricing page are planned only. Checkout and paid exports are not active yet. Free Studio access includes a full preview, ScanCheck, and a watermarked proof PNG; clean production files will require a paid licence after launch.",
     ],
   },
   {
     title: "Your responsibility",
     paragraphs: [
       "You are responsible for checking the destination and content encoded in each QR code before sharing or printing it. For payment codes, verify the payee details and make a small test payment. Only upload logos and other material you are allowed to use.",
+      "Do not remove or obscure a watermark from a free proof, or present a proof file as a production-ready file.",
       "ScanCheck is an automated test, not a guarantee that every phone, camera, print process, or real-world condition will scan the code. Always test a proof at its final size and on the surface where it will be used.",
     ],
   },
@@ -28,6 +29,13 @@ const SECTIONS = [
     title: "Acceptable use",
     paragraphs: [
       "Do not use QR Studio to create or distribute codes that facilitate unlawful activity, impersonation, fraud, or infringement of another person's rights. You remain responsible for the content and destination you choose.",
+    ],
+  },
+  {
+    title: "Intellectual property and automated access",
+    paragraphs: [
+      "QR Studio's site design, templates, artwork, copy, and code are owned by QR Studio or its licensors. A paid licence lets you use the downloaded QR files for your own business or personal purposes; it does not let you resell, redistribute, or claim the template or artwork as your own.",
+      "Do not scrape, bulk-download, bypass watermarks or export limits, or use automated tools to reproduce the service, catalog, or artwork. You are responsible for confirming that any logo, image, or other material you upload is lawful for you to use.",
     ],
   },
   {
@@ -50,7 +58,7 @@ export default function TermsPage() {
           Terms of use
         </h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          Last updated: December 16, 2026
+          Last updated: December 18, 2026
         </p>
         <p className="mt-6 rounded-2xl border border-accent/30 bg-accent/5 p-4 text-sm leading-relaxed">
           These are draft pre-launch terms, not reviewed legal terms. Do not

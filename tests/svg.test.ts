@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_SETTINGS } from "@/lib/presets";
 import { createQrCode } from "@/lib/qr";
-import { buildRenderPlan } from "@/lib/render/plan";
+import {
+  PROOF_WATERMARK_SUBTITLE,
+  PROOF_WATERMARK_TITLE,
+  buildRenderPlan,
+} from "@/lib/render/plan";
 import { buildSvgMarkup } from "@/lib/render/svg";
 import type { StyleSettings } from "@/types";
 
@@ -76,6 +80,39 @@ describe("SVG serialization", () => {
     expect(grainMarkup).toBe(cleanMarkup);
     expect(grainMarkup).not.toContain("feTurbulence");
     expect(grainMarkup).toContain("<path");
+  });
+
+  it("adds a proof-only watermark band without changing the QR area", () => {
+    const qr = createQrCode(PAYLOAD);
+    const settings = makeSettings({ size: 800 });
+    const cleanPlan = buildRenderPlan(qr, settings);
+    const proofPlan = buildRenderPlan(qr, settings, { proofWatermark: true });
+    const trailingPrimitives = proofPlan.primitives.slice(-3);
+
+    expect(proofPlan.width).toBe(cleanPlan.width);
+    expect(proofPlan.height).toBeGreaterThan(cleanPlan.height);
+    expect(proofPlan.qrBox).toEqual(cleanPlan.qrBox);
+    expect(proofPlan.primitives.slice(0, cleanPlan.primitives.length)).toEqual(
+      cleanPlan.primitives,
+    );
+    expect(trailingPrimitives.map((primitive) => primitive.t)).toEqual([
+      "rect",
+      "text",
+      "text",
+    ]);
+
+    const band = trailingPrimitives[0];
+    expect(band?.t).toBe("rect");
+    if (band?.t === "rect") {
+      expect(band.y).toBe(cleanPlan.height);
+      expect(band.w).toBe(cleanPlan.width);
+      expect(band.h).toBe(proofPlan.height - cleanPlan.height);
+    }
+
+    const markup = buildSvgMarkup(proofPlan);
+    expect(markup).toContain(PROOF_WATERMARK_TITLE);
+    expect(markup).toContain(PROOF_WATERMARK_SUBTITLE);
+    expect(markup).toContain(`height="${proofPlan.height}"`);
   });
 
   it("embeds logo images with clip paths", () => {

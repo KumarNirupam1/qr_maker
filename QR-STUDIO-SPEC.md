@@ -255,7 +255,7 @@ Hero, mini-generator (URL input plus 3 style chips, live preview and scan badge)
 **`/create` Studio**
 Two-column on desktop, stacked on mobile.
 - Left: payload type tabs, content form, style preset grid, palette pickers, module/finder shape, texture sliders (grain, halftone), logo upload (resize to max 512px, warn on tiny or very busy logos), frame picker.
-- Right: sticky preview canvas, Scan badge with expandable details, Download bar (PNG always; SVG when allowed; PDF later).
+- Right: sticky preview canvas, Scan badge with expandable details, Download bar (free: watermarked 800px proof PNG; paid: clean PNG, SVG, and PDF).
 - Settings synced to URL query params so a design can be shared and restored.
 
 **`/gallery`**: template cards that open the studio prefilled.
@@ -266,10 +266,11 @@ Two-column on desktop, stacked on mobile.
 
 ## 13. Monetization (one-time payment, geo-priced)
 
-- **Free:** standard presets, live `ScanCheck`, 800px PNG, small "Made with QR Studio" mark, 2 AI Copilot tries.
-- **Pro Pack (one-time — ₹199 in India / $7 international):** 2048px+ PNG, clean vector SVG (omits raster grain with a clear UI notice), print PDF, no mark, full texture/frame/template catalog, 40 AI Style Copilot prompts.
-- **Business / Print Kit (one-time — ₹499 in India / $15 international):** Pro Pack + multi-layout print kits (menu tents, review cards, UPI/Wi-Fi signs, sticker sheets) + 100 AI Style Copilot prompts.
-- Implement all gates (including AI quota) in a single `lib/entitlements.ts` module so payment can be added cleanly without touching the renderer.
+- **Free:** full studio preview, standard presets/templates, live `ScanCheck`, and a **watermarked 800px proof PNG**. No clean high-resolution or vector export.
+- **Pro Pack (one-time — ₹199 in India / $12 international):** clean 2048px PNG, clean vector SVG (omits raster grain with a clear UI notice), print PDF, no watermark, full texture/frame/template catalog.
+- **Business / Print Kit (one-time — ₹499 in India / $29 international):** Pro Pack + multi-layout print kits (menu tents, review cards, UPI/Wi-Fi signs, sticker sheets).
+- **AI Style Copilot is post-launch:** do not advertise or charge for AI prompts in the launch offer. When it ships, keep future AI quota in `lib/entitlements.ts` as a separate post-launch addition.
+- Implement all gates in a single `lib/entitlements.ts` module so payment can be added cleanly without touching the renderer.
 - Payments: **Dodo Payments** as the sole Merchant of Record for India and International (one-time hosted checkout; UPI/cards in INR, international cards/wallets; global tax handling; payouts in USD/GBP/EUR). Use separate Dodo one-time products for the fixed INR and USD prices per tier. Fulfil only on signature-verified Dodo webhooks, and validate/restore license keys through small server API routes; never rely on the browser redirect for entitlement.
 - Rule: never make a downloaded static QR stop working.
 
@@ -337,8 +338,8 @@ Two-column on desktop, stacked on mobile.
 ## 18. Locked decisions (see `DECISIONS.md`)
 
 - **Brand & Domain:** QR Studio on a `.in` domain (e.g. `qrstudio.in`).
-- **Pricing & Providers:** Geo-priced one-time tiers via **Dodo Payments** as sole Merchant of Record — Pro Pack ₹199 / $7; Business Print Kit ₹499 / $15 — using separate INR and USD one-time Dodo products per tier. Payouts settle in USD/GBP/EUR to the owner's Indian bank.
-- **AI Style Copilot:** **OpenAI mini** model outputting validated `StyleSettings` JSON (capped per tier), paired with free client-side logo color extraction.
+- **Pricing & Providers:** Geo-priced one-time tiers via **Dodo Payments** as sole Merchant of Record — Pro Pack ₹199 / $12; Business Print Kit ₹499 / $29 — using separate INR and USD one-time Dodo products per tier. Payouts settle in USD/GBP/EUR to the owner's Indian bank.
+- **AI Style Copilot:** deferred until after launch. When it ships: **OpenAI mini** model outputting validated `StyleSettings` JSON (capped per tier), paired with free client-side logo color extraction. No AI prompts or charges in the launch offer.
 - **SVG & Raster Grain:** Export clean vector SVG (omitting raster grain) with a clear user notice.
 - **First 3 Print Kits:** Restaurant Menu, Google Review Counter Card, UPI Payment & Guest Wi-Fi Sign.
 

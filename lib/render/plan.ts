@@ -108,6 +108,14 @@ const FRAME_SPACING: Record<
 
 const FRAME_FONT_FAMILY = "Geist, ui-sans-serif, system-ui, sans-serif";
 
+export const PROOF_WATERMARK_TITLE = "QR STUDIO · FREE PREVIEW";
+export const PROOF_WATERMARK_SUBTITLE =
+  "800px watermarked proof · clean files after purchase";
+
+export interface BuildRenderPlanOptions {
+  proofWatermark?: boolean;
+}
+
 interface FrameSpacing {
   side: number;
   top: number;
@@ -897,9 +905,58 @@ function addFrameLabelPrimitive(
   });
 }
 
+function addProofWatermark(
+  primitives: RenderPrimitive[],
+  width: number,
+  baseHeight: number,
+): number {
+  const bandHeight = Math.max(56, Math.round(width * 0.12));
+  const titleSize = Math.max(14, Math.min(22, Math.round(width * 0.028)));
+  const subtitleSize = Math.max(
+    10,
+    Math.min(14, Math.round(width * 0.016)),
+  );
+
+  primitives.push(
+    {
+      t: "rect",
+      x: 0,
+      y: baseHeight,
+      w: width,
+      h: bandHeight,
+      fill: { kind: "solid", colors: ["#111111"] },
+    },
+    {
+      t: "text",
+      x: width / 2,
+      y: baseHeight + bandHeight * 0.34,
+      text: PROOF_WATERMARK_TITLE,
+      fontSize: titleSize,
+      fontWeight: 700,
+      fontFamily: FRAME_FONT_FAMILY,
+      fill: "#ffffff",
+      anchor: "middle",
+    },
+    {
+      t: "text",
+      x: width / 2,
+      y: baseHeight + bandHeight * 0.66,
+      text: PROOF_WATERMARK_SUBTITLE,
+      fontSize: subtitleSize,
+      fontWeight: 500,
+      fontFamily: FRAME_FONT_FAMILY,
+      fill: "#e5e7eb",
+      anchor: "middle",
+    },
+  );
+
+  return bandHeight;
+}
+
 export function buildRenderPlan(
   qr: QRCode,
   settings: StyleSettings,
+  options: BuildRenderPlanOptions = {},
 ): RenderPlan {
   const moduleCount = qr.modules.size;
   const quietZone = Math.max(MIN_QUIET_ZONE, Math.round(settings.quietZone));
@@ -912,7 +969,6 @@ export function buildRenderPlan(
     getFrameSpacing(settings.frame),
   );
   const { cellSize, width, height, qrOriginX, qrOriginY } = layout;
-  const size = Math.max(width, height);
   const primitives: RenderPrimitive[] = [];
 
   addFrameBasePrimitives(primitives, settings.frame, layout, settings);
@@ -1005,10 +1061,15 @@ export function buildRenderPlan(
 
   addFrameLabelPrimitive(primitives, settings.frame, layout, settings);
 
+  const proofBandHeight = options.proofWatermark
+    ? addProofWatermark(primitives, width, height)
+    : 0;
+  const outputHeight = height + proofBandHeight;
+
   return {
-    size,
+    size: Math.max(width, outputHeight),
     width,
-    height,
+    height: outputHeight,
     cellSize,
     moduleCount,
     background: settings.background,

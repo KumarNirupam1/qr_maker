@@ -6,14 +6,14 @@ const TIERS = [
     name: "Free",
     price: "₹0",
     note: "Planned",
-    features: ["Core presets", "Live ScanCheck", "800px PNG"],
+    features: ["Full preview & ScanCheck", "Watermarked 800px proof"],
     highlighted: false,
   },
   {
     name: "Pro Pack",
-    price: "₹199",
+    price: "₹199 / $12",
     note: "Planned · One-time",
-    features: ["2048px PNG + SVG", "No watermark", "Full style catalog"],
+    features: ["Clean 2048px PNG + SVG", "No watermark", "Full style catalog"],
     highlighted: true,
   },
 ];
@@ -28,18 +28,18 @@ export function PricingTeaser() {
               Planned pricing
             </p>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-              Free today. One-time upgrades planned.
+              Free proof today. Clean files with a one-time upgrade.
             </h2>
             <p className="mt-3 text-base leading-relaxed text-muted-foreground sm:text-lg">
-              These are planned prices, not active offers. Checkout and
-              plan-based export limits are not live yet; current Studio
-              exports are available to everyone.
+              These are launch targets, not active offers. Checkout is not live
+              yet; free Studio access includes a full preview, ScanCheck, and a
+              watermarked 800px proof PNG.
             </p>
             <Link
               href="/pricing"
               className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-accent transition-colors outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              See planned plans
+              See launch pricing
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
