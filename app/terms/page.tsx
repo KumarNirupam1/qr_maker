@@ -14,7 +14,14 @@ const SECTIONS = [
     title: "The service",
     paragraphs: [
       "QR Studio provides browser-based tools for creating static QR codes and print layouts. A static QR code does not expire, but the website, file, or service encoded in it may change or become unavailable.",
-      "The plans and prices shown on the pricing page are planned only. Checkout and paid exports are not active yet. Free Studio access includes a full preview, ScanCheck, and a watermarked proof PNG; clean production files will require a paid licence after launch.",
+      "Free Studio access includes a full preview, ScanCheck, and a watermarked proof PNG. Clean production files require a valid paid licence. Paid offers are one-time purchases, not subscriptions; checkout is available only when the payment provider is configured for the selected currency.",
+    ],
+  },
+  {
+    title: "Payments and refunds",
+    paragraphs: [
+      "Dodo Payments acts as Merchant of Record for purchases made through QR Studio and processes payments, applicable taxes, and refunds under its own checkout and policies. A purchase is not considered fulfilled until QR Studio verifies the payment and license with Dodo Payments.",
+      "Refund eligibility and requests are handled through the payment provider. When a full refund is confirmed, the corresponding license is no longer valid. Already downloaded static QR files are not remotely disabled.",
     ],
   },
   {

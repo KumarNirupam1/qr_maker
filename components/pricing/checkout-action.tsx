@@ -1,0 +1,86 @@
+"use client";
+
+import { useRef, useState } from "react";
+
+import type { Currency, PaidPlanId } from "@/lib/entitlements";
+import { Button } from "@/components/ui/button";
+import { isRecord } from "@/lib/dodo/validation";
+
+interface CheckoutActionProps {
+  plan: PaidPlanId;
+  currency: Currency;
+  enabled: boolean;
+  featured?: boolean;
+}
+
+export function CheckoutAction({
+  plan,
+  currency,
+  enabled,
+  featured = false,
+}: CheckoutActionProps) {
+  const [message, setMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const idempotencyKeyRef = useRef<{
+    scope: string;
+    key: string;
+  } | null>(null);
+
+  async function startCheckout() {
+    setIsLoading(true);
+    setMessage("");
+    const scope = `${plan}:${currency}`;
+    const idempotencyKey =
+      idempotencyKeyRef.current?.scope === scope
+        ? idempotencyKeyRef.current.key
+        : window.crypto.randomUUID();
+    idempotencyKeyRef.current = { scope, key: idempotencyKey };
+
+    try {
+      const response = await fetch("/api/payments/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan, currency, idempotencyKey }),
+      });
+      const result: unknown = await response.json();
+
+      if (
+        !response.ok ||
+        !isRecord(result) ||
+        typeof result.checkoutUrl !== "string"
+      ) {
+        setMessage("Checkout could not start. Please try again in a moment.");
+        return;
+      }
+
+      window.location.assign(result.checkoutUrl);
+    } catch {
+      setMessage("Connection failed. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  return (
+    <div className="w-full">
+      <Button
+        type="button"
+        variant={featured ? "default" : "outline"}
+        className="h-10 w-full rounded-full"
+        disabled={!enabled || isLoading}
+        onClick={startCheckout}
+      >
+        {!enabled
+          ? "Checkout setup pending"
+          : isLoading
+            ? "Opening secure checkout…"
+            : "Buy securely"}
+      </Button>
+      {message ? (
+        <p role="status" className="mt-2 text-center text-xs text-destructive">
+          {message}
+        </p>
+      ) : null}
+    </div>
+  );
+}

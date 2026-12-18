@@ -21,7 +21,7 @@ const SECTIONS = [
   {
     title: "Licences and payments (when enabled)",
     paragraphs: [
-      "When paid plans launch, payment processing will be handled by Dodo Payments as Merchant of Record. QR Studio may store a licence key, plan, provider reference, payment status, and email address in the browser or application database to provide access, restore purchases, and handle support.",
+      "When checkout is configured, payment processing is handled by Dodo Payments as Merchant of Record. QR Studio stores the licence key in this browser for validation and restore. The application database stores only a one-way SHA-256 hash of the key, along with the plan, currency, provider payment reference, payment status, and customer email where provided, to validate access and support refunds.",
       "QR content, uploaded logos, generated images, and scan history are not sent to the payment provider. Dodo Payments processes payment details under its own privacy policy.",
     ],
   },
