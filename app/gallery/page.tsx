@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { CheckCircle2 } from "lucide-react";
 
 import { CatalogGallery } from "@/components/catalog/catalog-gallery";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { CATALOG_USE_CASES, getCatalogCardModels } from "@/lib/catalog";
+import { getPublicCatalogRows } from "@/lib/admin/catalog-public";
+import { buildPublicCatalogCards } from "@/lib/admin/catalog-public-merge";
+import { CATALOG_USE_CASES, type CatalogCardModel } from "@/lib/catalog";
 
 export const metadata: Metadata = {
   title: "Design Catalog",
@@ -19,13 +22,41 @@ const GUARANTEES = [
   "Scan-checked at full size, 50%, 25%, and 1px blur",
 ];
 
-export default function GalleryPage() {
-  const templates = getCatalogCardModels();
-  const useCases = CATALOG_USE_CASES.map((useCase) => ({
-    id: useCase.id,
-    label: useCase.filterLabel,
-  }));
+const USE_CASES = CATALOG_USE_CASES.map((useCase) => ({
+  id: useCase.id,
+  label: useCase.filterLabel,
+}));
 
+async function GalleryCatalog() {
+  const rows = await getPublicCatalogRows();
+  const templates: CatalogCardModel[] = buildPublicCatalogCards(rows);
+  return <CatalogGallery templates={templates} useCases={USE_CASES} />;
+}
+
+function GalleryLoading() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading design catalog…"
+      role="status"
+      className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+    >
+      {Array.from({ length: 6 }, (_, index) => (
+        <div
+          key={index}
+          className="min-h-[380px] rounded-3xl border border-border bg-card p-5"
+        >
+          <div className="aspect-square w-full rounded-2xl bg-muted/60 motion-safe:animate-pulse" />
+          <div className="mt-4 h-4 w-32 rounded-full bg-muted motion-safe:animate-pulse" />
+          <div className="mt-3 h-3 w-full rounded-full bg-muted/70 motion-safe:animate-pulse" />
+          <div className="mt-2 h-3 w-2/3 rounded-full bg-muted/70 motion-safe:animate-pulse" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function GalleryPage() {
   return (
     <div className="flex flex-1 flex-col">
       <SiteHeader />
@@ -64,7 +95,9 @@ export default function GalleryPage() {
           ))}
         </ul>
 
-        <CatalogGallery templates={templates} useCases={useCases} />
+        <Suspense fallback={<GalleryLoading />}>
+          <GalleryCatalog />
+        </Suspense>
       </main>
 
       <SiteFooter />

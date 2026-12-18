@@ -7,6 +7,7 @@ import {
   DEFAULT_SETTINGS,
   getPresetStyle,
   STYLE_PRESETS,
+  type StylePreset,
 } from "@/lib/presets";
 import { createQrCode } from "@/lib/qr";
 import { drawRenderPlan } from "@/lib/render/canvas";
@@ -14,6 +15,7 @@ import { buildRenderPlan } from "@/lib/render/plan";
 
 interface LandingQrPreviewProps {
   presetId: string;
+  preset?: StylePreset;
   text?: string;
   size?: number;
   className?: string;
@@ -24,6 +26,7 @@ const FALLBACK_PRESET = STYLE_PRESETS[0];
 
 export function LandingQrPreview({
   presetId,
+  preset: suppliedPreset,
   text = "https://example.com",
   size = 480,
   className = "h-auto w-full",
@@ -32,6 +35,7 @@ export function LandingQrPreview({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [renderFailed, setRenderFailed] = useState(false);
   const preset =
+    suppliedPreset ??
     STYLE_PRESETS.find((candidate) => candidate.id === presetId) ??
     FALLBACK_PRESET;
 

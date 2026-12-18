@@ -29,6 +29,7 @@ import {
 } from "@/lib/render/svg";
 import { runScanCheckAsync } from "@/lib/scan-client";
 import { useStudioStore } from "@/lib/studio-store";
+import type { StylePreset } from "@/lib/presets";
 import {
   parseSettingsFromSearch,
   serializeSettingsToSearch,
@@ -46,9 +47,13 @@ type QrState =
 
 interface CreateStudioProps {
   initialSettings?: StyleSettings;
+  presets?: readonly StylePreset[];
 }
 
-export function CreateStudio({ initialSettings }: CreateStudioProps = {}) {
+export function CreateStudio({
+  initialSettings,
+  presets,
+}: CreateStudioProps = {}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const settings = useStudioStore((state) => state.settings);
   const updateSettings = useStudioStore((state) => state.updateSettings);
@@ -292,7 +297,7 @@ export function CreateStudio({ initialSettings }: CreateStudioProps = {}) {
           </CardFooter>
         </Card>
 
-        <StyleControls />
+        <StyleControls presets={presets} />
 
         <FramePicker />
 

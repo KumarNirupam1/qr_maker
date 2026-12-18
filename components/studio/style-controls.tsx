@@ -61,13 +61,19 @@ function PresetSwatch({ preset }: { preset: StylePreset }) {
   );
 }
 
-export function StyleControls() {
+export interface StyleControlsProps {
+  presets?: readonly StylePreset[];
+}
+
+export function StyleControls({
+  presets = STYLE_PRESETS,
+}: StyleControlsProps = {}) {
   const settings = useStudioStore((state) => state.settings);
   const updateSettings = useStudioStore((state) => state.updateSettings);
   const applyPreset = useStudioStore((state) => state.applyPreset);
   const resetStyle = useStudioStore((state) => state.resetStyle);
 
-  const activePresetId = STYLE_PRESETS.find(
+  const activePresetId = presets.find(
     (preset) =>
       preset.moduleShape === settings.moduleShape &&
       preset.finderShape === settings.finderShape &&
@@ -126,32 +132,39 @@ export function StyleControls() {
       <CardContent className="grid gap-5">
         <div className="grid gap-2">
           <p className="text-xs font-medium text-muted-foreground">Presets</p>
-          <div className="grid grid-cols-2 gap-2">
-            {STYLE_PRESETS.map((preset) => (
-              <Button
-                key={preset.id}
-                type="button"
-                variant="outline"
-                onClick={() => applyPreset(preset)}
-                aria-pressed={activePresetId === preset.id}
-                className={cn(
-                  "h-auto justify-start gap-2.5 px-3 py-2 text-left",
-                  activePresetId === preset.id &&
-                    "border-primary bg-primary/5",
-                )}
-              >
-                <PresetSwatch preset={preset} />
-                <span className="flex min-w-0 flex-col items-start">
-                  <span className="truncate text-xs font-medium">
-                    {preset.name}
+          {presets.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-border px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+              No presets are published right now. Use the controls below to
+              style the code manually.
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              {presets.map((preset) => (
+                <Button
+                  key={preset.id}
+                  type="button"
+                  variant="outline"
+                  onClick={() => applyPreset(preset)}
+                  aria-pressed={activePresetId === preset.id}
+                  className={cn(
+                    "h-auto justify-start gap-2.5 px-3 py-2 text-left",
+                    activePresetId === preset.id &&
+                      "border-primary bg-primary/5",
+                  )}
+                >
+                  <PresetSwatch preset={preset} />
+                  <span className="flex min-w-0 flex-col items-start">
+                    <span className="truncate text-xs font-medium">
+                      {preset.name}
+                    </span>
+                    <span className="truncate text-[11px] font-normal text-muted-foreground">
+                      {preset.description}
+                    </span>
                   </span>
-                  <span className="truncate text-[11px] font-normal text-muted-foreground">
-                    {preset.description}
-                  </span>
-                </span>
-              </Button>
-            ))}
-          </div>
+                </Button>
+              ))}
+            </div>
+          )}
         </div>
 
         <Separator />

@@ -29,11 +29,9 @@ const MINI_PRESET_IDS = [
   "pixel-cloud",
 ];
 
-const MINI_PRESETS = MINI_PRESET_IDS.map((id) =>
-  STYLE_PRESETS.find((preset) => preset.id === id),
-).filter((preset): preset is StylePreset => preset !== undefined);
-
-const DEFAULT_PRESET = MINI_PRESETS[0] ?? STYLE_PRESETS[0];
+interface MiniGeneratorWorkbenchProps {
+  presets?: readonly StylePreset[];
+}
 
 function presetBackground(preset: StylePreset): string {
   return preset.background.colors[0] ?? "#ffffff";
@@ -47,20 +45,33 @@ function presetFill(preset: StylePreset): string {
   return preset.fill.colors[0] ?? "#141414";
 }
 
-export function MiniGeneratorWorkbench() {
+export function MiniGeneratorWorkbench({
+  presets,
+}: MiniGeneratorWorkbenchProps = {}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [urlInput, setUrlInput] = useState("https://example.com");
-  const [presetId, setPresetId] = useState(DEFAULT_PRESET.id);
+  const [presetId, setPresetId] = useState<string | null>(null);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [isCheckingScan, setIsCheckingScan] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
 
+  const availablePresets = presets ?? STYLE_PRESETS;
+  const miniPresets = useMemo(() => {
+    const curated = MINI_PRESET_IDS.map((id) =>
+      availablePresets.find((preset) => preset.id === id),
+    ).filter((preset): preset is StylePreset => preset !== undefined);
+
+    return curated.length > 0 ? curated : availablePresets.slice(0, 3);
+  }, [availablePresets]);
+
   const activePreset =
-    MINI_PRESETS.find((preset) => preset.id === presetId) ?? DEFAULT_PRESET;
+    miniPresets.find((preset) => preset.id === presetId) ??
+    miniPresets[0] ??
+    null;
   const normalizedUrl = useMemo(() => normalizeUrl(urlInput), [urlInput]);
 
   const settings = useMemo<StyleSettings | null>(() => {
-    if (!normalizedUrl.ok) {
+    if (!normalizedUrl.ok || !activePreset) {
       return null;
     }
 
@@ -157,6 +168,10 @@ export function MiniGeneratorWorkbench() {
     ? `/create?${serializeSettingsToSearch({ ...settings, size: 1024 })}`
     : "/create";
   const urlError = normalizedUrl.ok ? null : normalizedUrl.error;
+  const previewMessage = !activePreset
+    ? "No style presets are published right now. Open the full studio to style a code manually."
+    : (previewError ??
+      "Enter a valid link to see it become a QR code.");
 
   return (
     <div className="grid gap-5 rounded-[28px] border border-border bg-background/85 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:p-6">
@@ -203,33 +218,39 @@ export function MiniGeneratorWorkbench() {
 
           <fieldset className="mt-6">
             <legend className="text-sm font-medium">Pick a texture</legend>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {MINI_PRESETS.map((preset) => {
-                const selected = preset.id === activePreset.id;
+            {miniPresets.length === 0 ? (
+              <p className="mt-3 rounded-lg border border-dashed border-border px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+                No published textures are available right now.
+              </p>
+            ) : (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {miniPresets.map((preset) => {
+                  const selected = preset.id === activePreset?.id;
 
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setPresetId(preset.id)}
-                    className={cn(
-                      "inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                      selected
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border bg-background hover:bg-muted",
-                    )}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="size-4 rounded-full border border-black/10"
-                      style={{ background: presetFill(preset) }}
-                    />
-                    {preset.name}
-                  </button>
-                );
-              })}
-            </div>
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setPresetId(preset.id)}
+                      className={cn(
+                        "inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                        selected
+                          ? "border-foreground bg-foreground text-background"
+                          : "border-border bg-background hover:bg-muted",
+                      )}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="size-4 rounded-full border border-black/10"
+                        style={{ background: presetFill(preset) }}
+                      />
+                      {preset.name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </fieldset>
 
           <div className="mt-6 rounded-2xl border border-border/80 bg-muted/40 p-4">
@@ -263,13 +284,17 @@ export function MiniGeneratorWorkbench() {
             Live preview
           </span>
           <span className="font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
-            {activePreset.name}
+            {activePreset?.name ?? "No texture"}
           </span>
         </div>
 
         <div
           className="mt-3 flex aspect-square w-full items-center justify-center rounded-xl border border-border/70 p-4 sm:p-6"
-          style={{ backgroundColor: presetBackground(activePreset) }}
+          style={{
+            backgroundColor: activePreset
+              ? presetBackground(activePreset)
+              : "#f4efe6",
+          }}
         >
           {plan && settings ? (
             <canvas
@@ -288,12 +313,11 @@ export function MiniGeneratorWorkbench() {
               <p
                 className={cn(
                   "text-sm leading-relaxed",
-                  previewError && "text-destructive",
+                  (previewError || !activePreset) && "text-destructive",
                 )}
-                role={previewError ? "alert" : undefined}
+                role={previewError || !activePreset ? "alert" : undefined}
               >
-                {previewError ??
-                  "Enter a valid link to see it become a QR code."}
+                {previewMessage}
               </p>
             </div>
           )}

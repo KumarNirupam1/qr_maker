@@ -1,14 +1,23 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { CreateStudio } from "@/components/studio/create-studio";
+import { StudioLoading } from "@/components/studio/studio-loading";
+import { getPublicCatalogRows } from "@/lib/admin/catalog-public";
+import { buildPublicStylePresets } from "@/lib/admin/catalog-public-merge";
 
 export const metadata: Metadata = {
   title: "Create a QR Code",
   description:
     "Generate a high-resolution QR code for any link or text. Free, private, and rendered entirely in your browser.",
 };
+
+async function StudioWithManagedPresets() {
+  const rows = await getPublicCatalogRows();
+  return <CreateStudio presets={buildPublicStylePresets(rows)} />;
+}
 
 export default function CreatePage() {
   return (
@@ -29,7 +38,9 @@ export default function CreatePage() {
           </p>
         </div>
 
-        <CreateStudio />
+        <Suspense fallback={<StudioLoading />}>
+          <StudioWithManagedPresets />
+        </Suspense>
       </main>
 
       <SiteFooter />

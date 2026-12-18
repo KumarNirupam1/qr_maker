@@ -1,8 +1,17 @@
+import "server-only";
+import net from "node:net";
+
 import { parseEnv } from "@neon/env";
 import { attachDatabasePool } from "@vercel/functions";
 import { Pool } from "pg";
 
 import neonConfig from "@/neon";
+
+// Node's default 250ms Happy Eyeballs attempt timeout is too short for some
+// Neon regions, where an unreachable address family can consume several tries.
+if (typeof net.setDefaultAutoSelectFamilyAttemptTimeout === "function") {
+  net.setDefaultAutoSelectFamilyAttemptTimeout(3_000);
+}
 
 type DatabaseGlobal = typeof globalThis & {
   qrStudioPostgresPool?: Pool;
