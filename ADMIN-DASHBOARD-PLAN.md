@@ -146,7 +146,7 @@ Do not start this work before Steps 11–13 are complete. Keep the work on a sep
 ### Phase D — Business operations and release gates
 
 - [x] **D1.** Add the overview and audit log with catalog counts, draft/publish health, and recent admin changes; do not display customer QR data.
-- [ ] **D2.** After payment architecture is approved, add structured product/price display management. Keep provider verification and entitlement enforcement in server code.
+- [ ] **D2.** After the Dodo payment/entitlement phase defines product IDs and price display, add structured product/price display management. Keep provider verification and entitlement enforcement in server code.
 - [ ] **D3.** After analytics privacy/consent decisions, add aggregate metrics only; verify that no payload, logo, QR image, or per-code scan event is collected.
 - [ ] **D4.** Add database backup/restore and migration rollback runbooks; complete authorization, input-validation, audit-redaction, and publish-gate tests. *(Test coverage is complete; backup/restore and rollback runbooks remain pending.)*
 - [ ] **D5.** Perform admin browser/mobile accessibility checks, production-like auth tests, published-template phone/print QA, and an owner walkthrough before enabling the console in production. *(Production-like auth and full lifecycle runtime smoke tests pass; browser/mobile walkthrough, physical print QA, and owner walkthrough remain pending.)*
@@ -191,5 +191,5 @@ Do not start this work before Steps 11–13 are complete. Keep the work on a sep
 - Database and auth provider, backup/restore facilities, and production/local environment strategy.
 - Whether a second admin user is needed; default is one owner account and no staff roles.
 - Which aggregate analytics provider and consent policy, if any; default is no analytics until approved.
-- When product prices become editable and how admin changes stay synchronized with Razorpay/Gumroad product identifiers.
+- When product prices become editable and how admin changes stay synchronized with Dodo Payments product identifiers (the four fixed INR/USD Pro/Kit products).
 - Whether feedback submissions belong in this console; default is to keep feedback out until retention and privacy requirements are defined.

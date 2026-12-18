@@ -170,13 +170,15 @@ npx shadcn@latest add button card tabs slider input label select toggle-group di
 - [ ] Validate all AI outputs through `contrast.ts` + `ScanCheck` before applying (never generate raw QR pixels with image AI).
 - [ ] Enforce quota via `lib/entitlements.ts` (2 free tries; 40 prompts in Pro Pack; 100 prompts in Business Print Kit).
 
-## Step 16: One-time payments & entitlements (6-10 hours) = Milestone M5
-- [ ] Integrate **Razorpay** (INR / UPI / Indian cards) for India and **Gumroad** (USD + Merchant of Record tax handling) for International, routed by country detection (`x-vercel-ip-country` + currency switcher).
-- [ ] Create one-time products: **Pro Pack** (₹199 / $7) and **Business Print Kit** (₹499 / $15).
-- [ ] Create `lib/entitlements.ts` as the only place that decides Free vs Pro/Kit (export resolution, SVG/PDF, watermark, full catalog, AI Copilot quota).
-- [ ] After purchase, deliver/verify a license key via API route (Gumroad license API + Razorpay payment signature verification), and store the unlocked license state in the browser.
+## Step 16: One-time Dodo payments & entitlements (6-10 hours) = Milestone M5
+- [ ] Integrate **Dodo Payments** as the sole Merchant of Record for India and International; no Razorpay or Gumroad. Use hosted checkout sessions created server-side and select INR vs USD pricing via country/currency switcher (`x-vercel-ip-country` + manual fallback).
+- [ ] Create four one-time products in the Dodo dashboard (**Pro-INR ₹199, Pro-USD $7, Kit-INR ₹499, Kit-USD $15**) with tax category, metadata, and auto-issued license keys; store product IDs in server env only.
+- [ ] Add a server-only Dodo integration (for example `@dodopayments/nextjs`): checkout-session route, signature-verified webhook route, and license validation/restore route. Keep the API key and webhook secret in env; never expose them to the browser or admin console.
+- [ ] Fulfil entitlements only after verified `payment.succeeded`; handle `failed`, `cancelled`, and `processing` events plus idempotent retries. The browser return page may show status/license key but must never grant access by itself.
+- [ ] Create `lib/entitlements.ts` as the only place that decides Free vs Pro/Kit (export resolution, SVG/PDF, watermark, full catalog, AI Copilot quota). Store the unlocked license state in the browser and allow validating/restoring it on another device.
 - [ ] Free: 800px PNG with a small mark, 2 AI tries. Pro/Kit: 2048px+ PNG, clean vector SVG (with notice if grain is omitted), print PDF, no mark, full catalog & AI quota.
-- [ ] Do a real test purchase yourself on both Razorpay and Gumroad. Check the refund process.
+- [ ] Test in Dodo test mode: India UPI/card + international card, invalid webhook signature, duplicate/replayed webhook, refund revoking the license, and license activation/restore. Then make one real low-value live purchase yourself and check the refund process.
+- [ ] Document Dodo fees, FX, payout threshold/schedule (USD/GBP/EUR wallets to the owner's Indian bank), ~48-hour Indian card/UPI settlement, support contact, and refund/Privacy terms naming Dodo as Merchant of Record before enabling live payments.
 - [ ] Make sure already-downloaded codes keep working forever.
 
 ---
@@ -199,7 +201,7 @@ npx shadcn@latest add button card tabs slider input label select toggle-group di
 ## Costs to expect (check current prices)
 - Domain: around one to two thousand rupees a year.
 - Hosting on Vercel's free tier at first.
-- Payment provider fees on each sale.
+- Dodo Payments fees, FX conversion, and payout charges on each sale.
 - Possible accountant for tax and invoicing of foreign income. Check Indian rules for export of services and GST registration before you scale; get professional advice.
 
 ## Marketing plan (social media first, then search)

@@ -270,7 +270,7 @@ Two-column on desktop, stacked on mobile.
 - **Pro Pack (one-time — ₹199 in India / $7 international):** 2048px+ PNG, clean vector SVG (omits raster grain with a clear UI notice), print PDF, no mark, full texture/frame/template catalog, 40 AI Style Copilot prompts.
 - **Business / Print Kit (one-time — ₹499 in India / $15 international):** Pro Pack + multi-layout print kits (menu tents, review cards, UPI/Wi-Fi signs, sticker sheets) + 100 AI Style Copilot prompts.
 - Implement all gates (including AI quota) in a single `lib/entitlements.ts` module so payment can be added cleanly without touching the renderer.
-- Payments: **Razorpay** for India (INR/UPI/cards) and **Gumroad** for International (USD + Merchant of Record global tax handling), routed by country detection (`x-vercel-ip-country` + currency switcher). Use license keys / payment signatures verified by small API routes.
+- Payments: **Dodo Payments** as the sole Merchant of Record for India and International (one-time hosted checkout; UPI/cards in INR, international cards/wallets; global tax handling; payouts in USD/GBP/EUR). Use separate Dodo one-time products for the fixed INR and USD prices per tier. Fulfil only on signature-verified Dodo webhooks, and validate/restore license keys through small server API routes; never rely on the browser redirect for entitlement.
 - Rule: never make a downloaded static QR stop working.
 
 ---
@@ -297,7 +297,7 @@ Two-column on desktop, stacked on mobile.
 6. **Texture styles:** halftone, pixel, hatch, grain, the six presets, URL state sync, SVG export for supported styles.
 7. **Design catalog, templates & print kits:** use-case catalog on `/gallery`, printable card/tent layouts, and SEO use-case pages.
 8. **AI Style Copilot:** client-side logo color extraction + `/api/ai-style` structured-JSON style assistant validated by `contrast.ts` and `ScanCheck`.
-9. **Pricing and one-time payments:** `lib/entitlements.ts` (exports, catalog, AI quota), Free vs Pro/Kit limits, license key verification & checkout.
+9. **Pricing and one-time payments (Dodo):** `lib/entitlements.ts` (exports, catalog, AI quota), Free vs Pro/Kit limits, Dodo hosted checkout, webhook-verified fulfilment, license-key validation/restore.
 10. **Polish:** SEO metadata and OG image, accessibility pass, performance pass, real-device scan testing.
 
 ---
@@ -337,7 +337,7 @@ Two-column on desktop, stacked on mobile.
 ## 18. Locked decisions (see `DECISIONS.md`)
 
 - **Brand & Domain:** QR Studio on a `.in` domain (e.g. `qrstudio.in`).
-- **Pricing & Providers:** Geo-priced one-time tiers — India in INR via **Razorpay** (₹199 Pro / ₹499 Kit); International in USD via **Gumroad** ($7 Pro / $15 Kit).
+- **Pricing & Providers:** Geo-priced one-time tiers via **Dodo Payments** as sole Merchant of Record — Pro Pack ₹199 / $7; Business Print Kit ₹499 / $15 — using separate INR and USD one-time Dodo products per tier. Payouts settle in USD/GBP/EUR to the owner's Indian bank.
 - **AI Style Copilot:** **OpenAI mini** model outputting validated `StyleSettings` JSON (capped per tier), paired with free client-side logo color extraction.
 - **SVG & Raster Grain:** Export clean vector SVG (omitting raster grain) with a clear user notice.
 - **First 3 Print Kits:** Restaurant Menu, Google Review Counter Card, UPI Payment & Guest Wi-Fi Sign.

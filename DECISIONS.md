@@ -4,6 +4,17 @@ Log every meaningful product, business, or technical decision here with date and
 
 ---
 
+## 2026-12-18 — Payment Provider: Dodo Payments (Replaces Razorpay + Gumroad)
+
+- **Decision:** Use **Dodo Payments** as the sole payment provider and Merchant of Record for both India and international sales. Remove the planned Razorpay (India) + Gumroad (International) split. Dodo handles one-time hosted checkout, global tax/VAT/GST calculation and remittance, payment methods (UPI/cards in India, international cards/wallets), refunds, disputes, and license-key issuance.
+- **Pricing/products:** Keep one-time geo-priced tiers: Pro Pack ₹199 / $7; Business Print Kit ₹499 / $15. Because a Dodo product price is fixed in one currency, create four one-time products (Pro-INR, Pro-USD, Kit-INR, Kit-USD) and select by country/currency. Product IDs and API credentials live only in server environment variables; no payment secrets in the admin console or browser.
+- **Entitlements:** Fulfil only from signature-verified Dodo webhooks (`payment.succeeded`; handle `failed`, `cancelled`, and `processing`), never from the browser redirect. Use Dodo-issued license keys with license validation/activation through a server route for entitlement checks and restore. `lib/entitlements.ts` remains the only gate for export resolution, catalog access, SVG/PDF, watermark, and AI quota. Minimal payment/license records may store provider IDs, status, and email; never QR payloads, logos, or generated images.
+- **Payouts/compliance:** Dodo pays out in USD/GBP/EUR wallets (INR is a checkout currency only); the owner's Indian bank handles conversion and may charge FX/receiving fees. The owner must complete Dodo individual onboarding (PAN/KYC, own-name bank account), create the four products, and place the API key and webhook secret in `.env`/Vercel before live payments. Indian card/UPI payments may take about 48 hours to settle; do not fulfil before webhook confirmation.
+- **Verification required before launch:** Test-mode purchase for Indian UPI/card and international card, invalid webhook signature, duplicate/replayed webhook handling, refund revoking the license, license restore, one real low-value live purchase, and a fee/FX/payout review. No live payments until Terms, Privacy (naming Dodo as Merchant of Record), refund policy, and support contact are published.
+- **Supersedes:** the 2026-12-15 Razorpay + Gumroad provider decision.
+
+---
+
 ## 2026-12-18 — Step 14 Owner Admin Console & Managed Catalog
 
 - **Decision:** Implement the owner-only console with Better Auth email/password on Neon Postgres, accessed only through server-only modules using `pg` and SQL migrations. No customer accounts, public admin sign-up, or admin access from public navigation.
@@ -58,7 +69,7 @@ Log every meaningful product, business, or technical decision here with date and
     - **Free:** Core presets, live `ScanCheck`, 800px PNG with small `"Made with QR Studio"` mark, 2 AI Copilot tries.
     - **Pro Pack (One-Time):** **₹199** (India) / **$7** (International) — 2048px+ PNG, clean Vector SVG, print PDF, no mark, full texture/frame catalog, 40 AI Copilot prompts.
     - **Business Print Kit (One-Time):** **₹499** (India) / **$15** (International) — Everything in Pro + multi-layout print kits (menu tent, review card, UPI/Wi-Fi sign, sticker sheets) + 100 AI Copilot prompts.
-  - **Payment Providers:** **Razorpay** for India (INR / UPI / local cards) + **Gumroad** for International (USD + Merchant of Record global tax handling). Geo-detected pricing & checkout routing via country headers (`x-vercel-ip-country`) with manual currency toggle fallback.
+  - **Payment Provider (updated 2026-12-18):** **Dodo Payments** as the sole Merchant of Record for India and International (one-time hosted checkout, global tax handling, license keys). Fixed PPP pricing uses separate INR/USD Dodo one-time products per tier. Payouts settle in USD/GBP/EUR to the owner's Indian bank. See the 2026-12-18 provider decision above.
   - **AI Copilot Model:** **OpenAI mini model** (e.g. `gpt-4o-mini` / configurable env var) outputting strict validated `StyleSettings` JSON; capped per tier (2 free / 40 Pro / 100 Kit) + free client-side logo color extraction.
   - **SVG Export with Raster Grain:** Export clean vector SVG (omitting raster noise/grain) with a clear UI notice so outputs stay editable in Figma/Illustrator.
   - **First 3 Print-Kit Priorities:** 1) Restaurant Menu, 2) Google Review Counter Card, 3) UPI Payment & Guest Wi-Fi Sign.
