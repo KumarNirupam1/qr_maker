@@ -28,6 +28,7 @@ import {
 import { createQrCode, downloadCanvasAsPng } from "@/lib/qr";
 import { drawRenderPlan } from "@/lib/render/canvas";
 import { buildRenderPlan } from "@/lib/render/plan";
+import { downloadCanvasAsPdf } from "@/lib/render/pdf";
 import {
   buildSvgMarkup,
   downloadSvg,
@@ -67,6 +68,7 @@ export function CreateStudio({
   const licensePlan = useLicensePlan();
   const isPaid = isPaidPlan(licensePlan);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isPdfDownloading, setIsPdfDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [shareError, setShareError] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -258,6 +260,30 @@ export function CreateStudio({
     }
   }
 
+  async function handlePdfDownload() {
+    if (!isPaid || !exportPlan) {
+      return;
+    }
+
+    setDownloadError(null);
+    setIsPdfDownloading(true);
+
+    try {
+      const exportCanvas = document.createElement("canvas");
+      await drawRenderPlan(exportCanvas, exportPlan);
+      await downloadCanvasAsPdf(
+        exportCanvas,
+        `qr-studio-${exportPlan.width}x${exportPlan.height}.pdf`,
+      );
+    } catch (cause) {
+      setDownloadError(
+        cause instanceof Error ? cause.message : "Could not download the PDF.",
+      );
+    } finally {
+      setIsPdfDownloading(false);
+    }
+  }
+
   async function handleCopyShareLink() {
     setShareError(null);
 
@@ -283,9 +309,13 @@ export function CreateStudio({
   const paidExportSize =
     PAID_PNG_SIZES.find((size) => size === settings.size) ??
     DEFAULT_PAID_EXPORT_SIZE;
+  const isExporting = isDownloading || isPdfDownloading;
   const canPrimaryDownload =
-    downloadablePlan !== null && !isDownloading && !isScanFailed;
-  const canDownloadSvg = isPaid && exportPlan !== null && !isScanFailed;
+    downloadablePlan !== null && !isExporting && !isScanFailed;
+  const canDownloadSvg =
+    isPaid && exportPlan !== null && !isScanFailed && !isPdfDownloading;
+  const canDownloadPdf =
+    isPaid && exportPlan !== null && !isScanFailed && !isDownloading;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start">
@@ -430,17 +460,30 @@ export function CreateStudio({
               </Button>
 
               {isPaid ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  onClick={handleSvgDownload}
-                  disabled={!canDownloadSvg}
-                  className="h-10 px-4"
-                >
-                  <Download className="size-4" aria-hidden="true" />
-                  Download SVG
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    onClick={handleSvgDownload}
+                    disabled={!canDownloadSvg}
+                    className="h-10 px-4"
+                  >
+                    <Download className="size-4" aria-hidden="true" />
+                    Download SVG
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    onClick={handlePdfDownload}
+                    disabled={!canDownloadPdf}
+                    className="h-10 px-4"
+                  >
+                    <Download className="size-4" aria-hidden="true" />
+                    {isPdfDownloading ? "Preparing PDF…" : "Download PDF"}
+                  </Button>
+                </>
               ) : (
                 <Link
                   href="/pricing"
@@ -456,7 +499,7 @@ export function CreateStudio({
                   variant="outline"
                   size="lg"
                   onClick={handleDownload}
-                  disabled={isDownloading}
+                  disabled={isExporting}
                   className="h-10 px-3 text-xs"
                 >
                   Download anyway
@@ -484,8 +527,8 @@ export function CreateStudio({
             <p className="font-mono text-xs text-muted-foreground tabular-nums">
               {isPaid
                 ? exportPlan
-                  ? `${exportPlan.width} × ${exportPlan.height} px · clean PNG / SVG`
-                  : "Clean PNG / SVG"
+                  ? `${exportPlan.width} × ${exportPlan.height} px · clean PNG / SVG / PDF`
+                  : "Clean PNG / SVG / PDF"
                 : proofPlan
                   ? `${proofPlan.width} × ${proofPlan.height} px · watermarked proof`
                   : "800px watermarked proof"}
@@ -508,7 +551,7 @@ export function CreateStudio({
             {!downloadError && !shareError ? (
               <p className="text-xs text-muted-foreground">
                 {isPaid
-                  ? "Test a printout before bulk printing. Selected size applies to PNG and SVG."
+                  ? "Test a printout before bulk printing. Selected size applies to PNG, SVG, and PDF (300 DPI page)."
                   : "Free proof is watermarked and not for production printing."}
               </p>
             ) : null}

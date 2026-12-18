@@ -172,7 +172,7 @@ npx shadcn@latest add button card tabs slider input label select toggle-group di
 - [ ] Enforce quota via `lib/entitlements.ts` (2 free tries; 40 prompts in Pro Pack; 100 prompts in Business Print Kit).
 
 ## Step 16 (next): One-time Dodo payments & entitlements (6-10 hours) = Milestone M5
-- [x] Pre-payment entitlements/proof groundwork: `lib/entitlements.ts`, browser licence storage, watermarked 800px proof, clean-export gating, pricing copy, and tests.
+- [x] Pre-payment groundwork: `lib/entitlements.ts`, browser licence storage, watermarked 800px proof, clean-export gating, paid print PDF export, pricing copy, guardrails, and tests.
 - [ ] Update plan/pricing guardrails for launch: no AI advertising, all templates previewable, watermarked free proof, clean paid files only, and accurate one-time prices.
 - [ ] Integrate **Dodo Payments** as the sole Merchant of Record for India and International; no Razorpay or Gumroad. Use hosted checkout sessions created server-side and select INR vs USD pricing via country/currency switcher (`x-vercel-ip-country` + manual fallback).
 - [ ] Create four one-time products in the Dodo dashboard (**Pro-INR ₹199, Pro-USD $12, Kit-INR ₹499, Kit-USD $29**) with tax category, metadata, and auto-issued license keys; store product IDs in server env only.
