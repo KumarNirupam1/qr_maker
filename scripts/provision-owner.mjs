@@ -31,16 +31,35 @@ function parseEnvFile(source) {
   return values;
 }
 
-async function loadLocalEnv() {
+async function loadEnvFile(filePath, override) {
+  let source;
   try {
-    const source = await fs.readFile(path.resolve(".env"), "utf8");
-    const values = parseEnvFile(source);
-    for (const [key, value] of Object.entries(values)) {
-      if (process.env[key] === undefined) process.env[key] = value;
-    }
+    source = await fs.readFile(filePath, "utf8");
   } catch (error) {
-    if (error && error.code !== "ENOENT") throw error;
+    if (error && error.code === "ENOENT") return false;
+    throw error;
   }
+
+  const values = parseEnvFile(source);
+  for (const [key, value] of Object.entries(values)) {
+    if (override || process.env[key] === undefined) {
+      process.env[key] = value;
+    }
+  }
+  return true;
+}
+
+async function loadProvisionEnv() {
+  const envFile = readArgument("env-file-path");
+  if (envFile) {
+    const loaded = await loadEnvFile(path.resolve(envFile), true);
+    if (!loaded) {
+      throw new Error(`Env file not found: ${envFile}`);
+    }
+    return;
+  }
+
+  await loadEnvFile(path.resolve(".env"), false);
 }
 
 function readArgument(name) {
@@ -94,10 +113,22 @@ async function main() {
   if (typeof net.setDefaultAutoSelectFamilyAttemptTimeout === "function") {
     net.setDefaultAutoSelectFamilyAttemptTimeout(3_000);
   }
-  await loadLocalEnv();
+  try {
+    await loadProvisionEnv();
+  } catch (error) {
+    console.error(
+      error instanceof Error ? error.message : "Owner provisioning failed.",
+    );
+    process.exitCode = 1;
+    return;
+  }
 
   const databaseUrl = process.env.DATABASE_URL;
-  if (!databaseUrl) throw new Error("DATABASE_URL is required.");
+  if (!databaseUrl) {
+    console.error("DATABASE_URL is required.");
+    process.exitCode = 1;
+    return;
+  }
 
   const email = readArgument("email") ?? process.env.ADMIN_EMAIL ?? "";
   let password = process.env.ADMIN_PASSWORD;
@@ -185,6 +216,9 @@ async function main() {
       console.log(
         `Set ADMIN_EMAIL=${normalizedEmail} in .env if it is not already set.`,
       );
+      if (process.env.ADMIN_PASSWORD) {
+        console.log("Remove ADMIN_PASSWORD from the env file after this reset.");
+      }
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;

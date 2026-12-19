@@ -81,7 +81,13 @@ npm run admin:provision
 
 The command prompts for the new owner password without echoing it. It reads `ADMIN_EMAIL` from `.env` unless `--email=...` is supplied. Passwords must be 12-128 characters. Re-running the command updates the owner password, revokes existing sessions, and writes an `admin.owner.password_reset` audit event.
 
-For non-interactive provisioning, provide `ADMIN_PASSWORD` through a secret environment variable rather than passing a password on the command line.
+For non-interactive provisioning, provide `ADMIN_PASSWORD` through a secret environment variable or a temporary, git-ignored env file rather than passing a password on the command line. The password is hashed with Better Auth before it is stored; it is never stored or logged in plaintext.
+
+```bash
+npm run admin:provision -- --env-file-path=.env.provision
+```
+
+An explicit `--env-file-path` overrides values from the shell and the default `.env`, which is useful for resetting an owner against a staging database. Put `DATABASE_URL`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in that file, never commit it, and remove `ADMIN_PASSWORD` from the file and shell immediately after the reset succeeds. Do not add `ADMIN_PASSWORD` to Vercel or any `NEXT_PUBLIC_` variable.
 
 There is no public admin sign-up. Only the account whose email matches `ADMIN_EMAIL` can use `/admin`.
 
