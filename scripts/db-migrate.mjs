@@ -24,16 +24,41 @@ function parseEnvFile(source) {
   return values;
 }
 
-async function loadLocalEnv() {
+async function loadEnvFile(filePath, override) {
+  let source;
   try {
-    const source = await fs.readFile(path.resolve(".env"), "utf8");
-    const values = parseEnvFile(source);
-    for (const [key, value] of Object.entries(values)) {
-      if (process.env[key] === undefined) process.env[key] = value;
-    }
+    source = await fs.readFile(filePath, "utf8");
   } catch (error) {
-    if (error && error.code !== "ENOENT") throw error;
+    if (error && error.code === "ENOENT") return false;
+    throw error;
   }
+
+  const values = parseEnvFile(source);
+  for (const [key, value] of Object.entries(values)) {
+    if (override || process.env[key] === undefined) {
+      process.env[key] = value;
+    }
+  }
+  return true;
+}
+
+function readArgument(name) {
+  const prefix = `--${name}=`;
+  const arg = process.argv.slice(2).find((value) => value.startsWith(prefix));
+  return arg ? arg.slice(prefix.length) : undefined;
+}
+
+async function loadMigrationEnv() {
+  const envFile = readArgument("env-file-path");
+  if (envFile) {
+    const loaded = await loadEnvFile(path.resolve(envFile), true);
+    if (!loaded) {
+      throw new Error(`Env file not found: ${envFile}`);
+    }
+    return;
+  }
+
+  await loadEnvFile(path.resolve(".env"), false);
 }
 
 function errorCode(error) {
@@ -46,11 +71,22 @@ async function main() {
   if (typeof net.setDefaultAutoSelectFamilyAttemptTimeout === "function") {
     net.setDefaultAutoSelectFamilyAttemptTimeout(3_000);
   }
-  await loadLocalEnv();
+
+  try {
+    await loadMigrationEnv();
+  } catch (error) {
+    console.error(
+      error instanceof Error ? error.message : "Migration setup failed.",
+    );
+    process.exitCode = 1;
+    return;
+  }
 
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
-    throw new Error("DATABASE_URL is required to run migrations.");
+    console.error("DATABASE_URL is required to run migrations.");
+    process.exitCode = 1;
+    return;
   }
 
   const migrationsDir = path.resolve("migrations");

@@ -73,6 +73,12 @@ npm run db:migrate
 
 Migrations live in `migrations/` and are tracked in `schema_migrations`. Add new numbered SQL files instead of editing migrations that have already been applied.
 
+To target a specific database without relying on shell variables or `.env`, pass a temporary, git-ignored env file. An explicit `--env-file-path` overrides values from the shell and the default `.env`:
+
+```bash
+npm run db:migrate -- --env-file-path=.env.staging
+```
+
 ### 4. Provision or reset the owner
 
 ```bash

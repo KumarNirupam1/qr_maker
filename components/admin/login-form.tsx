@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useId, useState, useTransition, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { LockKeyhole } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -11,14 +11,23 @@ export function LoginForm() {
   const router = useRouter();
   const emailId = useId();
   const passwordId = useId();
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [isNavigating, startTransition] = useTransition();
+  const busy = submitting || isNavigating;
+  const ownerMismatch = searchParams.get("error") === "owner-mismatch";
+  const errorMessage =
+    error ??
+    (ownerMismatch && !busy
+      ? "Signed in, but this email is not the configured owner. Check that ADMIN_EMAIL matches this email."
+      : null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting) return;
+    if (busy) return;
     setError(null);
     setSubmitting(true);
 
@@ -35,8 +44,9 @@ export function LoginForm() {
       });
 
       if (response.ok) {
-        router.replace("/admin");
-        router.refresh();
+        startTransition(() => {
+          router.replace("/admin");
+        });
         return;
       }
 
@@ -70,12 +80,12 @@ export function LoginForm() {
         </p>
       </div>
 
-      {error ? (
+      {errorMessage ? (
         <p
           role="alert"
           className="rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
         >
-          {error}
+          {errorMessage}
         </p>
       ) : null}
 
@@ -91,7 +101,7 @@ export function LoginForm() {
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          disabled={submitting}
+          disabled={busy}
           className="h-10"
         />
       </div>
@@ -110,13 +120,13 @@ export function LoginForm() {
           maxLength={128}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          disabled={submitting}
+          disabled={busy}
           className="h-10"
         />
       </div>
 
-      <Button type="submit" size="lg" disabled={submitting} className="h-10 w-full">
-        {submitting ? "Signing in…" : "Sign in"}
+      <Button type="submit" size="lg" disabled={busy} className="h-10 w-full">
+        {busy ? "Signing in…" : "Sign in"}
       </Button>
 
       <p className="text-center text-xs leading-relaxed text-muted-foreground">

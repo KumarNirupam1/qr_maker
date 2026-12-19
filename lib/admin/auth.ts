@@ -19,28 +19,44 @@ export class AdminAuthError extends Error {
   }
 }
 
-export async function getOwnerActor(): Promise<AdminActor | null> {
+type OwnerAuthState =
+  | { actor: AdminActor; reason: null }
+  | { actor: null; reason: "unauthenticated" | "owner-mismatch" };
+
+async function getOwnerAuthState(): Promise<OwnerAuthState> {
   const requestHeaders = await headers();
   const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session?.user) {
-    return null;
+    return { actor: null, reason: "unauthenticated" };
   }
   if (!isOwnerEmail(session.user.email, process.env.ADMIN_EMAIL)) {
-    return null;
+    return { actor: null, reason: "owner-mismatch" };
   }
   return {
-    userId: session.user.id,
-    email: session.user.email,
-    name: session.user.name,
+    actor: {
+      userId: session.user.id,
+      email: session.user.email,
+      name: session.user.name,
+    },
+    reason: null,
   };
 }
 
+export async function getOwnerActor(): Promise<AdminActor | null> {
+  const state = await getOwnerAuthState();
+  return state.actor;
+}
+
 export async function requireOwnerPage(): Promise<AdminActor> {
-  const actor = await getOwnerActor();
-  if (!actor) {
-    redirect("/admin/login");
+  const state = await getOwnerAuthState();
+  if (!state.actor) {
+    redirect(
+      state.reason === "owner-mismatch"
+        ? "/admin/login?error=owner-mismatch"
+        : "/admin/login",
+    );
   }
-  return actor;
+  return state.actor;
 }
 
 export async function requireOwnerAction(): Promise<AdminActor> {
