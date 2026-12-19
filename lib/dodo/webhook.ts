@@ -51,6 +51,15 @@ async function applyPaymentEvent(
     return;
   }
 
+  if (paymentStatus === "succeeded" && payment.refund_status === "full") {
+    const refundedAt =
+      normalizeTimestamp(payment.updated_at, payment.created_at) ??
+      new Date().toISOString();
+    await markOrderRefunded(client, paymentId, refundedAt);
+    await revokeGrantsForPayment(client, paymentId, refundedAt);
+    return;
+  }
+
   const customer = payment.customer;
   await updateOrderFromPayment(client, {
     orderId: order.id,
@@ -93,7 +102,8 @@ async function applyWebhookEvent(
       }
 
       const refundedAt =
-        normalizeTimestamp(event.timestamp) ?? new Date().toISOString();
+        normalizeTimestamp(event.data.created_at, event.timestamp) ??
+        new Date().toISOString();
       await markOrderRefunded(client, paymentId, refundedAt);
       await revokeGrantsForPayment(client, paymentId, refundedAt);
       return;

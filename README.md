@@ -54,8 +54,11 @@ before the legal, refund, payout, and real-device launch checks are complete.
 
 The checkout route accepts only server-mapped plan/currency pairs. Access is
 granted only after a signed webhook and Dodo license validation; the return URL
-does not grant access. Checkout retries reuse a per-attempt idempotency key with
-Dodo and the local order record. India is selected from Vercel's country header
+does not grant access. Each checkout attempt gets a fresh idempotency key, and
+duplicate requests for that attempt reuse the same local order and Dodo session.
+The return page passes Dodo's `payment_id` to the license endpoint so a delayed
+webhook can be reconciled against the succeeded payment and its entitlement
+grants before the key is saved. India is selected from Vercel's country header
 by default; buyers can override the currency manually. License keys are stored
 in the browser for restore and only as SHA-256 hashes in the application
 database.

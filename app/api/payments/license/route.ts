@@ -1,14 +1,24 @@
+import { APIError } from "dodopayments";
+
 import { getDodoRuntime } from "@/lib/dodo/client";
 import { checkJsonPostRequest, NO_STORE_HEADERS, readJsonObject } from "@/lib/dodo/http";
 import { hashLicenseKey } from "@/lib/dodo/license-key-hash";
+import { reconcileDodoPayment, type DodoReconcileResult } from "@/lib/dodo/reconcile";
 import { findDeliveredPlanForKeyHash } from "@/lib/dodo/store";
-import { normalizeLicenseKey } from "@/lib/dodo/validation";
+import { normalizeDodoId, normalizeLicenseKey } from "@/lib/dodo/validation";
 
 function jsonResponse(
   body: Record<string, unknown>,
   status = 200,
 ): Response {
   return Response.json(body, { status, headers: NO_STORE_HEADERS });
+}
+
+function isInvalidLicenseError(error: unknown): boolean {
+  return (
+    error instanceof APIError &&
+    (error.status === 400 || error.status === 404 || error.status === 422)
+  );
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -26,9 +36,26 @@ export async function POST(request: Request): Promise<Response> {
     return jsonResponse({ error: "invalid_license_key" }, 400);
   }
 
-  const plan = await findDeliveredPlanForKeyHash(hashLicenseKey(licenseKey));
-  if (!plan) {
-    return jsonResponse({ valid: false }, 200);
+  const licenseKeyHash = hashLicenseKey(licenseKey);
+  const paymentId = normalizeDodoId(body?.paymentId);
+  let plan = await findDeliveredPlanForKeyHash(licenseKeyHash);
+  let reconciliation: DodoReconcileResult | null = null;
+
+  if (!plan && paymentId) {
+    try {
+      reconciliation = await reconcileDodoPayment(paymentId);
+    } catch {
+      console.error("Dodo payment reconciliation failed.", {
+        code: "database_or_network",
+      });
+      return jsonResponse({ error: "license_validation_unavailable" }, 503);
+    }
+
+    if (reconciliation === "refunded") {
+      return jsonResponse({ valid: false }, 200);
+    }
+
+    plan = await findDeliveredPlanForKeyHash(licenseKeyHash);
   }
 
   const runtime = getDodoRuntime();
@@ -41,15 +68,32 @@ export async function POST(request: Request): Promise<Response> {
       license_key: licenseKey,
     });
 
-    return jsonResponse({
-      valid: result.valid,
-      ...(result.valid ? { plan } : {}),
-    });
+    if (!result.valid) {
+      return jsonResponse({ valid: false }, 200);
+    }
+
+    if (plan) {
+      return jsonResponse({ valid: true, plan }, 200);
+    }
+
+    if (reconciliation === "pending") {
+      return jsonResponse({ valid: false, retryable: true }, 200);
+    }
+
+    if (reconciliation === "not_found" || reconciliation === "mismatch") {
+      return jsonResponse({ valid: false }, 200);
+    }
+
+    return jsonResponse({ valid: false, retryable: true }, 200);
   } catch (error) {
+    if (isInvalidLicenseError(error)) {
+      return jsonResponse({ valid: false }, 200);
+    }
+
     console.error("Dodo license validation failed.", {
       code:
-        typeof error === "object" && error !== null && "status" in error
-          ? `http_${String(error.status)}`
+        error instanceof APIError && typeof error.status === "number"
+          ? `http_${error.status}`
           : "unknown",
     });
     return jsonResponse({ error: "license_validation_unavailable" }, 503);

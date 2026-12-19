@@ -21,28 +21,35 @@ export function CheckoutAction({
 }: CheckoutActionProps) {
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const idempotencyKeyRef = useRef<{
-    scope: string;
-    key: string;
-  } | null>(null);
+  const inFlightRef = useRef(false);
 
   async function startCheckout() {
+    if (inFlightRef.current) {
+      return;
+    }
+
+    inFlightRef.current = true;
     setIsLoading(true);
     setMessage("");
-    const scope = `${plan}:${currency}`;
-    const idempotencyKey =
-      idempotencyKeyRef.current?.scope === scope
-        ? idempotencyKeyRef.current.key
-        : window.crypto.randomUUID();
-    idempotencyKeyRef.current = { scope, key: idempotencyKey };
 
     try {
       const response = await fetch("/api/payments/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan, currency, idempotencyKey }),
+        body: JSON.stringify({
+          plan,
+          currency,
+          idempotencyKey: window.crypto.randomUUID(),
+        }),
       });
       const result: unknown = await response.json();
+
+      if (response.status === 409) {
+        setMessage(
+          "This checkout is no longer available. Restore an existing purchase or refresh the page.",
+        );
+        return;
+      }
 
       if (
         !response.ok ||
@@ -57,6 +64,7 @@ export function CheckoutAction({
     } catch {
       setMessage("Connection failed. Please try again.");
     } finally {
+      inFlightRef.current = false;
       setIsLoading(false);
     }
   }

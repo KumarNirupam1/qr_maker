@@ -80,6 +80,18 @@ export async function POST(request: Request): Promise<Response> {
     return jsonResponse({ error: "idempotency_key_reused" }, 409);
   }
 
+  if (order.status !== "pending") {
+    return jsonResponse(
+      {
+        error:
+          order.status === "succeeded"
+            ? "already_purchased"
+            : "checkout_not_retryable",
+      },
+      409,
+    );
+  }
+
   try {
     const returnUrl = new URL("/checkout/return", runtime.config.siteUrl);
     const cancelUrl = new URL("/pricing", runtime.config.siteUrl);
@@ -91,6 +103,10 @@ export async function POST(request: Request): Promise<Response> {
         metadata: { order_id: order.id },
         return_url: returnUrl.toString(),
         cancel_url: cancelUrl.toString(),
+        feature_flags: {
+          allow_currency_selection: false,
+          allow_discount_code: false,
+        },
       },
       { idempotencyKey },
     );

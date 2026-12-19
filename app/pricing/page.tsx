@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { CheckoutAction } from "@/components/pricing/checkout-action";
@@ -137,6 +138,7 @@ async function PricingOptions({
 }: {
   searchParams: PricingSearchParams;
 }) {
+  await connection();
   const [params, requestHeaders] = await Promise.all([
     searchParams,
     headers(),

@@ -50,7 +50,9 @@ export function useLicensePlan(): LicensePlan {
         }
 
         if (!result.valid) {
-          clearStoredLicense();
+          if (result.retryable !== true) {
+            clearStoredLicense();
+          }
           return;
         }
 

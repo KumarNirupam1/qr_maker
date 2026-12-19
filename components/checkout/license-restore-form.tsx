@@ -14,6 +14,7 @@ import type { PaidPlanId } from "@/lib/entitlements";
 type ValidationState =
   | { kind: "idle"; message: string }
   | { kind: "checking"; message: string }
+  | { kind: "pending"; message: string }
   | { kind: "valid"; message: string }
   | { kind: "invalid"; message: string }
   | { kind: "error"; message: string };
@@ -21,25 +22,39 @@ type ValidationState =
 type ValidationResult =
   | { kind: "valid"; plan: PaidPlanId }
   | { kind: "invalid" }
+  | { kind: "pending" }
   | { kind: "unavailable" }
   | { kind: "connection-error" };
+
+const MAX_CONFIRMATION_ATTEMPTS = 4;
+const CONFIRMATION_RETRY_MS = 2_000;
 
 function isPaidPlan(value: unknown): value is PaidPlanId {
   return value === "pro" || value === "kit";
 }
 
-async function validateLicense(key: string): Promise<ValidationResult> {
+async function validateLicense(
+  key: string,
+  paymentId: string,
+): Promise<ValidationResult> {
   try {
     const response = await fetch("/api/payments/license", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       cache: "no-store",
-      body: JSON.stringify({ licenseKey: key }),
+      body: JSON.stringify({
+        licenseKey: key,
+        ...(paymentId ? { paymentId } : {}),
+      }),
     });
     const result: unknown = await response.json();
 
     if (!response.ok) {
       return { kind: "unavailable" };
+    }
+
+    if (isRecord(result) && result.valid === false && result.retryable === true) {
+      return { kind: "pending" };
     }
 
     if (
@@ -58,11 +73,13 @@ async function validateLicense(key: string): Promise<ValidationResult> {
 
 interface LicenseRestoreFormProps {
   initialLicenseKey: string;
+  initialPaymentId: string;
   hasMultipleReturnedKeys: boolean;
 }
 
 export function LicenseRestoreForm({
   initialLicenseKey,
+  initialPaymentId,
   hasMultipleReturnedKeys,
 }: LicenseRestoreFormProps) {
   const [licenseKey, setLicenseKey] = useState(initialLicenseKey);
@@ -84,32 +101,41 @@ export function LicenseRestoreForm({
 
   const applyValidationResult = useCallback(
     (key: string, result: ValidationResult) => {
-        if (result.kind === "valid") {
-          saveStoredLicense({ plan: result.plan, licenseKey: key });
-          setLicenseKey(key);
-          setState({
-            kind: "valid",
-            message: `${result.plan === "kit" ? "Business Print Kit" : "Pro Pack"} restored on this browser.`,
-          });
-          return;
-        }
-
-        if (result.kind === "invalid") {
-          setState({
-            kind: "invalid",
-            message:
-              "This key is not active yet. Check the key or retry after your payment confirmation email arrives.",
-          });
-          return;
-        }
-
+      if (result.kind === "valid") {
+        saveStoredLicense({ plan: result.plan, licenseKey: key });
+        setLicenseKey(key);
         setState({
-          kind: "error",
-          message:
-            result.kind === "unavailable"
-              ? "License validation is temporarily unavailable. Please try again."
-              : "Connection failed. Please try again.",
+          kind: "valid",
+          message: `${result.plan === "kit" ? "Business Print Kit" : "Pro Pack"} restored on this browser.`,
         });
+        return;
+      }
+
+      if (result.kind === "pending") {
+        setState({
+          kind: "pending",
+          message:
+            "Your payment is still being confirmed. Wait a few seconds and validate again.",
+        });
+        return;
+      }
+
+      if (result.kind === "invalid") {
+        setState({
+          kind: "invalid",
+          message:
+            "This key is not active yet. Check the key or retry after your payment confirmation email arrives.",
+        });
+        return;
+      }
+
+      setState({
+        kind: "error",
+        message:
+          result.kind === "unavailable"
+            ? "License validation is temporarily unavailable. Please try again."
+            : "Connection failed. Please try again.",
+      });
     },
     [],
   );
@@ -121,19 +147,44 @@ export function LicenseRestoreForm({
       window.history.replaceState(null, "", url.pathname);
     }
 
-    if (initialLicenseKey) {
-      let isCurrent = true;
-      void validateLicense(initialLicenseKey).then((result) => {
-        if (isCurrent) {
-          applyValidationResult(initialLicenseKey, result);
-        }
-      });
-
-      return () => {
-        isCurrent = false;
-      };
+    if (!initialLicenseKey) {
+      return;
     }
-  }, [applyValidationResult, initialLicenseKey]);
+
+    let isCurrent = true;
+    let attempts = 0;
+    let retryTimer: number | undefined;
+
+    async function checkLicense() {
+      const result = await validateLicense(initialLicenseKey, initialPaymentId);
+      if (!isCurrent) {
+        return;
+      }
+
+      if (result.kind === "pending" && attempts < MAX_CONFIRMATION_ATTEMPTS) {
+        attempts += 1;
+        setState({
+          kind: "checking",
+          message: "Confirming your payment with Dodo Payments…",
+        });
+        retryTimer = window.setTimeout(() => {
+          void checkLicense();
+        }, CONFIRMATION_RETRY_MS);
+        return;
+      }
+
+      applyValidationResult(initialLicenseKey, result);
+    }
+
+    void checkLicense();
+
+    return () => {
+      isCurrent = false;
+      if (retryTimer !== undefined) {
+        window.clearTimeout(retryTimer);
+      }
+    };
+  }, [applyValidationResult, initialLicenseKey, initialPaymentId]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -147,7 +198,8 @@ export function LicenseRestoreForm({
       kind: "checking",
       message: "Checking your license with Dodo Payments…",
     });
-    applyValidationResult(key, await validateLicense(key));
+    const paymentId = key === initialLicenseKey ? initialPaymentId : "";
+    applyValidationResult(key, await validateLicense(key, paymentId));
   }
 
   function handleClear() {

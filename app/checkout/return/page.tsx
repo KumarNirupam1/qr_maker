@@ -86,11 +86,15 @@ async function LicenseRestoreContent({
     .filter(Boolean);
   const initialLicenseKey =
     returnedKeys.length === 1 ? returnedKeys[0] ?? "" : "";
+  const initialPaymentId = Array.isArray(params.payment_id)
+    ? params.payment_id[0] ?? ""
+    : params.payment_id ?? "";
 
   return (
     <LicenseRestoreForm
-      key={initialLicenseKey}
+      key={`${initialLicenseKey}:${initialPaymentId}`}
       initialLicenseKey={initialLicenseKey}
+      initialPaymentId={initialPaymentId}
       hasMultipleReturnedKeys={returnedKeys.length > 1}
     />
   );

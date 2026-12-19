@@ -362,26 +362,3 @@ export async function findDeliveredPlanForKeyHash(
 
   return row.plan;
 }
-
-export async function claimGrantSyncSlot(
-  paymentId: string,
-  db: DodoQueryable = getDatabasePool(),
-): Promise<boolean> {
-  const result = await db.query(
-    `UPDATE dodo_order
-     SET grant_sync_attempted_at = now()
-     WHERE payment_id = $1
-       AND status = 'succeeded'
-       AND customer_id IS NOT NULL
-       AND paid_at IS NOT NULL
-       AND paid_at <= now() - interval '5 seconds'
-       AND (
-         grant_sync_attempted_at IS NULL
-         OR grant_sync_attempted_at <= now() - interval '15 seconds'
-       )
-     RETURNING id`,
-    [paymentId],
-  );
-
-  return result.rows.length > 0;
-}
