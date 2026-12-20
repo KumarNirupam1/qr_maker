@@ -20,7 +20,8 @@ Assumed pace: about 10-15 hours a week (student schedule). Timelines below are m
 | M3: Launchable + Catalog | End of week 6 | Landing page live, 6 presets, design catalog & templates | In progress: Step 13 code committed and locally validated; domain, deployment, analytics, and physical QA pending |
 | M4: Admin-ready catalog | After M3; estimate after provider selection | Owner can safely manage and publish catalog content without editing source | In progress: owner auth, catalog draft/publish/archive/rollback, audit history, and public integration implemented and locally verified; backup/restore rehearsal, browser/mobile QA, and print QA pending |
 | M5: Monetized launch | Re-estimate after M4 | Free watermarked proof + Dodo Pro/Kit checkout end to end; AI deferred post-launch | In progress: Dodo integration code is partially implemented; provider setup and end-to-end verification remain |
-| M6: Validated | 12 weeks after public launch | Decision gate (see Part 4) | Not started |
+| M6: Frontend redesign & polish | After M5 | All pages redesigned, Lighthouse 90+/95+, ScanCheck re-verified | Not started |
+| M7: Validated | 12 weeks after public launch | Decision gate (see Part 4) | Not started |
 
 > **Last updated:** 2026-12-19. Note: project uses root `app/`, `components/`, `lib/`, and `types/` directories rather than `src/`.
 >
@@ -28,7 +29,7 @@ Assumed pace: about 10-15 hours a week (student schedule). Timelines below are m
 >
 > **Admin verification:** 14 test files / 104 tests, `npx tsc --noEmit`, lint (0 errors, 4 pre-existing warnings), and `npm run build` pass. Production-mode runtime smoke on an isolated Neon schema verified owner sign-in/session, protected pages, draft creation, publish v1/v2, gallery and use-case updates, rollback, archive removal, audit UI, sign-out, disabled public sign-up, and login rate limiting. Production owner password reset, session revocation, sign-in, and sign-out were also verified.
 >
-> **Still open:** M3 domain purchase, Vercel deployment, analytics selection, two-phone/two-browser checks, physical phone/print QA, and SVG download/import checks. M4 backup/restore rehearsal, hosting-cost review, full browser/mobile accessibility walkthrough, production credential handoff, and physical print/phone QA for published templates remain pending. Product/price management (`ADM-REQ-005`), aggregate analytics, and order/refund views remain deferred to their later phases.
+> **Still open:** M3 domain purchase, Vercel deployment, analytics selection, two-phone/two-browser checks, physical phone/print QA, and SVG download/import checks. M4 backup/restore rehearsal, hosting-cost review, full browser/mobile accessibility walkthrough, production credential handoff, and physical print/phone QA for published templates remain pending. Product/price management (`ADM-REQ-005`), aggregate analytics, and order/refund views remain deferred to their later phases. **Step 17 (Frontend redesign) added to roadmap; not started.**
 >
 > **Admin scope:** The owner-only admin console is Step 14, after the public catalog model in Step 12 and launch basics in Step 13. It manages QR Studio's own presets, templates, print-kit definitions, and approved business copy only—not customers' QR payloads or uploaded logos. See `ADMIN-DASHBOARD-PLAN.md`.
 >
@@ -188,6 +189,21 @@ npx shadcn@latest add button card tabs slider input label select toggle-group di
 - [ ] Document Dodo fees, FX, payout threshold/schedule (USD/GBP/EUR wallets to the owner's Indian bank), ~48-hour Indian card/UPI settlement, support contact, and refund/Privacy terms naming Dodo as Merchant of Record before enabling live payments.
 - [ ] Make sure already-downloaded codes keep working forever.
 
+## Step 17: Frontend redesign & polish (8-12 hours) = Milestone M6 (new)
+> Redesign the full frontend to match the desired visual quality. All changes must preserve ScanCheck-verified presets and render plan architecture.
+- [ ] Redefine design tokens in `globals.css` (colors, radii, spacing, typography) — update `QR-STUDIO-SPEC.md` Section 11 accordingly
+- [ ] Redesign landing page (`/`): hero, mini-generator, style gallery, how-it-works, footer illustration
+- [ ] Redesign studio (`/create`): layout, payload form, style controls, texture sliders, logo uploader, frame picker, preview canvas, scan badge, download bar
+- [ ] Redesign gallery (`/gallery`): catalog cards, filtering, previews
+- [ ] Redesign pricing (`/pricing`): tier cards, feature comparison
+- [ ] Redesign use-case SEO pages (`/qr-code-for-*`): layout, embedded studio, print advice
+- [ ] Redesign admin console (`/admin/*`): dashboard, catalog editor, audit log
+- [ ] Ensure dark mode, responsive, `prefers-reduced-motion` work across all pages
+- [ ] Run Lighthouse on all pages: Performance 90+, Accessibility 95+
+- [ ] **Critical:** Re-run full ScanCheck on all 6 presets + 7 templates after redesign — adjust colors if contrast drops below 4:1
+- [ ] Physical phone/print QA on redesigned pages
+- [ ] Update `DECISIONS.md` with all design token changes and rationale
+
 ---
 
 # PART 3: BUSINESS PLAN
@@ -256,6 +272,7 @@ Visitors, QR codes created, downloads, scan-check pass rate, Pro purchases, conv
 | 6 | Steps 12-13 (templates, SEO pages, deploy); soft launch to friends |
 | 7-8 | Step 14 owner-admin console; validate catalog operations and re-estimate AI/payment dates |
 | After admin | Step 16 pre-payment gating + Dodo payments (no AI at launch); do not take live payments before legal and refund readiness |
+| After M5 | Step 17: Full frontend redesign & polish; re-verify all ScanCheck presets |
 | 12 weeks after public launch | Weekly SEO page, content, feedback fixes; run the validation decision gate; reconsider AI only after launch |
 
 ---
