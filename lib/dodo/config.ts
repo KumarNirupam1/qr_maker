@@ -43,11 +43,21 @@ export function getDodoServerConfig(
     return null;
   }
 
-  const webhookKey = env.DODO_PAYMENTS_WEBHOOK_KEY?.trim() || null;
   const environment: DodoEnvironment =
     env.DODO_PAYMENTS_ENVIRONMENT?.trim() === "live_mode"
       ? "live_mode"
       : "test_mode";
+
+  const keyEnvironment = apiKey.startsWith("dodo_test_")
+    ? "test_mode"
+    : apiKey.startsWith("dodo_live_")
+      ? "live_mode"
+      : null;
+  if (keyEnvironment && keyEnvironment !== environment) {
+    return null;
+  }
+
+  const webhookKey = env.DODO_PAYMENTS_WEBHOOK_KEY?.trim() || null;
 
   return { apiKey, webhookKey, environment, siteUrl };
 }
