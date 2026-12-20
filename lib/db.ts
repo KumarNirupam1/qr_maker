@@ -5,6 +5,7 @@ import { parseEnv } from "@neon/env";
 import { attachDatabasePool } from "@vercel/functions";
 import { Pool } from "pg";
 
+import { normalizePostgresSslMode } from "@/lib/db-url";
 import neonConfig from "@/neon";
 
 // Node's default 250ms Happy Eyeballs attempt timeout is too short for some
@@ -33,7 +34,7 @@ export function getDatabasePool(): Pool {
 
   const { postgres } = parseEnv(neonConfig, ["DATABASE_URL"]);
   const pool = new Pool({
-    connectionString: postgres.databaseUrl,
+    connectionString: normalizePostgresSslMode(postgres.databaseUrl),
     max: 5,
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 10_000,
