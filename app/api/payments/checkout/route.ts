@@ -49,15 +49,13 @@ export async function POST(request: Request): Promise<Response> {
   if (
     !body ||
     !isPaidPlanId(body.plan) ||
-    !isCurrency(body.currency) ||
     !idempotencyKey
   ) {
     return jsonResponse({ error: "invalid_checkout_request" }, 400);
   }
 
   const plan = body.plan;
-  const currency: Currency = body.currency;
-  const productId = getDodoProductId(plan, currency);
+  const productId = getDodoProductId(plan, "usd");
   const runtime = getDodoRuntime();
   if (
     !runtime ||

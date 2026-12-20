@@ -10,7 +10,6 @@ export const PAID_PNG_SIZES = [1024, 2048] as const;
 export const FREE_PNG_SIZES = [FREE_PROOF_SIZE] as const;
 
 export interface PlanPricing {
-  readonly inr: number;
   readonly usd: number;
 }
 
@@ -31,7 +30,7 @@ export const PLAN_CATALOG: Record<PlanId, PlanEntitlements> = {
   free: {
     id: "free",
     name: "Free",
-    pricing: { inr: 0, usd: 0 },
+    pricing: { usd: 0 },
     pngSizes: FREE_PNG_SIZES,
     watermark: true,
     svg: false,
@@ -43,24 +42,24 @@ export const PLAN_CATALOG: Record<PlanId, PlanEntitlements> = {
   pro: {
     id: "pro",
     name: "Pro Pack",
-    pricing: { inr: 199, usd: 12 },
+    pricing: { usd: 12 },
     pngSizes: PAID_PNG_SIZES,
     watermark: false,
     svg: true,
     pdf: true,
-    fullCatalog: true,
+    fullCatalog: false,
     printKits: false,
     aiPrompts: 0,
   },
   kit: {
     id: "kit",
     name: "Business Print Kit",
-    pricing: { inr: 499, usd: 29 },
+    pricing: { usd: 29 },
     pngSizes: PAID_PNG_SIZES,
     watermark: false,
     svg: true,
     pdf: true,
-    fullCatalog: true,
+    fullCatalog: false,
     printKits: true,
     aiPrompts: 0,
   },
@@ -92,7 +91,7 @@ export function getDefaultPngSize(plan: PlanId): number {
 }
 
 export function getPrice(plan: PlanId, currency: Currency): number {
-  return PLAN_CATALOG[plan].pricing[currency];
+  return PLAN_CATALOG[plan].pricing.usd;
 }
 
 export function canExportFormat(plan: PlanId, format: ExportFormat): boolean {

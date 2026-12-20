@@ -95,6 +95,21 @@ Log every meaningful product, business, or technical decision here with date and
 - **Preset palette tweaks for ≥ 4:1 ScanCheck pass:** Terracotta Riso `#8F2E10` on `#F4E6D0`; Thar Sunset gradient `#82240A → #B03E10` on `#FFF3E0`; Pixel Cloud gradient `#17408F → #2F6FD6` on `#EAF4FF` (spec light end `#4C9BEA` failed at 2.63:1). Cobalt Statue keeps `#1F3FFF` on `#F2D98A` (4.69:1). All 6 presets now pass automated ScanCheck (decode at all scales + blur, contrast ≥ 4:1); physical print/phone QA remains.
 
 ## 2026-12-15 — Frames, Share Links, SVG & Two-Size PNG Export (Step 10)
+
+## 2026-12-20 — USD‑only pricing, Adaptive Currency, three‑tier matrix & upgrade
+
+- **Website prices USD only**: Free $0, Pro Pack $12, Business Print Kit $29. No ₹/INR toggle, no country detection.
+- **Dodo Adaptive Currency**: Base product price stays USD; Dodo converts/presents the customer’s local currency at live rates at checkout. Enable Adaptive Currency in the Dodo dashboard; do **not** pin `billing_currency`.
+- **Three‑tier matrix** (benefits without fake usage limits):
+  - **Free $0**: all styles/templates, full customisation, ScanCheck, share links, watermarked 800px proof; no clean files.
+  - **Pro $12**: Free + clean 1024/2048 PNG, editable SVG, single‑code 300 DPI PDF, no watermark, commercial use, re‑download.
+  - **Kit $29**: everything in Pro + multi‑up print sheets/presets, 300 DPI PDF, safe margins, labels, crop/cut/fold guides, business print layouts.
+  - Every style stays free to preview/customise; payment unlocks clean output rights/formats. Remove `fullCatalog` as a paid claim and actually wire `printKits`.
+- **Pro → Kit upgrade**: $17 extra; only granted after server‑side validation that the buyer has a legitimate Pro licence. The upgrade purchase issues a new Kit licence; refunds revoke the Kit licence but keep the original Pro valid. Upgrade is bound to a hashed source Pro licence to limit reuse; failed/abandoned checkouts may be retried.
+- **Dodo conversion fee**: **Fees Inclusive off** – the 2‑4 % conversion fee will appear at checkout.
+- **Studio Mono canvas colour**: warm `#F7F5F0` (recommended; pure white `#FFFFFF` still unconfirmed). Light‑only theme; dark limited to nav/footer/selected feature cards.
+- **Critical billing fix**: `doesPaymentMatchOrder` must match by product ID, quantity and trusted order metadata, not by exact currency equality. New DB columns `payment_currency` and `settlement_currency` are added; legacy INR rows remain readable.
+- **Implementation order**: 1) Documentation, 2) Billing/backend (USD‑only, Adaptive Currency, currency columns, upgrade validation), 3) Tier gating & studio UI, 4) Kit print‑sheet engine, 5) Studio Mono redesign, 6) QA/tests.
 - **Frame geometry:** `lib/render/plan.ts` expands the canvas beyond the QR core with frame spacing in module units (`card`, `ticket`, `stamp`); QR modules, finders, and center-logo geometry are offset into the framed area. Frame borders, ticket notches/dotted divider, stamp perforations, and CTA label emission stay strictly outside the 4-module quiet zone. Primitive order is frame base → grain → modules → finders → logo → label so the grain overlays light frame/background areas and dark shapes paint over it.
 - **RenderPlan layout:** Plans now carry `width` and `height` (plus legacy `size = max(width, height)`), `cellSize`, `moduleCount`, background, and primitives (added `text`). Both `canvas.ts` and new `svg.ts` consume the same plan; UI components never draw directly.
 - **URL state:** `lib/url-state.ts` serializes validated settings to query params (`v`, `type`, `text`, `shape`, `finder`, `fill`, `finderFill`, `bg`, `grain`, `halftone`, `quiet`, `size`, `frame`, `label`, `labelColor`). Uploaded logo data is deliberately never serialized; shared links hydrate settings and active payload form drafts (`hydrateDraftsFromPayload`). Invalid values fall back/clamp safely.

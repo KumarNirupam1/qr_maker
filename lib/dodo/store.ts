@@ -28,10 +28,12 @@ export interface DodoOrderContext {
   productId: string;
   paymentId: string | null;
   customerId: string | null;
+  payment_currency: string;
+  settlement_currency: string;
 }
 
 const ORDER_COLUMNS =
-  "id, status, plan, currency, product_id, payment_id, customer_id";
+  "id, status, plan, currency, product_id, payment_id, customer_id, payment_currency, settlement_currency";
 
 function mapOrderRow(row: unknown): DodoOrderContext | null {
   if (!isRecord(row)) {
@@ -45,6 +47,8 @@ function mapOrderRow(row: unknown): DodoOrderContext | null {
     typeof row.payment_id === "string" ? row.payment_id : null;
   const customerId =
     typeof row.customer_id === "string" ? row.customer_id : null;
+  const payment_currency = typeof row.payment_currency === "string" ? row.payment_currency : "usd";
+  const settlement_currency = typeof row.settlement_currency === "string" ? row.settlement_currency : "usd";
 
   if (
     !id ||
@@ -64,6 +68,8 @@ function mapOrderRow(row: unknown): DodoOrderContext | null {
     productId,
     paymentId,
     customerId,
+    payment_currency,
+    settlement_currency,
   };
 }
 
@@ -79,9 +85,9 @@ export async function createPendingOrder(
 ): Promise<DodoOrderContext | null> {
   const inserted = await db.query(
     `INSERT INTO dodo_order (
-       id, checkout_request_key, plan, currency, product_id
+       id, checkout_request_key, plan, currency, product_id, payment_currency, settlement_currency
      )
-     VALUES ($1, $2, $3, $4, $5)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      ON CONFLICT (checkout_request_key) DO NOTHING
      RETURNING ${ORDER_COLUMNS}`,
     [
@@ -90,6 +96,8 @@ export async function createPendingOrder(
       input.plan,
       input.currency,
       input.productId,
+      input.currency,
+      input.currency,
     ],
   );
 

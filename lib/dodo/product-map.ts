@@ -4,12 +4,13 @@ type ProductEnvironment = Readonly<Record<string, string | undefined>>;
 
 export const DODO_PRODUCT_ENV_NAMES = {
   pro: {
-    inr: "DODO_PRODUCT_PRO_INR",
     usd: "DODO_PRODUCT_PRO_USD",
   },
   kit: {
-    inr: "DODO_PRODUCT_KIT_INR",
     usd: "DODO_PRODUCT_KIT_USD",
+  },
+  kit_upgrade: {
+    usd: "DODO_PRODUCT_KIT_UPGRADE_USD",
   },
 } as const satisfies Record<PaidPlanId, Record<Currency, string>>;
 

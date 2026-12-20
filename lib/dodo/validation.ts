@@ -172,10 +172,6 @@ export function doesPaymentMatchOrder(
     return false;
   }
 
-  if (payment.currency.toLowerCase() !== order.currency) {
-    return false;
-  }
-
   const cart = payment.product_cart;
   if (!Array.isArray(cart) || cart.length !== 1) {
     return false;
