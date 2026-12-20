@@ -211,6 +211,11 @@ async function PricingOptions({
                     currency,
                   )}
                 </span>
+                {tier.plan ? (
+                  <span className="text-xs text-muted-foreground">
+                    excl. taxes
+                  </span>
+                ) : null}
               </div>
               <CardDescription className="pt-1">
                 {tier.description}
@@ -250,10 +255,9 @@ async function PricingOptions({
       </div>
 
       <p className="mt-6 max-w-3xl text-xs leading-relaxed text-muted-foreground">
-        One-time prices are {currency === "inr" ? "₹199 / ₹499" : "$12 / $29"}{" "}
-        for Pro Pack and Business Print Kit. Checkout is enabled only after
-        the Dodo test account, product IDs, API key, and webhook secret are
-        configured. AI Style Copilot is not included.
+        One-time prices for Pro Pack and Business Print Kit exclude
+        applicable taxes, which are calculated by Dodo Payments at checkout.
+        AI Style Copilot is not included.
       </p>
     </>
   );
