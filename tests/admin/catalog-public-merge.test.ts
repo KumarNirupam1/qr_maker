@@ -470,6 +470,29 @@ describe("public style preset merging", () => {
     );
   });
 
+  it("locks the new curated presets against overrides and archival", () => {
+    const override = managedRow(
+      "override-violet",
+      "published",
+      0,
+      presetSnapshot({ slug: "violet-bloom", title: "Legacy Override" }),
+    );
+    const archived = managedRow(
+      "archive-lagoon",
+      "archived",
+      0,
+      presetSnapshot({ slug: "lagoon-blue" }),
+    );
+
+    const merged = buildPublicStylePresets([override, archived]);
+
+    expect(merged).toEqual(STYLE_PRESETS);
+    expect(merged.find((preset) => preset.id === "violet-bloom")?.name).toBe(
+      "Violet Bloom",
+    );
+    expect(merged.some((preset) => preset.id === "lagoon-blue")).toBe(true);
+  });
+
   it("does not let style arrays leak back into the stored snapshot", () => {
     const snapshot = presetSnapshot({
       slug: "isolated-style",

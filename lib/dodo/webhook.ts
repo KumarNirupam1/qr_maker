@@ -14,6 +14,7 @@ import {
 import {
   doesPaymentMatchOrder,
   extractOrderIdCandidate,
+  normalizeCurrencyCode,
   normalizeDodoId,
   normalizeEmail,
   normalizeTimestamp,
@@ -71,6 +72,8 @@ async function applyPaymentEvent(
       Number.isSafeInteger(payment.total_amount) && payment.total_amount >= 0
         ? payment.total_amount
         : null,
+    paymentCurrency: normalizeCurrencyCode(payment.currency),
+    settlementCurrency: normalizeCurrencyCode(payment.settlement_currency),
   });
 }
 

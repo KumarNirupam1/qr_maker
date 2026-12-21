@@ -1,4 +1,4 @@
-import type { Currency, PaidPlanId } from "@/lib/entitlements";
+import type { CheckoutPlanId, Currency, PaidPlanId } from "@/lib/entitlements";
 
 export const DODO_ORDER_STATUSES = [
   "pending",
@@ -46,6 +46,10 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function isPaidPlanId(value: unknown): value is PaidPlanId {
   return value === "pro" || value === "kit";
+}
+
+export function isCheckoutPlanId(value: unknown): value is CheckoutPlanId {
+  return isPaidPlanId(value) || value === "kit_upgrade";
 }
 
 export function isCurrency(value: unknown): value is Currency {
@@ -136,6 +140,15 @@ export function normalizeTimestamp(
   }
 
   return null;
+}
+
+export function normalizeCurrencyCode(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const normalized = value.trim().toLowerCase();
+  return /^[a-z]{3}$/.test(normalized) ? normalized : null;
 }
 
 export function normalizeEmail(value: unknown): string | null {

@@ -8,6 +8,7 @@ import { mirrorLicenseGrant, markOrderRefunded, revokeGrantsForPayment, findOrde
 import {
   doesPaymentMatchOrder,
   extractOrderIdCandidate,
+  normalizeCurrencyCode,
   normalizeDodoId,
   normalizeEmail,
   normalizeTimestamp,
@@ -137,6 +138,8 @@ export async function reconcileDodoPayment(
         payment.total_amount >= 0
           ? payment.total_amount
           : null,
+      paymentCurrency: normalizeCurrencyCode(payment.currency),
+      settlementCurrency: normalizeCurrencyCode(payment.settlement_currency),
     });
 
     await client.query("COMMIT");

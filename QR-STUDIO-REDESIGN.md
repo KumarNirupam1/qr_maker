@@ -1,119 +1,143 @@
-# QR Studio — Redesign Road‑Map
+# Qora — Frontend Rebuild Plan (Approved 2026-12-21)
 
-## 1. Core business decisions (confirmed)
+> This replaces the earlier Studio Mono / warm-paper plan. Visual quality is the priority: rebuild the public frontend from scratch around **Luma Ring's typography, spacing, gradients and light canvas**, **Stick It Up's clean landing/footer composition**, **Timmo's card/motion polish**, and **Aceternity UI's effect components** — all in Qora purple.
 
-| Decision | Detail |
-|----------|--------|
-| **USD‑only website pricing** | Free $0, Pro Pack $12, Business Print Kit $29. No ₹/INR toggle, no country detection. |
-| **Dodo Adaptive Currency** | Base product price stays USD; Dodo converts/presents the customer’s local currency at live rates at checkout. |
-| **Three‑tier matrix** (benefits, no fake usage limits) | • **Free $0** – full studio preview, all styles, ScanCheck, share links, watermarked 800 px proof.<br>• **Pro $12** – clean 1024/2048 px PNG, editable SVG, single‑code 300 DPI PDF, no watermark, commercial use, re‑download.<br>• **Kit $29** – everything in Pro **plus** multi‑up print sheets/presets, 300 DPI PDF with guides/margins/labels, business‑print layouts.<br>• **Pro → Kit upgrade** $17 extra; server validates a genuine Pro licence before issuing a new Kit licence; refunds revoke the Kit licence only; original Pro stays valid; upgrade tied to a hashed source Pro licence to limit reuse. |
-| **Fees Inclusive** | Off – the 2‑4 % conversion fee will appear at checkout. |
-| **Studio Mono canvas colour** | Warm `#F7F5F0` (recommended); pure white `#FFFFFF` still unconfirmed. Light‑only theme; dark limited to nav/footer/selected feature cards. |
-| **Critical billing fix** | `doesPaymentMatchOrder` now matches by **product‑ID** and **quantity**, not exact currency equality. New DB columns `payment_currency` & `settlement_currency` added; legacy INR rows remain readable. |
-| **Product‑map** | Only `usd` product‑ID env‑names kept; added `kit_upgrade` env (`DODO_PRODUCT_KIT_UPGRADE_USD`). All `inr` entries removed. |
-| **Entitlements** | `PlanPricing` now has only `usd: number`. `fullCatalog` set to `false` for every plan. `getPrice` always returns the USD price. |
-| **Checkout API** | Removed `currency` from request body; product ID always resolved as USD (`getDodoProductId(plan, "usd")`). |
+## 1. Brand & Visual Direction
 
----
+| Area | Decision |
+|---|---|
+| Brand | **Qora**. Purple accent sampled from `logo.png`; use the cat mark and a clean “Qora” wordmark. `name.png` reads “Qova” and is not shipped as-is. |
+| Canvas | Light-only clean white / cool-fog base. The warm `#F7F5F0` Studio Mono palette is removed. |
+| Type | **Bricolage Grotesque** for display headings and **Inter** for UI/body — matching Luma Ring's open-source display/body families. Geist Mono for measurements only. |
+| Gradient | Luma-inspired atmospheric mesh: Qora purple, periwinkle, ice blue, soft pink and a restrained lime edge on white. Used in the hero, selected section backdrops, button borders and the footer wash. |
+| Glassmorphism | Frosted white surfaces (`white/55–75`), strong backdrop blur, inner white rims and purple-tinted soft shadows. Applied to the floating nav, Studio toolbar, pack chooser, style cards and footer chips — not every container. |
+| Motion | Framer Motion via the installed `motion` package (`motion/react`). Spring hover/tilt, scroll reveals, tab transitions, draggable footer charms, loading/chooser transitions; all wrapped by `MotionConfig reducedMotion="user"`. |
+| 3D | Three.js through `@react-three/fiber` + `@react-three/drei`, only for the landing hero “Glass QR Atelier”. Dynamically imported client-side, DPR-capped, offscreen-paused, procedural lighting (no external HDRIs), and a CSS/generated-QR fallback. The Studio QR preview and exports stay strictly 2D. |
+| Effects | Aceternity UI components pulled via the `@aceternity` registry in `components.json`, adapted to Qora's light glass system. |
+| Assets | No copied third-party images, stickers, social logos or fonts. All decorative QR art, cat charms, gradients and effects are generated in code. |
 
-## 2. UI/UX redesign (what the final page will look like)
+## 2. Reference Mapping
 
-| Page / Route | Core components (already in repo) | New/adjusted UI pieces |
-|--------------|-----------------------------------|------------------------|
-| `/` (landing) | `SiteHeader`, `Hero`, `StyleGallery`, `HowItWorks`, `PricingTeaser`, `SiteFooter` | • **Hero**: headline + sub‑headline + three‑tier price strip (USD only).<br>• **StyleGallery**: Embla carousel of style cards; hover overlay lists tier‑specific exports.<br>• **PricingTeaser**: now just “Free preview” – no currency toggle.<br>• **Footer**: same links but Studio Mono colours; add note “Prices in USD – Dodo converts locally”. |
-| `/create` (studio) | `SiteHeader`, `CreateStudio` (colour control, frame picker, QR preview), `SiteFooter` | • Canvas background set to `--canvas #F7F5F0`.<br>• Top “⌥” reminder badge.<br>• Export buttons disabled/invisible for Free users; enabled for Pro/Kit per entitlements. |
-| `/pricing` | `SiteHeader`, `PricingPage` (three USD‑only cards), `SiteFooter` | • Cards: <br> • **Free** – gray outline, badge “Free”, list of free features.<br>• **Pro** – primary button “Upgrade – $12”, badge “One‑time”, list of clean PNG/SVG/PDF, no watermark.<br>• **Kit** – primary button “Upgrade – $29”, badge “One‑time”, list of everything in Pro **plus** print‑sheet perks.<br>• Below the cards an accordion “What’s included” lists every export format and print‑sheet perk (mirrors Luma Ring’s full feature list).<br>• “Upgrade to Kit for $17” CTA on the Pro card (validates Pro licence then redirects to Dodo upgrade product). |
-| `/checkout/return` | `SiteHeader`, `CheckoutReturnPage`, `SiteFooter` | Unchanged – validates licence, offers “Return to your design”. |
-| `/faq` (new page or section) | `SiteHeader`, `FaqSection`, `SiteFooter` | Q&A pulled from the analysis (Mac compatibility, no subscription, Adaptive Currency, tier benefits, refund, permissions). |
-| `/testimonials` (optional) | `SiteHeader`, `TestimonialWall`, `SiteFooter` | 3‑column X‑quote grid with avatars and handles – static placeholders until real user feedback. |
+| Reference | What is adopted |
+|---|---|
+| `lumaring.app` | Bricolage/Inter typography, generous whitespace, centered display type, bright white canvas, pill nav, soft spectral gradients, restrained premium density. |
+| Stick It Up landing (`stickitupx.com_` + local codebase) | Clean floating-pill composition, playful generated charms, bento/card grouping, footer structure: tagline + tidy link columns, scroll blur reveals, gradient wash into oversized white wordmark, draggable floating pieces, clean legal modal. |
+| Timmo (`Desktop/timmo/frontend`) | Rounded floating nav, motion/spring conventions, hero polish, small UI cards and feedback states. |
+| Aceternity UI | Background beams/gradient, bento grid, spotlight/hover cards, 3D cards, file upload, moving border/shimmer button, animated tooltip. |
+| Qora brand assets | `logo.png` cat mark + purple; `name.png` used only as typography reference. |
+| QR style references | Rounded dot modules, rounded-square finders, gradient finders, center-badge clearing, and colorful stacked-card composition — recreated through `buildRenderPlan()` and procedural artwork, never copied bitmaps. |
 
----
+## 3. Technology Additions
 
-## 3. Visual style tokens (to be added to `app/globals.css`)
+- Install `three`, `@react-three/fiber`, `@react-three/drei`, and dev `@types/three`.
+- Use existing `motion` v15 (`motion/react`); do not install a duplicate animation library.
+- Use `npx shadcn@latest add @aceternity/<component>` (or the equivalent registry JSON) for selected Aceternity components, then restyle them to Qora tokens. Do not paste default dark Aceternity styling.
+- Keep all QR rendering, logo processing, textures and ScanCheck in the browser. Never upload payloads or logos.
 
-```css
-:root {
-  --canvas: #F7F5F0;          /* recommended warm paper */
-  --ink: #111111;
-  --muted: #6B6862;
-  --border: #E5E0D6;
-  --chrome: #0B0B0B;
-  --chrome-text: #F7F4EC;
-  --chrome-muted: #B8B2A7;
-  --accent: #B5431A;          /* terracotta */
-  --accent-soft: #F3E3DA;
-  --cobalt: #1F3FFF;
-  --sand: #F2D98A;
-  --success: #167A4B;
-  --warning: #9A5B00;
-  --danger: #B3261E;
-  --background: var(--canvas);
-  --foreground: var(--ink);
-  --primary: var(--ink);
-  --primary-foreground: var(--canvas);
-  --secondary: #E5E0D6;
-  --secondary-foreground: var(--ink);
-  --muted-foreground: var(--muted);
-  --accent-foreground: var(--chrome-text);
-}
-```
+## 4. Design System
 
-*Remove the `@media (prefers-color-scheme: dark)` block that currently forces a dark theme – the new design is light‑only.*
+- Replace `app/globals.css` with Qora tokens: cool white canvas, `--ink` near-black, muted cool grey, hairline cool borders, `--qora` purple accent sampled from the logo, pale purple tint, success/warning/danger, gradient stops.
+- Add reusable glass, gradient-mesh, aura, hairline and focus utilities.
+- Remove dark-mode variants and all warm-paper tokens.
+- Update `app/layout.tsx` to load Bricolage Grotesque + Inter, set Qora metadata, and mount `MotionProvider`.
+- Contrast remains WCAG AA: body/muted text ≥ 4.5:1, large display text ≥ 3:1, purple buttons white text ≥ 4.5:1; glass surfaces include enough white backing so text never sits on a busy gradient.
 
----
+## 5. Page & Component Plan
 
-## 4. Library / framework status (no new installs required)
+### Shared shell
+- **`components/site-header.tsx`**: floating frosted pill header; Qora mark + wordmark left, minimal links, compact gradient-bordered CTA; glass sheet menu on mobile.
+- **`components/site-footer.tsx`**: rebuilt from scratch in the Stick It Up/Luma spirit: tagline, four tight link columns, quiet legal note, motion blur reveals, gradient wash to a huge full-bleed white **Qora** wordmark, generated draggable cat/QR/sparkle charms, accessible legal modal (privacy/about/license).
+- Delete the old black mountain footer and dark chrome styling.
 
-| Library | Current status | Usage |
-|---------|----------------|-------|
-| Next.js 16.x (App Router) | ✅ in place | Pages, SSR, data fetching via `searchParams`. |
-| React 19.x | ✅ | UI components. |
-| Tailwind CSS 4.3.3 | ✅ | Utility‑first styling; all design tokens defined via `--*` CSS vars. |
-| shadcn‑ui / Radix | ✅ | Accessible primitives (dialogs, toggles, scrollarea). |
-| Embla carousel | ✅ | Existing swipe carousel for style gallery – no replacement needed. |
-| lucide-react | ✅ | Icon set (arrows, checkmarks, etc.). |
-| motion (Framer‑Motion – optional) | ⏳ *planned* | Subtle hover‑scale on pricing cards / nav; install after plan approval. |
-| three.js (r152) | ⏳ *planned* | One‑off decorative hero dot‑field; lazy‑loaded via `next/dynamic`, paused off‑screen, reduced‑motion fallback. |
-| dodopayments SDK | ✅ | Already integrated; no new install needed. |
+### Landing `/`
+- Rebuild with new components. Remove old landing visual sections that are no longer used.
+- **Hero**: centered Bricolage headline with Luma-style underline/gradient highlight, concise subcopy, primary + glass secondary CTA, trust pills, and the Three.js glass QR card stack (procedural QR texture generated from the real renderer pipeline).
+- **Trust strip / feature bento**: Aceternity bento with Qora glass cards; live generated QR specimens, print-kit sample, ScanCheck badge, browser-only/privacy panel.
+- **Live style gallery**: new QR styles rendered live via the renderer; Aceternity 3D/hover cards.
+- **How it works**: three clean steps.
+- **Use-case showcase**: tabs/cards driven by existing catalog data.
+- **Compact pricing teaser**: USD $0 / $12 / $29 with Pro highlighted; no INR toggle.
+- **FAQ + CTA**: split FAQ and gradient conversion CTA.
+- Use-case SEO pages inherit the new shell and embedded Studio treatment.
 
----
+### Studio `/create`
+- Rebuild the layout from scratch while preserving all QR logic and URL/share synchronization.
+- **Layout**: focused canvas-first workspace. Desktop: glass customizer rail + sticky 2D preview card. Mobile: preview first, then progressive controls.
+- **Progressive controls**: Content → Style → Colours → Logo → Frame, with advanced grain/density/quiet-zone/gradients under “Fine tune”.
+- **Style cards**: live mini QR previews using the new presets, with smooth Framer Motion selection state.
+- **Preview feedback**: blurred QR placeholder, animated progress bar and phase label during render/ScanCheck; ScanBadge restyled.
+- **Download flow**: clicking Download no longer silently starts a proof download. Open an Aceternity-style glass pack chooser:
+  - Free $0: watermarked 800px proof PNG.
+  - Pro $12: clean 1024/2048 PNG, SVG, single-code 300 DPI PDF.
+  - Print Kit $29: everything in Pro + A4/Letter multi-up sheets.
+  - Pro→Kit upgrade $17 when a Pro licence is detected.
+- Paid choices carry Studio state into checkout and return to the same design.
+- **Watermark**: tasteful Qora cat mark + small “Qora” text, outside finder patterns and clear of the scan zone.
+- File naming changes from `qr-studio-*` to `qora-*`.
 
-## 5. Implementation checklist (what will be done after plan‑mode)
+### New QR presets
+- Add code-generated presets matching the supplied references:
+  - Violet rounded-dot QR with purple gradient/rounded-square finders.
+  - Mono rounded-dot QR with rounded-square eyes and center badge.
+  - Blue/red/green social-style dot variants with rounded-square eyes.
+  - Colorful stacked-card composition as procedural hero/gallery art.
+- Center badges use generic code-drawn glyphs, the Qora cat, or user uploads — never Facebook/Instagram/YouTube trademarks.
+- Update static presets and public catalog merge sources so DB/legacy presets cannot override the new set.
+- Every shipped preset must pass ScanCheck at full size, 50%, 25% and 1px blur with contrast ≥ 4:1.
 
-| # | Task | Rough effort |
-|---|------|--------------|
-| 1 | Add CSS tokens (see block) to `app/globals.css`; update `app/page.tsx`/`components/landing/hero.tsx` to use them. | 0.5 day |
-| 2 | Remove INR currency selector from `app/pricing/page.tsx` and `components/landing/pricing-teaser.tsx`; replace with static USD prices `$0 / $12 / $29`. | 0.5 day |
-| 3 | Update PricingPage cards – add “What’s included” accordion, upgrade CTA on Pro ($12) that triggers the $17 upgrade flow (already coded). | 1 day |
-| 4 | StyleGallery / StyleCards – Embla carousel, hover overlay with benefit list, set canvas token. | 1 day |
-| 5 | Hero rewrite – headline + price strip (Free $0, Pro $12, Kit $29) + “Enter Studio” CTA. | 0.5 day |
-| 6 | Footer refresh – strip dark‑mode CSS, keep pill nav, ink footer with correct colours; add “Prices in USD – Dodo converts locally” note. | 0.5 day |
-| 7 | Testimonial wall – add a static section with a few quotes (or placeholders). | 0.25 day |
-| 8 | FAQ page/section – copy concise Q‑style from Luma Ring, adapt to QR Studio (subscription, Adaptive Currency, tier benefits). | 0.5 day |
-| 9 | (Optional) Install `motion` and `three.js` for subtle hover‑scale on cards and the decorative hero (lazy‑loaded). | 0.5 day |
-|10 | Run tests & lint – `npm test`, `npx tsc --noEmit`, `npm run lint`; verify ScanCheck passes. | 0.5 day |
-|11 | Build & deploy – `npm run build` → Vercel; verify live pricing, upgrade flow, Adaptive Currency checkout. | 0.5 day |
+### Pricing `/pricing`
+- Rebuild with Luma/Timmo cleanliness and Aceternity light glass pricing cards.
+- USD-only: Free $0, Pro Pack $12, Business Print Kit $29. Dodo Adaptive Currency handles local presentment; no currency selector/toggle.
+- Feature comparison grouped and scannable; split FAQ; Pro→Kit upgrade messaging ($17) where a Pro licence exists.
+- Checkout buttons use the existing `POST /api/payments/checkout` contract, extended for upgrade when configured.
 
-*Total estimated effort ≈ **6 – 7 person‑days** for a full, production‑ready redesign.*
+### Gallery `/gallery`
+- Rebuild header, guarantees strip, filter pills and catalog cards with the new glass/gradient system; keep live lazy renderer previews.
 
----
+### Legal / checkout return / admin
+- Legal pages inherit the new shell. Checkout return remains functional. Admin is kept functional with token compatibility; public redesign is the priority.
 
-## 6. Quick “what‑you‑get” summary
+## 6. Billing Cleanup / Upgrade Path
 
-| Feature | How it will look / work |
-|---------|------------------------|
-| **Hero** | Warm `#F7F5F0` background, headline “Create perfect QR codes – forever”, three tier prices ($0 / $12 / $29) in **USD only**, CTA “Enter Studio”. |
-| **Style gallery** | Embla carousel of style cards; hover overlay lists the exports available for each tier (PNG/SVG/PDF + print‑sheets for Kit). |
-| **Pricing page** | Three columns (mobile‑stackable) with badge, price, short feature list, “Buy / Upgrade” button. Pro card shows “Upgrade to Kit for $17”. Under the cards an accordion lists every export format and print‑sheet perk. |
-| **FAQ** | 6‑question accordion (Mac compatibility, no subscription, Adaptive Currency, tier benefits, refund, permissions). |
-| **Testimonial wall** | 3‑column X‑quote grid with avatars – builds trust. |
-| **Footer** | Light `#0B0B0B` background, white text, quick links (Home, Create, Pricing, ScanCheck, FAQ, Support, Privacy / Terms). Small copyright + platform badges (TryMacApps, MacPip, MacBase). |
-| **Studio canvas** | `--canvas #F7F5F0` throughout; accent colours from the token set for buttons, highlights, and the “⌥” reminder. |
-| **Adaptive Currency** | No UI currency selector – prices stay USD; Dodo automatically converts/presents the visitor’s local currency at checkout and adds taxes. |
-| **Pro → Kit upgrade** | “Upgrade to Kit for $17” appears on the Pro card; server validates a genuine Pro licence before issuing the new Kit licence. Refunds revoke only the Kit licence. |
-| **Accessibility** | All text meets ≥ 4.5:1 contrast against `#F7F5F0`; focus rings use `#B5431A`; skip‑link at top; Embla carousel is keyboard‑navigable. |
-| **Performance** | No heavy dark‑mode CSS, assets are SVG / canvas‑based, lazy‑load `three.js` only for the hero, Embla carousel is pure JS – keeps First‑Contentful‑Paint < 1 s on typical 3G. |
+- Rename the new currency migration to the next free number (`0006_payment_settlement_currency.sql`) to resolve the duplicate `0003` prefix.
+- Persist actual `payment_currency` and `settlement_currency` in `updateOrderFromPayment` for webhook and reconciliation paths.
+- Separate product kinds (`pro`, `kit`, `kit_upgrade`) from `PaidPlanId`; keep upgrade gated until `DODO_PRODUCT_KIT_UPGRADE_USD` is configured.
+- Accept an optional server-validated Pro licence proof for upgrade checkout: validate Pro entitlement, store a hash of the source licence, create a $17 upgrade checkout, and on fulfilment issue a linked Kit licence. Refund of the upgrade revokes only the linked Kit grant.
+- Remove stale INR references from public UI/code paths; keep Dodo currency fields compatible.
+- No customer accounts, no server payload storage, no subscriptions.
 
----
+## 7. Effects Map
 
-*This file is the single source of truth for the upcoming front‑end redesign. It was created in plan‑mode as a read‑only deliverable; you can now review it and decide whether to proceed with the implementation steps listed in section 5.*
+| Effect | Where | Guardrails |
+|---|---|---|
+| Three.js glass QR stack | Landing hero only | Dynamic import, procedural light, DPR cap, pause offscreen, reduced-motion/no-WebGL fallback. |
+| Framer Motion reveals/stagger | Section entrances, cards, tabs, footer | Transform/opacity only; `MotionConfig reducedMotion="user"`. |
+| Aceternity background beams/gradient | Hero / CTA only | Low opacity on white; never reduces text contrast. |
+| Aceternity bento / spotlight / hover cards | Features, gallery, pricing | Light-mode glass adaptation, keyboard-visible focus, no layout shift. |
+| Aceternity 3D card | QR style gallery / hero cards | Small tilt only; no essential info hidden at rest. |
+| Moving border / shimmer | Primary CTA | Static visible border fallback for reduced motion. |
+| Glass sheet/modal | Pack chooser, mobile menu, legal modal | Focus trap/escape/close, solid-enough backdrop, body scroll lock. |
+| Progress bar + blur | Studio render/ScanCheck | Real phase states; no fake delay; instant reduced-motion state. |
+
+## 8. Execution Checklist
+
+- [ ] Replace this MD plan.
+- [ ] Install Three.js/R3F/drei/@types/three; verify versions.
+- [ ] Qora tokens, fonts, utilities, brand assets (`public/brand/`).
+- [ ] Shared header, footer, legal modal.
+- [ ] Landing hero (3D) and all landing sections.
+- [ ] Studio rebuild, new presets, loading, watermark, pack chooser.
+- [ ] Pricing and gallery rebuild.
+- [ ] Billing migration/persistence/upgrade cleanup.
+- [ ] Remove unused old visual components; keep only shared logic.
+- [ ] Add/update Vitest tests for presets, pack chooser/entitlements, billing validation.
+- [ ] Run `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`.
+- [ ] Manual browser checks: desktop/mobile, reduced motion, keyboard/focus, pack chooser, checkout handoff, ScanCheck on all new presets.
+- [ ] Update `DECISIONS.md` with final tokens/stack/design rationale.
+
+## 9. Known Constraints & Follow-ups
+
+- Physical phone/print QA cannot be done here; flag it as untested.
+- Dodo test/live checkout and upgrade product configuration require provider credentials/dashboard setup.
+- Real Instagram/Facebook/YouTube logos are trademarks and are intentionally omitted; center badges use generic/Qora/user art.
+- Visual references are for style only; no screenshots or third-party artwork are copied into the app.

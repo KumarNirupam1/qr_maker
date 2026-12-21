@@ -101,12 +101,12 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
           applyDrafts(nextType, drafts, false);
         }}
       >
-        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 p-1">
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-2xl bg-qora-soft/55 p-1">
           {PAYLOAD_TABS.map((tab) => (
             <TabsTrigger
               key={tab.value}
               value={tab.value}
-              className="flex-none px-2.5 py-1 text-xs sm:text-sm"
+              className="flex-none rounded-xl px-2.5 py-1.5 text-xs font-medium data-[state=active]:bg-white data-[state=active]:text-ink data-[state=active]:shadow-[0_2px_10px_-2px_rgba(56,22,120,0.22)] sm:text-sm"
             >
               {tab.label}
             </TabsTrigger>
@@ -122,10 +122,10 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
               onChange={(event) =>
                 updateSection("url", { url: event.target.value })
               }
-              placeholder="https://qrstudio.in"
+              placeholder="https://qora.studio"
               autoComplete="off"
               spellCheck={false}
-              className="h-10 px-3"
+              className="h-10 rounded-xl border-hairline bg-white/70 px-3"
             />
             <p className="text-xs text-muted-foreground">
               Links without a scheme automatically use https://.
@@ -160,7 +160,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                 }
                 placeholder="Cafe Guest Wi-Fi"
                 autoComplete="off"
-                className="h-10 px-3"
+                className="h-10 rounded-xl border-hairline bg-white/70 px-3"
               />
             </div>
 
@@ -179,7 +179,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                     }
                   }}
                 >
-                  <SelectTrigger id="payload-wifi-security" className="h-10 w-full">
+                  <SelectTrigger id="payload-wifi-security" className="h-10 w-full rounded-xl border-hairline bg-white/70">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -207,12 +207,12 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                   }
                   autoComplete="off"
                   spellCheck={false}
-                  className="h-10 px-3"
+                  className="h-10 rounded-xl border-hairline bg-white/70 px-3"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border border-border/70 px-3 py-2.5">
+            <div className="flex items-center justify-between rounded-2xl border border-hairline bg-white/60 px-3 py-2.5">
               <Label htmlFor="payload-wifi-hidden" className="cursor-pointer text-xs">
                 Hidden network
               </Label>
@@ -241,7 +241,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                   placeholder="shop@okaxis"
                   autoComplete="off"
                   spellCheck={false}
-                  className="h-10 px-3"
+                  className="h-10 rounded-xl border-hairline bg-white/70 px-3"
                 />
               </div>
               <div className="grid gap-2">
@@ -254,7 +254,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                   }
                   placeholder="Roast & Co"
                   autoComplete="off"
-                  className="h-10 px-3"
+                  className="h-10 rounded-xl border-hairline bg-white/70 px-3"
                 />
               </div>
             </div>
@@ -270,7 +270,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                     updateSection("upi", { am: event.target.value })
                   }
                   placeholder="250"
-                  className="h-10 px-3"
+                  className="h-10 rounded-xl border-hairline bg-white/70 px-3"
                 />
               </div>
               <div className="grid gap-2">
@@ -282,12 +282,12 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                     updateSection("upi", { tn: event.target.value })
                   }
                   placeholder="Table 4 order"
-                  className="h-10 px-3"
+                  className="h-10 rounded-xl border-hairline bg-white/70 px-3"
                 />
               </div>
             </div>
 
-            <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+            <div className="flex items-start gap-2 rounded-2xl border border-amber-600/20 bg-amber-50/80 px-3 py-2 text-xs leading-relaxed text-amber-900">
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
               <span>
                 Double-check your UPI ID and payee name by scanning with your
@@ -308,9 +308,9 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                 onChange={(event) =>
                   updateSection("email", { address: event.target.value })
                 }
-                placeholder="hello@qrstudio.in"
+                placeholder="hello@qora.studio"
                 autoComplete="off"
-                className="h-10 px-3"
+                className="h-10 rounded-xl border-hairline bg-white/70 px-3"
               />
             </div>
             <div className="grid gap-2">
@@ -322,7 +322,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                   updateSection("email", { subject: event.target.value })
                 }
                 placeholder="Quick question"
-                className="h-10 px-3"
+                className="h-10 rounded-xl border-hairline bg-white/70 px-3"
               />
             </div>
             <div className="grid gap-2">
@@ -352,7 +352,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
               }
               placeholder="+91 98765 43210"
               autoComplete="off"
-              className="h-10 px-3"
+              className="h-10 rounded-xl border-hairline bg-white/70 px-3"
             />
             <p className="text-xs text-muted-foreground">
               Include country code (e.g. +91 or +1) for international callers.
@@ -372,7 +372,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                     updateSection("vcard", { fullName: event.target.value })
                   }
                   placeholder="Asha Verma"
-                  className="h-10 px-3"
+                  className="h-10 rounded-xl border-hairline bg-white/70 px-3"
                 />
               </div>
               <div className="grid gap-2">
@@ -384,7 +384,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                     updateSection("vcard", { org: event.target.value })
                   }
                   placeholder="Studio North"
-                  className="h-10 px-3"
+                  className="h-10 rounded-xl border-hairline bg-white/70 px-3"
                 />
               </div>
             </div>
@@ -400,7 +400,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                     updateSection("vcard", { phone: event.target.value })
                   }
                   placeholder="+91 98765 43210"
-                  className="h-10 px-3"
+                  className="h-10 rounded-xl border-hairline bg-white/70 px-3"
                 />
               </div>
               <div className="grid gap-2">
@@ -413,7 +413,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                     updateSection("vcard", { email: event.target.value })
                   }
                   placeholder="asha@example.com"
-                  className="h-10 px-3"
+                  className="h-10 rounded-xl border-hairline bg-white/70 px-3"
                 />
               </div>
             </div>
@@ -429,7 +429,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                 placeholder="https://example.com"
                 autoComplete="off"
                 spellCheck={false}
-                className="h-10 px-3"
+                className="h-10 rounded-xl border-hairline bg-white/70 px-3"
               />
             </div>
           </div>

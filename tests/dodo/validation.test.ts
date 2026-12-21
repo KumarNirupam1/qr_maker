@@ -4,6 +4,8 @@ import { hashLicenseKey } from "@/lib/dodo/license-key-hash";
 import {
   doesPaymentMatchOrder,
   extractOrderIdCandidate,
+  isCheckoutPlanId,
+  normalizeCurrencyCode,
   normalizeCheckoutIdempotencyKey,
   toLicenseGrantSnapshot,
 } from "@/lib/dodo/validation";
@@ -17,14 +19,14 @@ describe("Dodo payment validation", () => {
     ],
   };
 
-  it("accepts only the mapped currency and single expected product", () => {
+  it("matches Adaptive Currency payments by single expected product and quantity", () => {
     expect(doesPaymentMatchOrder(payment, order)).toBe(true);
     expect(
       doesPaymentMatchOrder(
         { ...payment, currency: "INR" },
         order,
       ),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       doesPaymentMatchOrder(
         {
@@ -77,6 +79,21 @@ describe("Dodo payment validation", () => {
         order,
       ),
     ).toBe(false);
+  });
+
+  it("normalizes three-letter provider currency codes", () => {
+    expect(normalizeCurrencyCode("USD")).toBe("usd");
+    expect(normalizeCurrencyCode(" inr ")).toBe("inr");
+    expect(normalizeCurrencyCode("eur")).toBe("eur");
+    expect(normalizeCurrencyCode(840)).toBeNull();
+    expect(normalizeCurrencyCode("us dollar")).toBeNull();
+  });
+
+  it("allows paid plans and the gated kit upgrade as checkout intents", () => {
+    expect(isCheckoutPlanId("pro")).toBe(true);
+    expect(isCheckoutPlanId("kit")).toBe(true);
+    expect(isCheckoutPlanId("kit_upgrade")).toBe(true);
+    expect(isCheckoutPlanId("free")).toBe(false);
   });
 
   it("accepts only a well-formed server order id from payment metadata", () => {

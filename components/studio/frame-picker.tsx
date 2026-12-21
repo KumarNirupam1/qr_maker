@@ -1,22 +1,19 @@
 "use client";
 
 import { ColorControl } from "@/components/studio/color-control";
+import { StudioPanel } from "@/components/studio/studio-panel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { FRAME_KIND_OPTIONS } from "@/lib/frame-kinds";
 import { useStudioStore } from "@/lib/studio-store";
+import { cn } from "@/lib/utils";
 import type { FrameOptions } from "@/types";
 
 const DEFAULT_FRAME_LABEL = "Scan me";
 const FALLBACK_COLOR = "#141414";
+const SEGMENT_CLASS =
+  "h-8 rounded-xl border-0 bg-transparent text-xs font-medium text-muted-foreground shadow-none data-[state=on]:bg-white data-[state=on]:text-ink data-[state=on]:shadow-[0_2px_10px_-2px_rgba(56,22,120,0.22)]";
 
 export function FramePicker() {
   const frame = useStudioStore((state) => state.settings.frame);
@@ -46,17 +43,19 @@ export function FramePicker() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Frame</CardTitle>
-        <CardDescription>
-          Add a print border, card, table tent, or sticker label outside the
-          4-module quiet zone.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4">
+    <StudioPanel
+      step="04"
+      title="Frame"
+      description="Add a print border, card, table tent, or label outside the quiet zone."
+      footer={
+        frame.kind === "none"
+          ? "No frame keeps the quiet zone tight."
+          : "The 4-module quiet zone is preserved inside every frame."
+      }
+    >
+      <div className="grid gap-4">
         <fieldset className="grid gap-2">
-          <legend className="mb-2 text-xs font-medium text-muted-foreground">
+          <legend className="mb-1 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
             Frame style
           </legend>
           <ToggleGroup
@@ -69,13 +68,13 @@ export function FramePicker() {
             }}
             variant="outline"
             spacing={0}
-            className="grid w-full grid-cols-2 sm:grid-cols-3"
+            className="grid w-full grid-cols-2 gap-1 rounded-2xl bg-qora-soft/55 p-1 sm:grid-cols-3"
           >
             {FRAME_KIND_OPTIONS.map((option) => (
               <ToggleGroupItem
                 key={option.value}
                 value={option.value}
-                className="w-full whitespace-nowrap"
+                className={cn("w-full whitespace-nowrap", SEGMENT_CLASS)}
               >
                 {option.label}
               </ToggleGroupItem>
@@ -88,7 +87,7 @@ export function FramePicker() {
             <div className="grid gap-2">
               <Label
                 htmlFor="frame-label"
-                className="text-xs text-muted-foreground"
+                className="text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase"
               >
                 Label
               </Label>
@@ -102,7 +101,7 @@ export function FramePicker() {
                     frame: { ...frame, label: event.target.value },
                   })
                 }
-                className="h-9 px-3"
+                className="h-10 rounded-xl border-hairline bg-white/70 px-3 text-sm"
               />
             </div>
             <ColorControl
@@ -117,7 +116,7 @@ export function FramePicker() {
             />
           </div>
         ) : null}
-      </CardContent>
-    </Card>
+      </div>
+    </StudioPanel>
   );
 }

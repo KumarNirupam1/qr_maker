@@ -1,18 +1,9 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
+import { ChevronDown, RotateCcw, SlidersHorizontal } from "lucide-react";
 
 import { ColorControl } from "@/components/studio/color-control";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { StudioPanel } from "@/components/studio/studio-panel";
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { STYLE_PRESETS, type StylePreset } from "@/lib/presets";
@@ -35,6 +26,9 @@ const FINDER_SHAPES: { value: FinderShape; label: string }[] = [
   { value: "circle", label: "Circle" },
 ];
 
+const SEGMENT_CLASS =
+  "h-8 rounded-xl border-0 bg-transparent text-xs font-medium text-muted-foreground shadow-none data-[state=on]:bg-white data-[state=on]:text-ink data-[state=on]:shadow-[0_2px_10px_-2px_rgba(56,22,120,0.22)]";
+
 function fillSignature(fill: Fill) {
   return `${fill.kind}:${fill.colors.join(",")}:${fill.angle ?? 0}`;
 }
@@ -48,7 +42,7 @@ function PresetSwatch({ preset }: { preset: StylePreset }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-7 shrink-0 items-center justify-center rounded-md border border-black/10 shadow-inner"
+      className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-black/5 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_4px_10px_-4px_rgba(25,10,60,0.35)]"
       style={{ background }}
     >
       <span
@@ -108,7 +102,7 @@ export function StyleControls({
     updateSettings({
       fill: {
         kind: "gradient",
-        colors: [fillColors[0] ?? "#141414", fillColors[1] ?? "#b5431a"],
+        colors: [fillColors[0] ?? "#141414", fillColors[1] ?? "#6d4aff"],
         angle: settings.fill.angle ?? 45,
       },
     });
@@ -122,55 +116,69 @@ export function StyleControls({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Style</CardTitle>
-        <CardDescription>
-          Start with a preset, then fine-tune the details.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-5">
-        <div className="grid gap-2">
-          <p className="text-xs font-medium text-muted-foreground">Presets</p>
+    <StudioPanel
+      step="02"
+      title="Style"
+      description="Pick a preset or shape the modules yourself."
+      headerAction={
+        <button
+          type="button"
+          onClick={resetStyle}
+          className="inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-qora-soft hover:text-qora-strong"
+        >
+          <RotateCcw className="size-3.5" aria-hidden="true" />
+          Reset
+        </button>
+      }
+      footer={
+        <span>Error correction is always High (H).</span>
+      }
+    >
+      <div className="grid gap-5">
+        <div className="grid gap-2.5">
+          <p className="text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+            Presets
+          </p>
           {presets.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+            <p className="rounded-2xl border border-dashed border-hairline px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
               No presets are published right now. Use the controls below to
               style the code manually.
             </p>
           ) : (
             <div className="grid grid-cols-2 gap-2">
-              {presets.map((preset) => (
-                <Button
-                  key={preset.id}
-                  type="button"
-                  variant="outline"
-                  onClick={() => applyPreset(preset)}
-                  aria-pressed={activePresetId === preset.id}
-                  className={cn(
-                    "h-auto justify-start gap-2.5 px-3 py-2 text-left",
-                    activePresetId === preset.id &&
-                      "border-primary bg-primary/5",
-                  )}
-                >
-                  <PresetSwatch preset={preset} />
-                  <span className="flex min-w-0 flex-col items-start">
-                    <span className="truncate text-xs font-medium">
-                      {preset.name}
+              {presets.map((preset) => {
+                const active = activePresetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => applyPreset(preset)}
+                    aria-pressed={active}
+                    className={cn(
+                      "flex min-w-0 items-center gap-2.5 rounded-2xl border bg-white/55 px-2.5 py-2 text-left transition-all duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_10px_24px_-16px_rgba(52,20,120,0.55)]",
+                      active
+                        ? "border-qora/45 bg-white ring-2 ring-qora/20"
+                        : "border-hairline",
+                    )}
+                  >
+                    <PresetSwatch preset={preset} />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate text-xs font-semibold text-ink">
+                        {preset.name}
+                      </span>
+                      <span className="truncate text-[10px] text-muted-foreground">
+                        {preset.description}
+                      </span>
                     </span>
-                    <span className="truncate text-[11px] font-normal text-muted-foreground">
-                      {preset.description}
-                    </span>
-                  </span>
-                </Button>
-              ))}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
 
-        <Separator />
-
         <fieldset className="grid gap-2">
-          <legend className="mb-2 text-xs font-medium text-muted-foreground">
+          <legend className="mb-1 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
             Module shape
           </legend>
           <ToggleGroup
@@ -183,13 +191,13 @@ export function StyleControls({
             }}
             variant="outline"
             spacing={0}
-            className="grid w-full grid-cols-3"
+            className="grid w-full grid-cols-3 gap-1 rounded-2xl bg-qora-soft/55 p-1"
           >
             {MODULE_SHAPES.map((option) => (
               <ToggleGroupItem
                 key={option.value}
                 value={option.value}
-                className="w-full"
+                className={cn("w-full", SEGMENT_CLASS)}
               >
                 {option.label}
               </ToggleGroupItem>
@@ -198,7 +206,7 @@ export function StyleControls({
         </fieldset>
 
         <fieldset className="grid gap-2">
-          <legend className="mb-2 text-xs font-medium text-muted-foreground">
+          <legend className="mb-1 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
             Finder shape
           </legend>
           <ToggleGroup
@@ -211,13 +219,13 @@ export function StyleControls({
             }}
             variant="outline"
             spacing={0}
-            className="w-full"
+            className="grid w-full grid-cols-3 gap-1 rounded-2xl bg-qora-soft/55 p-1"
           >
             {FINDER_SHAPES.map((option) => (
               <ToggleGroupItem
                 key={option.value}
                 value={option.value}
-                className="flex-1"
+                className={cn("w-full", SEGMENT_CLASS)}
               >
                 {option.label}
               </ToggleGroupItem>
@@ -225,10 +233,8 @@ export function StyleControls({
           </ToggleGroup>
         </fieldset>
 
-        <Separator />
-
         <fieldset className="grid gap-3">
-          <legend className="mb-2 text-xs font-medium text-muted-foreground">
+          <legend className="text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
             Fill
           </legend>
           <ToggleGroup
@@ -241,12 +247,18 @@ export function StyleControls({
             }}
             variant="outline"
             spacing={0}
-            className="w-full"
+            className="grid w-full grid-cols-2 gap-1 rounded-2xl bg-qora-soft/55 p-1"
           >
-            <ToggleGroupItem value="solid" className="flex-1">
+            <ToggleGroupItem
+              value="solid"
+              className={cn("w-full", SEGMENT_CLASS)}
+            >
               Solid
             </ToggleGroupItem>
-            <ToggleGroupItem value="gradient" className="flex-1">
+            <ToggleGroupItem
+              value="gradient"
+              className={cn("w-full", SEGMENT_CLASS)}
+            >
               Gradient
             </ToggleGroupItem>
           </ToggleGroup>
@@ -270,7 +282,7 @@ export function StyleControls({
                 <ColorControl
                   id="qr-fill-to"
                   label="To"
-                  value={fillColors[1] ?? "#b5431a"}
+                  value={fillColors[1] ?? "#6d4aff"}
                   onChange={(color) => updateFillColor(1, color)}
                 />
               </div>
@@ -279,7 +291,7 @@ export function StyleControls({
                   <span className="text-xs font-medium text-muted-foreground">
                     Angle
                   </span>
-                  <span className="text-xs text-muted-foreground tabular-nums">
+                  <span className="font-mono text-xs text-muted-foreground tabular-nums">
                     {gradientAngle}°
                   </span>
                 </div>
@@ -297,7 +309,7 @@ export function StyleControls({
         </fieldset>
 
         <fieldset className="grid gap-2">
-          <legend className="mb-2 text-xs font-medium text-muted-foreground">
+          <legend className="mb-1 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
             Background
           </legend>
           <ColorControl
@@ -312,73 +324,73 @@ export function StyleControls({
           />
         </fieldset>
 
-        <Separator />
-
-        <fieldset className="grid gap-4">
-          <legend className="mb-2 text-xs font-medium text-muted-foreground">
-            Texture
-          </legend>
-
-          <div className="grid gap-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">
-                Paper grain
-              </span>
-              <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                {Math.round(settings.grain * 100)}%
-              </span>
-            </div>
-            <Slider
-              min={0}
-              max={100}
-              step={5}
-              value={[Math.round(settings.grain * 100)]}
-              onValueChange={(value) => {
-                const pct = Array.isArray(value) ? value[0] : value;
-                updateSettings({ grain: pct / 100 });
-              }}
-              aria-label="Paper grain strength"
+        <details className="group rounded-2xl border border-hairline bg-white/55 open:bg-white/75">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-ink marker:hidden [&::-webkit-details-marker]:hidden">
+            <span className="flex items-center gap-2">
+              <SlidersHorizontal
+                className="size-4 text-qora"
+                aria-hidden="true"
+              />
+              Fine-tune texture
+            </span>
+            <ChevronDown
+              className="size-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180"
+              aria-hidden="true"
             />
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
-              Applies to light areas only so dark modules stay crisp.
-            </p>
-          </div>
-
-          <div className="grid gap-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">
-                Halftone variation
-              </span>
-              <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                {Math.round(settings.halftoneStrength * 100)}%
-              </span>
+          </summary>
+          <div className="grid gap-4 border-t border-hairline px-4 pt-4 pb-4">
+            <div className="grid gap-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Paper grain
+                </span>
+                <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                  {Math.round(settings.grain * 100)}%
+                </span>
+              </div>
+              <Slider
+                min={0}
+                max={100}
+                step={5}
+                value={[Math.round(settings.grain * 100)]}
+                onValueChange={(value) => {
+                  const pct = Array.isArray(value) ? value[0] : value;
+                  updateSettings({ grain: pct / 100 });
+                }}
+                aria-label="Paper grain strength"
+              />
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                Applies to light areas only so dark modules stay crisp.
+              </p>
             </div>
-            <Slider
-              min={0}
-              max={100}
-              step={5}
-              value={[Math.round(settings.halftoneStrength * 100)]}
-              onValueChange={(value) => {
-                const pct = Array.isArray(value) ? value[0] : value;
-                updateSettings({ halftoneStrength: pct / 100 });
-              }}
-              aria-label="Halftone dot variation"
-            />
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
-              Used when the module shape is set to Halftone.
-            </p>
+
+            <div className="grid gap-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Halftone variation
+                </span>
+                <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                  {Math.round(settings.halftoneStrength * 100)}%
+                </span>
+              </div>
+              <Slider
+                min={0}
+                max={100}
+                step={5}
+                value={[Math.round(settings.halftoneStrength * 100)]}
+                onValueChange={(value) => {
+                  const pct = Array.isArray(value) ? value[0] : value;
+                  updateSettings({ halftoneStrength: pct / 100 });
+                }}
+                aria-label="Halftone dot variation"
+              />
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                Used when the module shape is set to Halftone.
+              </p>
+            </div>
           </div>
-        </fieldset>
-      </CardContent>
-      <CardFooter className="justify-between gap-3 border-t bg-muted/30">
-        <span className="text-xs text-muted-foreground">
-          Error correction is always High (H).
-        </span>
-        <Button type="button" variant="ghost" size="sm" onClick={resetStyle}>
-          <RotateCcw className="size-3.5" aria-hidden="true" />
-          Reset
-        </Button>
-      </CardFooter>
-    </Card>
+        </details>
+      </div>
+    </StudioPanel>
   );
 }

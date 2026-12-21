@@ -19,25 +19,22 @@ interface ScanBadgeProps {
 
 const STATUS_CONFIG = {
   passed: {
-    label: "SCAN CHECK: PASSED",
+    label: "ScanCheck passed",
     icon: CheckCircle2,
-    pillClass:
-      "border-emerald-700/40 bg-emerald-100 text-emerald-950",
-    containerClass: "border-emerald-700/25 bg-emerald-500/5",
+    pillClass: "bg-[#0f9d76] text-white",
+    containerClass: "border-emerald-600/15 bg-emerald-50/75",
   },
   risky: {
-    label: "SCAN CHECK: RISKY",
+    label: "ScanCheck risky",
     icon: AlertTriangle,
-    pillClass:
-      "border-amber-700/40 bg-amber-100 text-amber-950",
-    containerClass: "border-amber-700/30 bg-amber-500/10",
+    pillClass: "bg-amber-400 text-[#2a1a00]",
+    containerClass: "border-amber-600/20 bg-amber-50/80",
   },
   failed: {
-    label: "SCAN CHECK: FAILED",
+    label: "ScanCheck failed",
     icon: XCircle,
-    pillClass:
-      "border-red-700/40 bg-red-100 text-red-950",
-    containerClass: "border-destructive/35 bg-destructive/5",
+    pillClass: "bg-[#d43c55] text-white",
+    containerClass: "border-red-500/20 bg-red-50/80",
   },
 } as const;
 
@@ -53,33 +50,32 @@ export function ScanBadge({ result, isChecking }: ScanBadgeProps) {
 
   return (
     <div
+      aria-live="polite"
       className={cn(
-        "rounded-lg border p-3 text-xs transition-colors",
-        config ? config.containerClass : "border-border bg-muted/40",
+        "rounded-2xl border p-3.5 text-xs transition-colors",
+        config ? config.containerClass : "border-hairline bg-white/65",
       )}
     >
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
         aria-expanded={expanded}
-        className="flex w-full items-center justify-between gap-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="flex w-full items-center justify-between gap-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-qora/25"
       >
         <div className="flex flex-wrap items-center gap-2">
           <span
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide",
-              config
-                ? config.pillClass
-                : "border-border bg-background text-muted-foreground",
+              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold tracking-[0.04em] uppercase",
+              config ? config.pillClass : "bg-qora-soft text-qora-strong",
             )}
           >
             <StatusIcon
               className={cn("size-3.5", !config && "animate-spin")}
               aria-hidden="true"
             />
-            {isChecking
-              ? "CHECKING SCANABILITY…"
-              : (config?.label ?? "CHECKING…")}
+            {isChecking && !result
+              ? "Checking ScanCheck…"
+              : (config?.label ?? "Checking…")}
           </span>
 
           {result ? (
@@ -89,17 +85,19 @@ export function ScanBadge({ result, isChecking }: ScanBadgeProps) {
           ) : null}
         </div>
 
-        <ChevronDown
-          className={cn(
-            "size-4 shrink-0 text-muted-foreground transition-transform",
-            expanded && "rotate-180",
-          )}
-          aria-hidden="true"
-        />
+        {result ? (
+          <ChevronDown
+            className={cn(
+              "size-4 shrink-0 text-muted-foreground transition-transform",
+              expanded && "rotate-180",
+            )}
+            aria-hidden="true"
+          />
+        ) : null}
       </button>
 
       {result && result.notes.length > 0 ? (
-        <ul className="mt-2 grid gap-1 text-xs leading-relaxed text-foreground/90">
+        <ul className="mt-2 grid gap-1 text-[11px] leading-relaxed text-foreground/85">
           {result.notes.map((note) => (
             <li key={note} className="flex items-start gap-1.5">
               <span aria-hidden="true" className="text-muted-foreground">
@@ -112,18 +110,18 @@ export function ScanBadge({ result, isChecking }: ScanBadgeProps) {
       ) : null}
 
       {expanded && result ? (
-        <div className="mt-3 grid gap-1.5 border-t border-border/70 pt-2.5">
+        <div className="mt-3 grid gap-1.5 border-t border-black/8 pt-3">
           {result.tests.map((test) => (
             <div
               key={test.name}
-              className="flex items-center justify-between gap-2 font-mono text-[11px]"
+              className="flex items-center justify-between gap-2 font-mono text-[10px]"
             >
               <span className="text-muted-foreground">{test.name}</span>
               <span
                 className={
                   test.ok
-                    ? "font-medium text-foreground"
-                    : "font-medium text-destructive"
+                    ? "font-semibold text-[#0b7d5e]"
+                    : "font-semibold text-destructive"
                 }
               >
                 {test.ok ? "PASS" : "FAIL"}
@@ -133,10 +131,10 @@ export function ScanBadge({ result, isChecking }: ScanBadgeProps) {
         </div>
       ) : null}
 
-      <p className="mt-2 text-[11px] text-muted-foreground">
+      <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
         {result?.status === "passed"
-          ? "Passed our check. Always test a printed copy with your phone."
-          : "Automated browser check — always test a printed copy with your phone."}
+          ? "Automated browser check. Always test a printed copy with your phone."
+          : "Always test a printed copy with your phone before a full print run."}
       </p>
     </div>
   );

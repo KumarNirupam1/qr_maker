@@ -2,14 +2,19 @@ import { randomUUID } from "node:crypto";
 
 import { checkJsonPostRequest, NO_STORE_HEADERS, readJsonObject } from "@/lib/dodo/http";
 import { getDodoRuntime } from "@/lib/dodo/client";
-import { createPendingOrder, markOrderCheckoutFailed } from "@/lib/dodo/store";
+import { hashLicenseKey } from "@/lib/dodo/license-key-hash";
+import {
+  createPendingOrder,
+  findDeliveredPlanForKeyHash,
+  hasSucceededUpgradeForSourceLicenseHash,
+  markOrderCheckoutFailed,
+} from "@/lib/dodo/store";
 import { getDodoProductId, isDodoProductMapConfigured } from "@/lib/dodo/product-map";
 import {
+  isCheckoutPlanId,
   normalizeCheckoutIdempotencyKey,
-  isCurrency,
-  isPaidPlanId,
+  normalizeLicenseKey,
 } from "@/lib/dodo/validation";
-import type { Currency } from "@/lib/entitlements";
 
 function jsonResponse(
   body: Record<string, unknown>,
@@ -45,16 +50,47 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const body = await readJsonObject(request);
+  const requestedPlan = body?.plan;
   const idempotencyKey = normalizeCheckoutIdempotencyKey(body?.idempotencyKey);
   if (
     !body ||
-    !isPaidPlanId(body.plan) ||
+    !isCheckoutPlanId(requestedPlan) ||
     !idempotencyKey
   ) {
     return jsonResponse({ error: "invalid_checkout_request" }, 400);
   }
 
-  const plan = body.plan;
+  const plan = requestedPlan;
+  let upgradeSourceLicenseHash: string | null = null;
+
+  if (plan === "kit_upgrade") {
+    const licenseKey = normalizeLicenseKey(body.licenseKey);
+    if (!licenseKey) {
+      return jsonResponse({ error: "pro_license_required" }, 400);
+    }
+
+    upgradeSourceLicenseHash = hashLicenseKey(licenseKey);
+
+    try {
+      const sourcePlan = await findDeliveredPlanForKeyHash(
+        upgradeSourceLicenseHash,
+      );
+      if (sourcePlan !== "pro") {
+        return jsonResponse({ error: "pro_license_required" }, 403);
+      }
+
+      if (
+        await hasSucceededUpgradeForSourceLicenseHash(
+          upgradeSourceLicenseHash,
+        )
+      ) {
+        return jsonResponse({ error: "upgrade_already_completed" }, 409);
+      }
+    } catch {
+      return jsonResponse({ error: "license_validation_unavailable" }, 503);
+    }
+  }
+
   const productId = getDodoProductId(plan, "usd");
   const runtime = getDodoRuntime();
   if (
@@ -70,9 +106,10 @@ export async function POST(request: Request): Promise<Response> {
   const order = await createPendingOrder({
     id: orderId,
     idempotencyKey,
-    plan,
-    currency,
+    plan: plan === "kit_upgrade" ? "kit" : plan,
+    currency: "usd",
     productId,
+    upgradeSourceLicenseHash,
   });
   if (!order) {
     return jsonResponse({ error: "idempotency_key_reused" }, 409);
@@ -94,7 +131,6 @@ export async function POST(request: Request): Promise<Response> {
     const returnUrl = new URL("/checkout/return", runtime.config.siteUrl);
     const cancelUrl = new URL("/pricing", runtime.config.siteUrl);
     cancelUrl.searchParams.set("checkout", "cancelled");
-    cancelUrl.searchParams.set("currency", currency);
     const session = await runtime.client.checkoutSessions.create(
       {
         product_cart: [{ product_id: productId, quantity: 1 }],

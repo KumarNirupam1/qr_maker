@@ -28,12 +28,13 @@ export interface DodoOrderContext {
   productId: string;
   paymentId: string | null;
   customerId: string | null;
-  payment_currency: string;
-  settlement_currency: string;
+  payment_currency: string | null;
+  settlement_currency: string | null;
+  upgrade_source_license_hash: string | null;
 }
 
 const ORDER_COLUMNS =
-  "id, status, plan, currency, product_id, payment_id, customer_id, payment_currency, settlement_currency";
+  "id, status, plan, currency, product_id, payment_id, customer_id, payment_currency, settlement_currency, upgrade_source_license_hash";
 
 function mapOrderRow(row: unknown): DodoOrderContext | null {
   if (!isRecord(row)) {
@@ -47,8 +48,18 @@ function mapOrderRow(row: unknown): DodoOrderContext | null {
     typeof row.payment_id === "string" ? row.payment_id : null;
   const customerId =
     typeof row.customer_id === "string" ? row.customer_id : null;
-  const payment_currency = typeof row.payment_currency === "string" ? row.payment_currency : "usd";
-  const settlement_currency = typeof row.settlement_currency === "string" ? row.settlement_currency : "usd";
+  const payment_currency =
+    typeof row.payment_currency === "string"
+      ? row.payment_currency.toLowerCase()
+      : null;
+  const settlement_currency =
+    typeof row.settlement_currency === "string"
+      ? row.settlement_currency.toLowerCase()
+      : null;
+  const upgrade_source_license_hash =
+    typeof row.upgrade_source_license_hash === "string"
+      ? row.upgrade_source_license_hash
+      : null;
 
   if (
     !id ||
@@ -70,6 +81,7 @@ function mapOrderRow(row: unknown): DodoOrderContext | null {
     customerId,
     payment_currency,
     settlement_currency,
+    upgrade_source_license_hash,
   };
 }
 
@@ -80,14 +92,15 @@ export async function createPendingOrder(
     plan: PaidPlanId;
     currency: Currency;
     productId: string;
+    upgradeSourceLicenseHash?: string | null;
   },
   db: DodoQueryable = getDatabasePool(),
 ): Promise<DodoOrderContext | null> {
   const inserted = await db.query(
     `INSERT INTO dodo_order (
-       id, checkout_request_key, plan, currency, product_id, payment_currency, settlement_currency
+       id, checkout_request_key, plan, currency, product_id, payment_currency, settlement_currency, upgrade_source_license_hash
      )
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      ON CONFLICT (checkout_request_key) DO NOTHING
      RETURNING ${ORDER_COLUMNS}`,
     [
@@ -98,6 +111,7 @@ export async function createPendingOrder(
       input.productId,
       input.currency,
       input.currency,
+      input.upgradeSourceLicenseHash ?? null,
     ],
   );
 
@@ -123,7 +137,9 @@ export async function createPendingOrder(
   if (
     existingOrder.plan !== input.plan ||
     existingOrder.currency !== input.currency ||
-    existingOrder.productId !== input.productId
+    existingOrder.productId !== input.productId ||
+    existingOrder.upgrade_source_license_hash !==
+      (input.upgradeSourceLicenseHash ?? null)
   ) {
     return null;
   }
@@ -213,6 +229,8 @@ export async function updateOrderFromPayment(
     customerId: string | null;
     customerEmail: string | null;
     amountMinor: number | null;
+    paymentCurrency: string | null;
+    settlementCurrency: string | null;
   },
 ): Promise<void> {
   await client.query(
@@ -235,6 +253,8 @@ export async function updateOrderFromPayment(
          customer_id = COALESCE($4, customer_id),
          customer_email = COALESCE($5, customer_email),
          amount_minor = COALESCE($6, amount_minor),
+         payment_currency = COALESCE($7, payment_currency),
+         settlement_currency = COALESCE($8, settlement_currency),
          paid_at = CASE
            WHEN $3 = 'succeeded' THEN COALESCE(paid_at, now())
            ELSE paid_at
@@ -248,6 +268,8 @@ export async function updateOrderFromPayment(
       input.customerId,
       input.customerEmail,
       input.amountMinor,
+      input.paymentCurrency,
+      input.settlementCurrency,
     ],
   );
 }
@@ -341,6 +363,22 @@ export async function revokeGrantsForPayment(
      WHERE payment_id = $1`,
     [paymentId, revokedAt],
   );
+}
+
+export async function hasSucceededUpgradeForSourceLicenseHash(
+  sourceLicenseHash: string,
+  db: DodoQueryable = getDatabasePool(),
+): Promise<boolean> {
+  const result = await db.query(
+    `SELECT 1
+     FROM dodo_order
+     WHERE upgrade_source_license_hash = $1
+       AND status = 'succeeded'
+     LIMIT 1`,
+    [sourceLicenseHash],
+  );
+
+  return result.rows.length > 0;
 }
 
 export async function findDeliveredPlanForKeyHash(

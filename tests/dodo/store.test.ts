@@ -61,6 +61,9 @@ describe("Dodo checkout order idempotency", () => {
         INPUT.plan,
         INPUT.currency,
         INPUT.productId,
+        INPUT.currency,
+        INPUT.currency,
+        null,
       ],
     );
   });
@@ -77,6 +80,50 @@ describe("Dodo checkout order idempotency", () => {
       currency: "usd",
     });
     expect(db.query).toHaveBeenCalledTimes(2);
+  });
+
+  it("binds an upgrade request to its hashed source licence", async () => {
+    const db = createDatabase([
+      {
+        rows: [
+          {
+            ...EXISTING_ORDER,
+            id: "ord_upgrade",
+            product_id: "pdt_kit_upgrade_usd",
+            upgrade_source_license_hash: "a".repeat(64),
+          },
+        ],
+        rowCount: 1,
+      },
+    ]);
+
+    await expect(
+      createPendingOrder(
+        {
+          ...INPUT,
+          plan: "kit",
+          productId: "pdt_kit_upgrade_usd",
+          upgradeSourceLicenseHash: "a".repeat(64),
+        },
+        db,
+      ),
+    ).resolves.toMatchObject({
+      id: "ord_upgrade",
+      upgrade_source_license_hash: "a".repeat(64),
+    });
+    expect(db.query).toHaveBeenCalledWith(
+      expect.stringContaining("upgrade_source_license_hash"),
+      [
+        INPUT.id,
+        INPUT.idempotencyKey,
+        "kit",
+        INPUT.currency,
+        "pdt_kit_upgrade_usd",
+        INPUT.currency,
+        INPUT.currency,
+        "a".repeat(64),
+      ],
+    );
   });
 
   it("rejects reusing a request key for a different plan", async () => {

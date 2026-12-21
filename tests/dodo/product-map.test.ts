@@ -7,21 +7,27 @@ import {
 } from "@/lib/dodo/product-map";
 
 const completeEnv = {
-  DODO_PRODUCT_PRO_INR: "pdt_pro_inr",
   DODO_PRODUCT_PRO_USD: "pdt_pro_usd",
-  DODO_PRODUCT_KIT_INR: "pdt_kit_inr",
   DODO_PRODUCT_KIT_USD: "pdt_kit_usd",
+  DODO_PRODUCT_KIT_UPGRADE_USD: "pdt_kit_upgrade_usd",
 };
 
 describe("Dodo product map", () => {
-  it("reads each plan/currency pair from its own server environment variable", () => {
-    expect(DODO_PRODUCT_ENV_NAMES.pro.inr).toBe("DODO_PRODUCT_PRO_INR");
+  it("reads each USD product from its own server environment variable", () => {
+    expect(DODO_PRODUCT_ENV_NAMES.pro.usd).toBe("DODO_PRODUCT_PRO_USD");
     expect(DODO_PRODUCT_ENV_NAMES.kit.usd).toBe("DODO_PRODUCT_KIT_USD");
-    expect(getDodoProductId("pro", "inr", completeEnv)).toBe("pdt_pro_inr");
+    expect(DODO_PRODUCT_ENV_NAMES.kit_upgrade.usd).toBe(
+      "DODO_PRODUCT_KIT_UPGRADE_USD",
+    );
+    expect(getDodoProductId("pro", "usd", completeEnv)).toBe("pdt_pro_usd");
     expect(getDodoProductId("kit", "usd", completeEnv)).toBe("pdt_kit_usd");
+    expect(getDodoProductId("kit_upgrade", "usd", completeEnv)).toBe(
+      "pdt_kit_upgrade_usd",
+    );
+    expect(getDodoProductId("pro", "inr", completeEnv)).toBeNull();
   });
 
-  it("requires all four distinct product ids before enabling checkout", () => {
+  it("requires distinct USD product ids before enabling checkout", () => {
     expect(isDodoProductMapConfigured(completeEnv)).toBe(true);
     expect(
       isDodoProductMapConfigured({ ...completeEnv, DODO_PRODUCT_KIT_USD: "" }),
@@ -29,13 +35,19 @@ describe("Dodo product map", () => {
     expect(
       isDodoProductMapConfigured({
         ...completeEnv,
-        DODO_PRODUCT_KIT_USD: "pdt_pro_inr",
+        DODO_PRODUCT_KIT_USD: "pdt_pro_usd",
       }),
     ).toBe(false);
     expect(
-      getDodoProductId("pro", "inr", {
+      getDodoProductId("pro", "usd", {
         ...completeEnv,
-        DODO_PRODUCT_KIT_USD: "pdt_pro_inr",
+        DODO_PRODUCT_KIT_USD: "pdt_pro_usd",
+      }),
+    ).toBeNull();
+    expect(
+      getDodoProductId("pro", "usd", {
+        ...completeEnv,
+        DODO_PRODUCT_KIT_UPGRADE_USD: "pdt_pro_usd",
       }),
     ).toBeNull();
   });

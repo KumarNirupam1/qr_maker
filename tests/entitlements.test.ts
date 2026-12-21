@@ -37,13 +37,13 @@ function createMemoryStorage(): LicenseStorage {
 }
 
 describe("plan entitlements", () => {
-  it("locks launch prices for India and international", () => {
-    expect(getPrice("free", "inr")).toBe(0);
+  it("locks USD-only launch prices", () => {
     expect(getPrice("free", "usd")).toBe(0);
-    expect(getPrice("pro", "inr")).toBe(199);
+    expect(getPrice("free", "inr")).toBe(0);
     expect(getPrice("pro", "usd")).toBe(12);
-    expect(getPrice("kit", "inr")).toBe(499);
+    expect(getPrice("pro", "inr")).toBe(12);
     expect(getPrice("kit", "usd")).toBe(29);
+    expect(getPrice("kit", "inr")).toBe(29);
   });
 
   it("gives free users only a watermarked 800px PNG proof", () => {

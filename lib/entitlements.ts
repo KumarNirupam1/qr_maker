@@ -2,6 +2,7 @@ export const PLAN_IDS = ["free", "pro", "kit"] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 export type LicensePlan = PlanId;
 export type PaidPlanId = Exclude<PlanId, "free">;
+export type CheckoutPlanId = PaidPlanId | "kit_upgrade";
 export type Currency = "inr" | "usd";
 export type ExportFormat = "png" | "svg" | "pdf";
 
@@ -91,6 +92,7 @@ export function getDefaultPngSize(plan: PlanId): number {
 }
 
 export function getPrice(plan: PlanId, currency: Currency): number {
+  void currency;
   return PLAN_CATALOG[plan].pricing.usd;
 }
 

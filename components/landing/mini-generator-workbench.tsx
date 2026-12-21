@@ -2,10 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Link2, QrCode } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Link2,
+  QrCode,
+  ScanLine,
+  ShieldCheck,
+} from "lucide-react";
 
 import { ScanBadge } from "@/components/studio/scan-badge";
 import { Input } from "@/components/ui/input";
+import { qoraButtonClass } from "@/components/ui/qora-button";
 import { normalizeUrl } from "@/lib/payload";
 import {
   DEFAULT_SETTINGS,
@@ -23,11 +31,7 @@ import type { ScanResult, StyleSettings } from "@/types";
 
 const SCAN_CHECK_DEBOUNCE_MS = 300;
 const PREVIEW_SIZE = 512;
-const MINI_PRESET_IDS = [
-  "terracotta-riso",
-  "cobalt-statue",
-  "pixel-cloud",
-];
+const MINI_PRESET_IDS = ["violet-bloom", "mono-pop", "lagoon-blue"];
 
 interface MiniGeneratorWorkbenchProps {
   presets?: readonly StylePreset[];
@@ -151,7 +155,9 @@ export function MiniGeneratorWorkbench({
       })
       .catch(() => {
         if (!cancelled) {
-          setScanError("The QR preview could not be drawn. Try another style or URL.");
+          setScanError(
+            "The QR preview could not be drawn. Try another style or URL.",
+          );
           setIsCheckingScan(false);
         }
       });
@@ -170,19 +176,33 @@ export function MiniGeneratorWorkbench({
   const urlError = normalizedUrl.ok ? null : normalizedUrl.error;
   const previewMessage = !activePreset
     ? "No style presets are published right now. Open the full studio to style a code manually."
-    : (previewError ??
-      "Enter a valid link to see it become a QR code.");
+    : (previewError ?? "Enter a valid link to see it become a QR code.");
 
   return (
-    <div className="grid gap-5 rounded-[28px] border border-border bg-background/85 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:p-6">
-      <div className="flex flex-col justify-between rounded-2xl border border-border bg-card/60 p-5 sm:p-6">
+    <div className="glass grid gap-3 rounded-[2.1rem] p-3 sm:gap-4 sm:p-4 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
+      <div className="flex flex-col justify-between rounded-[1.6rem] border border-white/85 bg-white/68 p-5 sm:p-7">
         <div>
-          <label htmlFor="landing-url" className="text-sm font-medium">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-qora-soft px-3 py-1 font-mono text-[10px] font-medium tracking-[0.14em] text-qora-strong uppercase">
+            <ScanLine className="size-3" aria-hidden="true" />
+            Try it live
+          </span>
+          <h3 className="mt-4 font-display text-2xl leading-[1.06] font-semibold tracking-[-0.04em] text-ink sm:text-3xl">
+            Paste a link. See it become a QR.
+          </h3>
+          <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+            Pick a style and check the scan result before opening the full
+            studio.
+          </p>
+
+          <label
+            htmlFor="landing-url"
+            className="mt-7 block text-xs font-semibold tracking-[0.01em] text-ink"
+          >
             Destination URL
           </label>
           <div className="relative mt-2">
             <Link2
-              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2 text-qora"
               aria-hidden="true"
             />
             <Input
@@ -196,7 +216,7 @@ export function MiniGeneratorWorkbench({
               maxLength={300}
               aria-invalid={urlError ? true : undefined}
               aria-describedby="landing-url-help"
-              className="h-12 rounded-full bg-background pr-4 pl-10 text-base"
+              className="h-12 rounded-full border-qora/12 bg-white/90 pr-4 pl-10 text-base shadow-[inset_0_1px_2px_rgba(54,34,143,0.05)] focus-visible:border-qora/40 focus-visible:ring-qora/20"
             />
           </div>
           {urlError ? (
@@ -217,10 +237,12 @@ export function MiniGeneratorWorkbench({
           )}
 
           <fieldset className="mt-6">
-            <legend className="text-sm font-medium">Pick a texture</legend>
+            <legend className="text-xs font-semibold tracking-[0.01em] text-ink">
+              Pick a style
+            </legend>
             {miniPresets.length === 0 ? (
-              <p className="mt-3 rounded-lg border border-dashed border-border px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
-                No published textures are available right now.
+              <p className="mt-3 rounded-2xl border border-dashed border-qora/20 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+                No published styles are available right now.
               </p>
             ) : (
               <div className="mt-3 flex flex-wrap gap-2">
@@ -234,18 +256,21 @@ export function MiniGeneratorWorkbench({
                       aria-pressed={selected}
                       onClick={() => setPresetId(preset.id)}
                       className={cn(
-                        "inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                        "inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition-all duration-200 outline-none focus-visible:ring-3 focus-visible:ring-qora/40",
                         selected
-                          ? "border-foreground bg-foreground text-background"
-                          : "border-border bg-background hover:bg-muted",
+                          ? "border-qora bg-qora text-white shadow-[0_12px_26px_-14px_rgba(86,53,232,0.8)]"
+                          : "border-hairline bg-white/80 text-ink hover:border-qora/25 hover:bg-white",
                       )}
                     >
                       <span
                         aria-hidden="true"
-                        className="size-4 rounded-full border border-black/10"
+                        className="size-4 rounded-full border border-black/10 shadow-inner"
                         style={{ background: presetFill(preset) }}
                       />
                       {preset.name}
+                      {selected ? (
+                        <Check className="size-3" strokeWidth={3} aria-hidden="true" />
+                      ) : null}
                     </button>
                   );
                 })}
@@ -253,24 +278,30 @@ export function MiniGeneratorWorkbench({
             )}
           </fieldset>
 
-          <div className="mt-6 rounded-2xl border border-border/80 bg-muted/40 p-4">
-            <p className="text-xs font-medium">
-              One honest check, every change
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+          <div className="mt-6 flex items-start gap-3 rounded-2xl border border-qora/10 bg-qora-soft/55 p-4">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-white text-qora-strong shadow-sm">
+              <ShieldCheck className="size-4" aria-hidden="true" />
+            </span>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              <span className="font-semibold text-ink">
+                One honest check, every change.
+              </span>{" "}
               Full size, 50%, 25%, and 1px blur decode tests plus contrast. If a
               style cannot scan, we say so.
             </p>
           </div>
         </div>
 
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Link
             href={studioHref}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors outline-none hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring/50"
+            className={qoraButtonClass({ size: "md" })}
           >
             Open in full studio
-            <ArrowRight className="size-4" aria-hidden="true" />
+            <ArrowRight
+              className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
           </Link>
           <span className="font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
             No account · ECC H
@@ -278,24 +309,32 @@ export function MiniGeneratorWorkbench({
         </div>
       </div>
 
-      <div className="flex flex-col rounded-2xl border border-border bg-card p-4 sm:p-5">
+      <div className="flex flex-col rounded-[1.6rem] border border-white/85 bg-[linear-gradient(180deg,#ffffff_0%,#f8f6ff_100%)] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] sm:p-5">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+          <span className="inline-flex items-center gap-2 font-mono text-[10px] font-medium tracking-[0.16em] text-muted-foreground uppercase">
+            <span className="size-1.5 rounded-full bg-qora" />
             Live preview
           </span>
-          <span className="font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
-            {activePreset?.name ?? "No texture"}
+          <span className="rounded-full border border-hairline bg-white/80 px-2.5 py-1 font-mono text-[10px] tracking-[0.1em] text-muted-foreground uppercase">
+            {activePreset?.name ?? "No style"}
           </span>
         </div>
 
         <div
-          className="mt-3 flex aspect-square w-full items-center justify-center rounded-xl border border-border/70 p-4 sm:p-6"
+          className="relative mt-3 flex aspect-square w-full items-center justify-center overflow-hidden rounded-[1.35rem] border border-white/90 p-5 shadow-[inset_0_1px_2px_rgba(54,34,143,0.06)] sm:p-8"
           style={{
             backgroundColor: activePreset
               ? presetBackground(activePreset)
-              : "#f4efe6",
+              : "#faf8ff",
+            backgroundImage:
+              "radial-gradient(circle, rgba(109,74,255,0.09) 0.8px, transparent 1.2px)",
+            backgroundSize: "18px 18px",
           }}
         >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-white/65 blur-2xl"
+          />
           {plan && settings ? (
             <canvas
               ref={canvasRef}
@@ -303,11 +342,11 @@ export function MiniGeneratorWorkbench({
               height={PREVIEW_SIZE}
               role="img"
               aria-label={`QR code preview for ${settings.text}`}
-              className="h-auto max-h-[360px] w-auto max-w-full"
+              className="relative h-auto max-h-[360px] w-auto max-w-full drop-shadow-[0_22px_36px_rgba(36,22,100,0.16)]"
             />
           ) : (
-            <div className="flex max-w-[22ch] flex-col items-center gap-3 text-center text-[#141414]/65">
-              <span className="flex size-12 items-center justify-center rounded-full border border-current/20">
+            <div className="relative flex max-w-[22ch] flex-col items-center gap-3 text-center text-muted-foreground">
+              <span className="flex size-12 items-center justify-center rounded-2xl border border-qora/15 bg-white/70 text-qora">
                 <QrCode className="size-6" aria-hidden="true" />
               </span>
               <p
@@ -329,14 +368,14 @@ export function MiniGeneratorWorkbench({
             {scanError ? (
               <p
                 role="alert"
-                className="mt-2 rounded-lg border border-destructive/35 bg-destructive/5 p-3 text-xs leading-relaxed text-destructive"
+                className="mt-2 rounded-xl border border-destructive/35 bg-destructive/5 p-3 text-xs leading-relaxed text-destructive"
               >
                 {scanError}
               </p>
             ) : null}
           </div>
         ) : (
-          <p className="mt-4 rounded-lg border border-border bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
+          <p className="mt-4 rounded-xl border border-hairline bg-white/70 p-3 text-xs leading-relaxed text-muted-foreground">
             The live scan badge appears once the link is valid.
           </p>
         )}

@@ -224,24 +224,28 @@ Each template pre-fills payload type, style, frame and label:
 
 ## 11. Design system
 
-**Tokens (CSS variables in `globals.css`)**
+**Studio Mono tokens (CSS variables in `app/globals.css`, light-only for print accuracy)**
 ```css
 :root{
-  --paper:#F4EFE6; --ink:#141414; --muted:#6B6458;
-  --terracotta:#B5431A; --cobalt:#1F3FFF; --sand:#F2D98A;
+  --canvas:#F7F5F0; --surface:#FFFFFF; --ink:#111111; --muted-ink:#6B6862;
+  --border:#E5E0D6; --chrome:#0B0B0B; --chrome-text:#F7F4EC; --chrome-muted:#B8B2A7;
+  --terracotta:#B5431A; --terracotta-strong:#8F2E10; --accent-soft:#F3E3DA;
+  --cobalt:#1F3FFF; --sand:#F2D98A;
+  --success:#167A4B; --warning:#9A5B00; --danger:#B3261E;
   --radius-lg:24px; --radius-pill:999px;
 }
-@media (prefers-color-scheme: dark){ :root{ --paper:#14120F; --ink:#F4EFE6; --muted:#A39B8C; } }
 ```
+*Intentionally light-only (see `DECISIONS.md` 2026-12-20): keeping the studio canvas warm paper ensures users judge real print contrast accurately. Dark `#0B0B0B` chrome is reserved for the featured Pro pricing card, conversion CTA band, and footer.*
 
 **Look and feel**
-- Minimal top nav: logo left, links (Create, Gallery, Pricing), one black pill CTA right.
-- Hero: very large, tight-tracking sans headline ("QR codes worth scanning."), short subtext, two buttons ("Make yours", "See styles"), and a big rounded (24px) block with a **halftone graphic generated in code**.
+- Minimal sticky top nav: logo left, links (Create, Gallery, Pricing, FAQ), one `#0B0B0B` pill CTA right (`Open Studio`).
+- Hero: two-tone tight-tracking sans headline ("QR codes worth scanning. / Pay once, print forever."), inline URL input pill (`[ yoursite.com ] [ Preview QR → ]`), and a crisp code-generated specimen (`buildRenderPlan()` + `.bg-halftone` + `.bg-grain`; no Three.js).
 - Halftone utility: `background: radial-gradient(circle, var(--ink) 0.8px, transparent 1.2px) 0 0 / 6px 6px;` layered with `mix-blend-mode: multiply` over a flat color block.
 - Grain: inline SVG `feTurbulence` as a data-URI overlay at ~6-10% opacity.
-- Footer: full-width illustration (CSS/SVG pixel cloud or line mountains) with link columns over it. Create it with code; do not use third-party images.
-- Buttons: black pill, white text; secondary: outlined pill. Cards: 1px border, 24px radius, no heavy shadows.
-- Fully responsive, light and dark mode, visible focus rings, `prefers-reduced-motion` respected.
+- Footer: dark `#0B0B0B` ink band with SVG line-mountain/horizon artwork, link columns, USD Adaptive Currency disclosure, and browser-privacy note. Created in code; zero third-party images.
+- Buttons: `#0B0B0B` pill, `#F7F4EC` text; secondary: outlined `#E5E0D6` pill. Cards: `1px` `#E5E0D6` border, `20–24px` radius, hairline elevation.
+- Motion: `motion` (Framer Motion) for subtle hover/reveal transitions only, wrapped in `<MotionConfig reducedMotion="user">`.
+- Fully responsive (zero horizontal scroll), visible `#B5431A` focus rings, WCAG AA `>= 4.5:1` contrast across all text tokens (use `#8F2E10` on `#F3E3DA`).
 
 **Do not copy any reference screenshots or images.** Recreate the *style* only.
 

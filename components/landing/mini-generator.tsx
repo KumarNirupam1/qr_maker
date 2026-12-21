@@ -15,19 +15,21 @@ function MiniWorkbenchLoading() {
       aria-busy="true"
       aria-label="Loading live studio…"
       role="status"
-      className="grid gap-5 rounded-[28px] border border-border bg-background/85 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:p-6"
+      className="glass grid gap-4 rounded-[2.1rem] p-3 sm:p-4 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]"
     >
-      <div className="min-h-[360px] rounded-2xl border border-border bg-card/60 p-5 sm:p-6">
-        <div className="h-4 w-28 rounded-full bg-muted motion-safe:animate-pulse" />
-        <div className="mt-4 h-12 w-full rounded-full bg-muted/70 motion-safe:animate-pulse" />
-        <div className="mt-6 flex gap-2">
-          <div className="h-9 w-32 rounded-full bg-muted/70 motion-safe:animate-pulse" />
-          <div className="h-9 w-32 rounded-full bg-muted/70 motion-safe:animate-pulse" />
+      <div className="min-h-[360px] rounded-[1.6rem] border border-white/85 bg-white/65 p-5 sm:p-7">
+        <div className="h-4 w-28 rounded-full bg-qora-soft motion-safe:animate-pulse" />
+        <div className="mt-4 h-5 w-48 rounded-full bg-qora-soft/80 motion-safe:animate-pulse" />
+        <div className="mt-6 h-12 w-full rounded-full bg-qora-soft/70 motion-safe:animate-pulse" />
+        <div className="mt-5 flex gap-2">
+          <div className="h-10 w-28 rounded-full bg-qora-soft/70 motion-safe:animate-pulse" />
+          <div className="h-10 w-28 rounded-full bg-qora-soft/70 motion-safe:animate-pulse" />
+          <div className="h-10 w-28 rounded-full bg-qora-soft/70 motion-safe:animate-pulse" />
         </div>
       </div>
-      <div className="flex flex-col rounded-2xl border border-border bg-card p-4 sm:p-5">
-        <div className="h-3 w-24 rounded-full bg-muted motion-safe:animate-pulse" />
-        <div className="mt-3 aspect-square w-full rounded-xl bg-muted/60 motion-safe:animate-pulse" />
+      <div className="flex flex-col rounded-[1.6rem] border border-white/85 bg-white/70 p-4 sm:p-5">
+        <div className="h-3 w-24 rounded-full bg-qora-soft motion-safe:animate-pulse" />
+        <div className="mt-3 aspect-square w-full rounded-[1.3rem] bg-qora-soft/60 motion-safe:animate-pulse" />
       </div>
     </div>
   );
@@ -35,25 +37,34 @@ function MiniWorkbenchLoading() {
 
 export function MiniGenerator() {
   return (
-    <section
-      id="try"
-      className="scroll-mt-20 border-y border-border/70 bg-card/40"
-    >
-      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-        <div className="max-w-2xl">
-          <p className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
-            Live mini studio
-          </p>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            A real QR, before you commit to anything.
-          </h2>
-          <p className="mt-3 text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Type a link, pick a texture, and watch the same scan check the full
-            studio uses run right here. No account. Nothing leaves your browser.
+    <section id="try" className="relative scroll-mt-24 overflow-hidden py-20 sm:py-24">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-1/2 -z-10 h-[34rem] w-[56rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(155,216,255,0.28),rgba(246,182,221,0.18)_42%,transparent_70%)] blur-2xl"
+      />
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+          <div className="max-w-2xl">
+            <p className="font-mono text-[10px] font-medium tracking-[0.22em] text-qora-strong uppercase">
+              Live mini studio
+            </p>
+            <h2 className="mt-3 font-display text-4xl leading-[1.02] font-semibold tracking-[-0.045em] text-balance text-ink sm:text-5xl">
+              A real QR, before you
+              <span className="text-gradient"> commit to anything.</span>
+            </h2>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
+              Type a link, pick a style, and watch the same four-pass ScanCheck
+              the full studio uses run right here. No account. Nothing leaves
+              your browser.
+            </p>
+          </div>
+          <p className="hidden items-center gap-2 rounded-full border border-white/80 bg-white/65 px-4 py-2 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur-xl lg:inline-flex">
+            <span className="size-1.5 rounded-full bg-success" />
+            Scan-verified as you type
           </p>
         </div>
 
-        <div className="mt-8">
+        <div className="mt-9">
           <Suspense fallback={<MiniWorkbenchLoading />}>
             <MiniWorkbenchWithPresets />
           </Suspense>

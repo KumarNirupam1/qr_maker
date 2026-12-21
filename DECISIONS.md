@@ -96,6 +96,16 @@ Log every meaningful product, business, or technical decision here with date and
 
 ## 2026-12-15 — Frames, Share Links, SVG & Two-Size PNG Export (Step 10)
 
+## 2026-12-20 — Studio Mono Design System Verified (Supersedes Dark Mode & Redesign Draft Leftovers)
+
+- **Theme:** Locked **Studio Mono** warm **light-only** palette for accurate print-contrast judgment: canvas `#F7F5F0`, ink `#111111`, muted `#6B6862`, hairline border `#E5E0D6`, selective dark chrome `#0B0B0B` (`#F7F4EC` / `#B8B2A7` text), terracotta accent `#B5431A`, and accessible soft-chip text `#8F2E10` on `#F3E3DA` (all text tokens verified >= 4.5:1 WCAG AA; `#B5431A` on `#F3E3DA` measured 4.44:1 and was darkened to `#8F2E10`). Removed `@media (prefers-color-scheme: dark)` intentionally for print-color fidelity; dark surfaces are limited to the featured Pro pricing card, conversion band, and footer.
+- **Reference synthesis:** Adopted warm editorial hairlines, side-by-side comparison, and spec matrix from `lanesmac.com`; two-tone headline, 3-stat strip, and tabbed use-case showcase from `lumaring.app`; high-contrast featured pricing card, split FAQ, and dark conversion footer from `joinvalley.co/pricing`; and inline URL hero pill + 3-step visual cards from `scrolllaunch.com`. Dropped all unrelated Mac leftovers (`⌥`, Mac compatibility, Mac directory badges, permissions FAQ), fake placeholder testimonials, and third-party logos/screenshots.
+- **Featured tier & pricing bug fix:** **Pro Pack ($12)** uses the dark `#0B0B0B` featured anchor card on `/pricing` (Free $0 outline, Kit $29 warm card). Fixed the live `₹12 / ₹29` pricing mismatch by removing the INR/USD toggle from `/pricing` and `pricing-teaser.tsx` and pinning checkout route currency to `"usd"`.
+- **Free proof visibility:** Free users always retain the **watermarked 800px proof PNG**; paid exports (1024/2048 PNG, SVG, PDF, print kits) remain visible with lock/upgrade cues rather than hidden.
+- **Gallery layout & motion:** Keep the 6-preset gallery as a 3×2 CSS grid on desktop (glanceable comparison) with horizontal scroll/snap on mobile. Use **`motion` (Framer Motion)** strictly for subtle hover/reveal transitions wrapped in `<MotionConfig reducedMotion="user">`. **Do not add Three.js**; keep zero-JS CSS `.bg-halftone`, `.bg-grain`, and `.bg-grid-paper` utilities for Lighthouse 90+.
+
+---
+
 ## 2026-12-20 — USD‑only pricing, Adaptive Currency, three‑tier matrix & upgrade
 
 - **Website prices USD only**: Free $0, Pro Pack $12, Business Print Kit $29. No ₹/INR toggle, no country detection.

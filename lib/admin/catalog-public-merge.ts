@@ -39,6 +39,13 @@ const PAYLOAD_LABELS: Record<PayloadType, string> = {
 };
 
 const BUILT_IN_TEMPLATE_IDS = new Set(CATALOG_TEMPLATES.map((template) => template.id));
+const LOCKED_PRESET_IDS = new Set([
+  "violet-bloom",
+  "mono-pop",
+  "lagoon-blue",
+  "rose-pop",
+  "grove-green",
+]);
 
 function buildManagedCard(
   row: PublicManagedCatalogRow,
@@ -217,6 +224,9 @@ export function buildPublicStylePresets(
       continue;
     }
     const slug = row.snapshot.slug;
+    if (LOCKED_PRESET_IDS.has(slug)) {
+      continue;
+    }
     if (row.status === "archived") {
       if (staticIds.has(slug)) {
         hidden.add(slug);

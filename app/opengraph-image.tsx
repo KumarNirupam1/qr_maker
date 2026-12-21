@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "QR Studio — QR codes worth scanning";
+export const alt = "Qora — QR codes that look like your brand";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -16,100 +16,151 @@ export default function OpenGraphImage() {
           overflow: "hidden",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: "68px 76px",
-          color: "#141414",
-          backgroundColor: "#f4efe6",
+          padding: "64px 76px",
+          color: "#17122b",
+          backgroundColor: "#f7f6ff",
           backgroundImage:
-            "radial-gradient(circle, rgba(20,20,20,0.12) 1px, transparent 1.5px)",
-          backgroundSize: "16px 16px",
+            "radial-gradient(circle at 12% 8%, rgba(109,74,255,0.28), transparent 44%), radial-gradient(circle at 88% 18%, rgba(155,216,255,0.62), transparent 42%), radial-gradient(circle at 62% 100%, rgba(244,168,255,0.5), transparent 46%)",
         }}
       >
         <div
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 14,
-            fontSize: 22,
-            fontWeight: 700,
-            letterSpacing: 4,
+            justifyContent: "space-between",
           }}
         >
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <div
+              style={{
+                display: "flex",
+                width: 48,
+                height: 48,
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: 16,
+                color: "#ffffff",
+                backgroundColor: "#5b3df5",
+                fontSize: 30,
+                fontWeight: 700,
+              }}
+            >
+              Q
+            </div>
+            <div
+              style={{
+                display: "flex",
+                fontSize: 32,
+                fontWeight: 700,
+                letterSpacing: -1,
+              }}
+            >
+              Qora
+            </div>
+          </div>
           <div
             style={{
               display: "flex",
-              width: 42,
-              height: 42,
               alignItems: "center",
-              justifyContent: "center",
-              borderRadius: 12,
-              color: "#f4efe6",
-              backgroundColor: "#141414",
-              fontSize: 28,
-              letterSpacing: 0,
+              borderRadius: 999,
+              border: "1px solid rgba(255,255,255,0.9)",
+              backgroundColor: "rgba(255,255,255,0.62)",
+              padding: "12px 22px",
+              fontSize: 16,
+              fontWeight: 600,
+              letterSpacing: 2,
+              color: "#5b3df5",
             }}
           >
-            Q
+            STATIC QR · ECC H · 0 UPLOADS
           </div>
-          QR STUDIO
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
           <div
             style={{
               display: "flex",
-              color: "#8f2e10",
+              color: "#5b3df5",
               fontSize: 20,
               fontWeight: 700,
               letterSpacing: 5,
             }}
           >
-            DESIGN · PRINT · SCAN
+            DESIGN · SCANCHECK · PRINT
           </div>
           <div
             style={{
               display: "flex",
-              maxWidth: 970,
-              fontSize: 78,
+              maxWidth: 1000,
+              fontSize: 86,
               fontWeight: 700,
-              lineHeight: 1.05,
+              lineHeight: 1.02,
               letterSpacing: -4,
             }}
           >
-            QR codes worth scanning.
+            QR codes that look like your brand.
           </div>
           <div
             style={{
               display: "flex",
-              fontSize: 26,
-              color: "#514b43",
+              maxWidth: 820,
+              fontSize: 28,
+              lineHeight: 1.35,
+              color: "#5e5878",
             }}
           >
-            Art-directed static QR codes, checked in your browser.
+            Art-directed static codes, scan-tested four ways in your browser.
+            Pay once when you print.
           </div>
         </div>
-        <div
-          style={{
-            display: "flex",
-            alignSelf: "flex-start",
-            border: "2px solid #141414",
-            borderRadius: 999,
-            padding: "11px 20px",
-            fontSize: 16,
-            fontWeight: 700,
-            letterSpacing: 2,
-          }}
-        >
-          SCAN CHECK INCLUDED
+
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          {["Four-pass ScanCheck", "Clean PNG · SVG · PDF", "Own it forever"].map(
+            (label) => (
+              <div
+                key={label}
+                style={{
+                  display: "flex",
+                  borderRadius: 999,
+                  backgroundColor: "rgba(255,255,255,0.72)",
+                  padding: "12px 20px",
+                  fontSize: 18,
+                  fontWeight: 600,
+                  color: "#2b1d5c",
+                }}
+              >
+                {label}
+              </div>
+            ),
+          )}
         </div>
+
         <div
           style={{
             display: "flex",
             position: "absolute",
-            width: 220,
-            height: 220,
-            right: -56,
-            top: -56,
-            border: "32px solid rgba(181,67,26,0.2)",
-            borderRadius: "50%",
+            width: 300,
+            height: 300,
+            right: -70,
+            top: 132,
+            borderRadius: 72,
+            border: "1px solid rgba(255,255,255,0.9)",
+            backgroundColor: "rgba(255,255,255,0.34)",
+            transform: "rotate(14deg)",
+          }}
+        />
+        <div
+          style={{
+            display: "flex",
+            position: "absolute",
+            width: 214,
+            height: 214,
+            right: 38,
+            top: 262,
+            borderRadius: 58,
+            border: "1px solid rgba(255,255,255,0.9)",
+            backgroundColor: "rgba(109,74,255,0.16)",
+            transform: "rotate(-9deg)",
           }}
         />
       </div>

@@ -1,5 +1,5 @@
 export const PDF_PRINT_DPI = 300;
-export const PDF_DEFAULT_TITLE = "QR Studio";
+export const PDF_DEFAULT_TITLE = "Qora";
 
 export type PdfImageFilter = "FlateDecode";
 
@@ -165,7 +165,7 @@ export function buildPdfFromImage({
   startObject(6);
   push(
     encodeAscii(
-      `<< /Title (${escapePdfText(title)}) /Producer (QR Studio) >>\n`,
+      `<< /Title (${escapePdfText(title)}) /Producer (Qora) >>\n`,
     ),
   );
   endObject();
