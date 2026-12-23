@@ -211,10 +211,7 @@ export async function compressRgbForPdf(
   }
 }
 
-export async function downloadCanvasAsPdf(
-  canvas: HTMLCanvasElement,
-  filename = "qr-studio.pdf",
-): Promise<void> {
+export async function buildCanvasPdf(canvas: HTMLCanvasElement): Promise<Blob> {
   const context = canvas.getContext("2d");
 
   if (!context) {
@@ -232,7 +229,14 @@ export async function downloadCanvasAsPdf(
     dpi: PDF_PRINT_DPI,
     title: PDF_DEFAULT_TITLE,
   });
-  const blob = new Blob([toArrayBuffer(pdf)], { type: "application/pdf" });
+  return new Blob([toArrayBuffer(pdf)], { type: "application/pdf" });
+}
+
+export async function downloadCanvasAsPdf(
+  canvas: HTMLCanvasElement,
+  filename = "qr-studio.pdf",
+): Promise<void> {
+  const blob = await buildCanvasPdf(canvas);
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
 

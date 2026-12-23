@@ -21,7 +21,7 @@ function makeSettings(patch: Partial<StyleSettings>): StyleSettings {
 }
 
 describe("texture presets", () => {
-  it("ships all six spec presets with texture settings", () => {
+  it("ships the spec presets and curated studio presets with texture settings", () => {
     expect(STYLE_PRESETS.map((preset) => preset.id)).toEqual([
       "terracotta-riso",
       "cobalt-statue",
@@ -29,6 +29,11 @@ describe("texture presets", () => {
       "himalaya-dusk",
       "thar-sunset",
       "pixel-cloud",
+      "violet-bloom",
+      "mono-pop",
+      "lagoon-blue",
+      "rose-pop",
+      "grove-green",
     ]);
     expect(new Set(STYLE_PRESETS.map((preset) => preset.moduleShape))).toEqual(
       new Set(["halftone", "hatch", "rounded", "dot", "pixel"]),
@@ -126,6 +131,42 @@ describe("texture module rendering", () => {
       }
       expect(primitive.d.startsWith("M")).toBe(true);
       expect(primitive.d.endsWith("Z")).toBe(true);
+    }
+  });
+
+  it("renders circuit modules as nodes joined by thin traces", () => {
+    const qr = createQrCode(PAYLOAD);
+    const settings = makeSettings({
+      moduleShape: "circuit",
+      finderShape: "square",
+      grain: 0,
+    });
+    const plan = buildRenderPlan(qr, settings);
+    const rects = plan.primitives.filter(
+      (primitive) => primitive.t === "rect",
+    );
+    const nodes = rects.filter(
+      (primitive) =>
+        primitive.t === "rect" &&
+        Math.abs(primitive.w - plan.cellSize * 0.68) < 0.01 &&
+        primitive.w === primitive.h,
+    );
+    const traces = rects.filter(
+      (primitive) =>
+        primitive.t === "rect" &&
+        ((Math.abs(primitive.h - plan.cellSize * 0.3) < 0.01 &&
+          Math.abs(primitive.w - plan.cellSize) < 0.01) ||
+          (Math.abs(primitive.w - plan.cellSize * 0.3) < 0.01 &&
+            Math.abs(primitive.h - plan.cellSize) < 0.01)),
+    );
+
+    expect(nodes.length).toBeGreaterThan(0);
+    expect(traces.length).toBeGreaterThan(0);
+    for (const trace of traces) {
+      if (trace.t !== "rect") {
+        continue;
+      }
+      expect(trace.radius).toBeGreaterThan(0);
     }
   });
 

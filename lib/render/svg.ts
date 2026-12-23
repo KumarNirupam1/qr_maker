@@ -117,8 +117,12 @@ export function buildSvgMarkup(plan: RenderPlan): string {
     }
 
     if (primitive.t === "text") {
+      const rotation = primitive.rotation
+        ? ` transform="rotate(${formatNumber(primitive.rotation)} ${formatNumber(primitive.x)} ${formatNumber(primitive.y)})"`
+        : "";
+      const opacity = primitive.opacity === undefined ? "" : ` opacity="${formatNumber(primitive.opacity)}"`;
       elements.push(
-        `<text x="${formatNumber(primitive.x)}" y="${formatNumber(primitive.y)}" text-anchor="${primitive.anchor}" dominant-baseline="central" font-family="${escapeXml(primitive.fontFamily)}" font-size="${formatNumber(primitive.fontSize)}" font-weight="${formatNumber(primitive.fontWeight)}" fill="${escapeXml(primitive.fill)}">${escapeXml(primitive.text)}</text>`,
+        `<text x="${formatNumber(primitive.x)}" y="${formatNumber(primitive.y)}" text-anchor="${primitive.anchor}" dominant-baseline="central" font-family="${escapeXml(primitive.fontFamily)}" font-size="${formatNumber(primitive.fontSize)}" font-weight="${formatNumber(primitive.fontWeight)}" fill="${escapeXml(primitive.fill)}"${rotation}${opacity}>${escapeXml(primitive.text)}</text>`,
       );
       continue;
     }
@@ -145,7 +149,7 @@ export function buildSvgMarkup(plan: RenderPlan): string {
       }
 
       elements.push(
-        `<image href="${escapeXml(primitive.dataUrl)}" x="${formatNumber(primitive.x)}" y="${formatNumber(primitive.y)}" width="${formatNumber(primitive.w)}" height="${formatNumber(primitive.h)}" preserveAspectRatio="xMidYMid slice"${clipAttribute}/>`,
+        `<image href="${escapeXml(primitive.dataUrl)}" x="${formatNumber(primitive.x)}" y="${formatNumber(primitive.y)}" width="${formatNumber(primitive.w)}" height="${formatNumber(primitive.h)}" preserveAspectRatio="xMidYMid slice"${clipAttribute}${primitive.opacity === undefined ? "" : ` opacity="${formatNumber(primitive.opacity)}"`}/>`,
       );
     }
   }

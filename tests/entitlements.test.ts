@@ -55,11 +55,12 @@ describe("plan entitlements", () => {
     expect(getPngExportSizes("free")).toEqual([FREE_PROOF_SIZE]);
     expect(getDefaultPngSize("free")).toBe(FREE_PROOF_SIZE);
     expect(canExportFormat("free", "png")).toBe(true);
+    expect(canExportFormat("free", "jpg")).toBe(false);
     expect(canExportFormat("free", "svg")).toBe(false);
     expect(canExportFormat("free", "pdf")).toBe(false);
   });
 
-  it("gives paid plans clean PNG, SVG, and PDF exports", () => {
+  it("gives paid plans clean PNG, JPG, SVG, and PDF exports", () => {
     for (const plan of ["pro", "kit"] as const) {
       const entitlements = getPlan(plan);
 
@@ -71,12 +72,16 @@ describe("plan entitlements", () => {
       expect(getPngExportSizes(plan)).toEqual([1024, 2048]);
       expect(getDefaultPngSize(plan)).toBe(2048);
       expect(canExportFormat(plan, "png")).toBe(true);
+      expect(canExportFormat(plan, "jpg")).toBe(true);
       expect(canExportFormat(plan, "svg")).toBe(true);
       expect(canExportFormat(plan, "pdf")).toBe(true);
     }
 
     expect(getPlan("kit").printKits).toBe(true);
     expect(getPlan("pro").printKits).toBe(false);
+    expect(getPlan("kit").fullCatalog).toBe(true);
+    expect(getPlan("pro").fullCatalog).toBe(false);
+    expect(getPlan("free").fullCatalog).toBe(false);
   });
 
   it("falls back to free for invalid or missing plan values", () => {

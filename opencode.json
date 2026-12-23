@@ -3,5 +3,17 @@
   "plugin": ["@dodopayments/opencode-plugin"],
   "skills": {
     "paths": ["node_modules/@dodopayments/opencode-plugin/skills"]
+  },
+  "providers": {
+    "groq": {
+      "models": {
+        "openai/gpt-oss-120b": {
+          "limit": { "context": 8000, "input": 6500, "output": 1500 }
+        },
+        "qwen/qwen3.8-27b": {
+          "limit": { "context": 8000, "input": 6500, "output": 1500 }
+        }
+      }
+    }
   }
 }

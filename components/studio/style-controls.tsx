@@ -13,11 +13,12 @@ import type { Fill, FinderShape, ModuleShape } from "@/types";
 
 const MODULE_SHAPES: { value: ModuleShape; label: string }[] = [
   { value: "square", label: "Square" },
-  { value: "rounded", label: "Rounded" },
+  { value: "rounded", label: "Connected" },
   { value: "dot", label: "Dot" },
   { value: "halftone", label: "Halftone" },
   { value: "pixel", label: "Pixel" },
   { value: "hatch", label: "Hatch" },
+  { value: "circuit", label: "Circuit" },
 ];
 
 const FINDER_SHAPES: { value: FinderShape; label: string }[] = [
@@ -145,7 +146,7 @@ export function StyleControls({
               style the code manually.
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid max-h-40 grid-cols-2 gap-1.5 overflow-y-auto p-0.5">
               {presets.map((preset) => {
                 const active = activePresetId === preset.id;
                 return (

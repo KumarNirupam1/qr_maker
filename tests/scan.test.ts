@@ -4,6 +4,7 @@ import {
   CATALOG_TEMPLATES,
   resolveTemplateSettings,
 } from "@/lib/catalog";
+import { FRAME_COLLECTION } from "@/lib/frame-collection";
 import { evaluateFillContrast, parseHexColor } from "@/lib/contrast";
 import { DEFAULT_SETTINGS, getPresetStyle, STYLE_PRESETS } from "@/lib/presets";
 import { createQrCode } from "@/lib/qr";
@@ -266,6 +267,55 @@ describe("scan check & jsQR decoding", () => {
     }
   });
 
+  it("decodes circuit modules across full, 50%, 25%, and blurred scales", () => {
+    const text = "https://qora.example/circuit-scan";
+    const qr = createQrCode(text);
+    const settings: StyleSettings = {
+      ...DEFAULT_SETTINGS,
+      text,
+      size: 512,
+      moduleShape: "circuit",
+      finderShape: "rounded",
+      fill: { kind: "gradient", colors: ["#3b1d8f", "#6d4aff"], angle: 45 },
+    };
+    const plan = buildRenderPlan(qr, settings);
+    const fullBuf = rasterizePlanToRgba(plan, 1);
+    const buf50 = rasterizePlanToRgba(plan, 0.5);
+    const buf25 = rasterizePlanToRgba(plan, 0.25);
+    const blurred = blurRgba(fullBuf.data, fullBuf.width, fullBuf.height);
+
+    const fullDecoded = decodeRgbaBuffer(
+      fullBuf.data,
+      fullBuf.width,
+      fullBuf.height,
+    );
+    const decoded50 = decodeRgbaBuffer(buf50.data, buf50.width, buf50.height);
+    const decoded25 = decodeRgbaBuffer(buf25.data, buf25.width, buf25.height);
+    const decodedBlur = decodeRgbaBuffer(
+      blurred,
+      fullBuf.width,
+      fullBuf.height,
+    );
+
+    expect(fullDecoded).toBe(text);
+    expect(decoded50).toBe(text);
+    expect(decoded25).toBe(text);
+    expect(decodedBlur).toBe(text);
+
+    const result = evaluateScanStatus({
+      fullDecoded,
+      expectedText: text,
+      scale50Ok: decoded50 === text,
+      scale25Ok: decoded25 === text,
+      blurOk: decodedBlur === text,
+      contrast: evaluateFillContrast(settings.fill, settings.background),
+      hasLogo: false,
+      grain: settings.grain,
+    });
+
+    expect(result.status).toBe("passed");
+  });
+
   it("keeps a free watermarked proof scannable", () => {
     const text = "https://qrstudio.in/free-proof";
     const qr = createQrCode(text);
@@ -280,6 +330,30 @@ describe("scan check & jsQR decoding", () => {
     );
     const buf = rasterizePlanToRgba(plan, 1);
 
+    expect(decodeRgbaBuffer(buf.data, buf.width, buf.height)).toBe(text);
+  });
+
+  it("keeps a free proof with the center Qora mark scannable", () => {
+    const text = "https://qora.example/free-proof";
+    const qr = createQrCode(text);
+    const plan = buildRenderPlan(
+      qr,
+      {
+        ...DEFAULT_SETTINGS,
+        text,
+        size: 800,
+      },
+      { proofWatermark: true, proofCenterMark: true },
+    );
+
+    expect(
+      plan.primitives.some(
+        (primitive) =>
+          primitive.t === "image" && primitive.dataUrl === "/brand/qora-mark.png",
+      ),
+    ).toBe(true);
+
+    const buf = rasterizePlanToRgba(plan, 1);
     expect(decodeRgbaBuffer(buf.data, buf.width, buf.height)).toBe(text);
   });
 
@@ -374,6 +448,62 @@ describe("scan check & jsQR decoding", () => {
       expect(decoded, kind).toBe(text);
     }
   });
+
+  it("decodes every unified frame collection design across full, 50%, 25%, and blurred scales", () => {
+    const text = "https://qrstudio.in/frame-collection";
+    const qr = createQrCode(text);
+
+    for (const design of FRAME_COLLECTION) {
+      const settings: StyleSettings = {
+        ...DEFAULT_SETTINGS,
+        text,
+        size: 1024,
+        grain: 0,
+        frame: {
+          kind: design.id,
+          label: design.defaultLabel,
+          labelColor: design.labelColor,
+        },
+      };
+      const plan = buildRenderPlan(qr, settings);
+      const fullBuf = rasterizePlanToRgba(plan, 1);
+      const buf50 = rasterizePlanToRgba(plan, 0.5);
+      const buf25 = rasterizePlanToRgba(plan, 0.25);
+      const blurred = blurRgba(fullBuf.data, fullBuf.width, fullBuf.height);
+
+      const fullDecoded = decodeRgbaBuffer(
+        fullBuf.data,
+        fullBuf.width,
+        fullBuf.height,
+      );
+      const decoded50 = decodeRgbaBuffer(buf50.data, buf50.width, buf50.height);
+      const decoded25 = decodeRgbaBuffer(buf25.data, buf25.width, buf25.height);
+      const decodedBlur = decodeRgbaBuffer(
+        blurred,
+        fullBuf.width,
+        fullBuf.height,
+      );
+
+      expect(fullDecoded, `${design.id} (full)`).toBe(text);
+      expect(decoded50, `${design.id} (50%)`).toBe(text);
+      expect(decoded25, `${design.id} (25%)`).toBe(text);
+      expect(decodedBlur, `${design.id} (blur)`).toBe(text);
+
+      const result = evaluateScanStatus({
+        fullDecoded,
+        expectedText: text,
+        scale50Ok: decoded50 === text,
+        scale25Ok: decoded25 === text,
+        blurOk: decodedBlur === text,
+        contrast: evaluateFillContrast(settings.fill, settings.background),
+        hasLogo: false,
+        grain: settings.grain,
+      });
+
+      expect(result.status, `${design.id} status`).toBe("passed");
+      expect(result.contrastRatio, `${design.id} contrast`).toBeGreaterThanOrEqual(4);
+    }
+  }, 60_000);
 
   it("passes ScanCheck for every catalog template across all scales and blur", () => {
     for (const template of CATALOG_TEMPLATES) {

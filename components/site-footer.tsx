@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowUpRight, QrCode, Sparkles, X } from "lucide-react";
@@ -52,6 +52,20 @@ const CHARMS: readonly Charm[] = [
   { kind: "qr", className: "right-[7%] top-[42%]", rotate: -8, delay: 0.5 },
   { kind: "sparkle", className: "left-[54%] top-[64%]", rotate: 0, delay: 0.7 },
 ];
+
+const COPYRIGHT_YEAR_FALLBACK = 2026;
+
+function subscribeYear() {
+  return () => {};
+}
+
+function getClientYear() {
+  return new Date().getFullYear();
+}
+
+function getServerYear() {
+  return COPYRIGHT_YEAR_FALLBACK;
+}
 
 function CharmTile({ charm }: { charm: Charm }) {
   const reduceMotion = useReducedMotion();
@@ -114,7 +128,7 @@ function CharmTile({ charm }: { charm: Charm }) {
 
 export function SiteFooter({ withArt = false }: SiteFooterProps) {
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [year, setYear] = useState(new Date().getFullYear());
+  const year = useSyncExternalStore(subscribeYear, getClientYear, getServerYear);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -138,10 +152,6 @@ export function SiteFooter({ withArt = false }: SiteFooterProps) {
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [aboutOpen]);
-
-  useEffect(() => {
-    setYear(new Date().getFullYear());
-  }, []);
 
   return (
     <>

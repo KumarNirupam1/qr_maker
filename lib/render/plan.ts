@@ -1,6 +1,9 @@
 import type { QRCode } from "qrcode";
 
+import { getFrameCollectionDesign } from "@/lib/frame-collection";
+import { addCollectionFrameBase } from "@/lib/render/frames";
 import type {
+  ClassicFrameKind,
   Fill,
   FinderShape,
   FrameOptions,
@@ -49,6 +52,7 @@ export type RenderPrimitive =
       h: number;
       clip: LogoOptions["shape"];
       radius?: number;
+      opacity?: number;
     }
   | {
       t: "text";
@@ -60,6 +64,8 @@ export type RenderPrimitive =
       fontFamily: string;
       fill: string;
       anchor: "start" | "middle" | "end";
+      opacity?: number;
+      rotation?: number;
     };
 
 export interface RenderPlan {
@@ -95,7 +101,7 @@ const HATCH_DIAGONAL_BANDS: readonly [number, number][] = [
 ];
 
 const FRAME_SPACING: Record<
-  Exclude<FrameOptions["kind"], "none">,
+  Exclude<ClassicFrameKind, "none">,
   { side: number; top: number; bottom: number }
 > = {
   card: { side: 2.2, top: 2.2, bottom: 5.4 },
@@ -108,13 +114,22 @@ const FRAME_SPACING: Record<
 
 const FRAME_FONT_FAMILY = "Geist, ui-sans-serif, system-ui, sans-serif";
 
-export const PROOF_WATERMARK_TITLE = "QR STUDIO · FREE PREVIEW";
+export const PROOF_WATERMARK_TITLE = "Qora · Free proof";
 export const PROOF_WATERMARK_SUBTITLE =
   "800px watermarked proof · clean files after purchase";
 
 export interface BuildRenderPlanOptions {
   proofWatermark?: boolean;
+  proofCenterMark?: boolean;
+  previewWatermark?: boolean;
 }
+
+const PROOF_MARK: LogoOptions = {
+  dataUrl: "/brand/qora-mark.png",
+  scale: 0.12,
+  padding: 0.4,
+  shape: "rounded",
+};
 
 interface FrameSpacing {
   side: number;
@@ -141,7 +156,12 @@ function getFrameSpacing(
     return { side: 0, top: 0, bottom: 0 };
   }
 
-  return FRAME_SPACING[frame.kind];
+  const collectionDesign = getFrameCollectionDesign(frame.kind);
+  if (collectionDesign) {
+    return collectionDesign.spacing;
+  }
+
+  return FRAME_SPACING[frame.kind as Exclude<ClassicFrameKind, "none">];
 }
 
 function computeLayout(
@@ -367,6 +387,8 @@ interface ModuleContext {
   column: number;
   moduleCount: number;
   halftoneStrength: number;
+  connectRight?: boolean;
+  connectDown?: boolean;
 }
 
 function addModule(primitives: RenderPrimitive[], context: ModuleContext) {
@@ -393,6 +415,12 @@ function addModule(primitives: RenderPrimitive[], context: ModuleContext) {
         radius: cellSize * 0.35,
         fill,
       });
+      if (context.connectRight) {
+        primitives.push({ t: "rect", x: x + cellSize / 2, y: y + cellSize * 0.18, w: cellSize, h: cellSize * 0.64, fill });
+      }
+      if (context.connectDown) {
+        primitives.push({ t: "rect", x: x + cellSize * 0.18, y: y + cellSize / 2, w: cellSize * 0.64, h: cellSize, fill });
+      }
       return;
     case "dot":
       primitives.push({
@@ -441,6 +469,42 @@ function addModule(primitives: RenderPrimitive[], context: ModuleContext) {
         if (d) {
           primitives.push({ t: "path", d, fill });
         }
+      }
+      return;
+    }
+    case "circuit": {
+      const node = cellSize * 0.68;
+      const trace = cellSize * 0.3;
+      primitives.push({
+        t: "rect",
+        x: x + (cellSize - node) / 2,
+        y: y + (cellSize - node) / 2,
+        w: node,
+        h: node,
+        radius: node * 0.22,
+        fill,
+      });
+      if (context.connectRight) {
+        primitives.push({
+          t: "rect",
+          x: x + cellSize / 2,
+          y: y + (cellSize - trace) / 2,
+          w: cellSize,
+          h: trace,
+          radius: trace / 2,
+          fill,
+        });
+      }
+      if (context.connectDown) {
+        primitives.push({
+          t: "rect",
+          x: x + (cellSize - trace) / 2,
+          y: y + cellSize / 2,
+          w: trace,
+          h: cellSize,
+          radius: trace / 2,
+          fill,
+        });
       }
       return;
     }
@@ -587,6 +651,12 @@ function addFrameBasePrimitives(
   settings: StyleSettings,
 ) {
   if (frame.kind === "none") {
+    return;
+  }
+
+  const collectionDesign = getFrameCollectionDesign(frame.kind);
+  if (collectionDesign) {
+    addCollectionFrameBase(primitives, collectionDesign, layout, settings);
     return;
   }
 
@@ -872,6 +942,7 @@ function addFrameLabelPrimitive(
     return;
   }
 
+  const isCollectionFrame = getFrameCollectionDesign(frame.kind) !== undefined;
   const isPrintLayout =
     frame.kind === "counter-card" ||
     frame.kind === "table-tent" ||
@@ -887,7 +958,11 @@ function addFrameLabelPrimitive(
   const fitFontSize =
     availableWidth / (Math.max(1, label.length) * 0.58);
   const fontSize = Math.max(8, Math.min(maxFontSize, fitFontSize));
-  const labelColor = frame.labelColor?.trim() || firstFillColor(settings.fill);
+  const collectionDesign = getFrameCollectionDesign(frame.kind);
+  const labelColor =
+    frame.labelColor?.trim() ||
+    collectionDesign?.labelColor ||
+    firstFillColor(settings.fill);
 
   primitives.push({
     t: "text",
@@ -898,7 +973,7 @@ function addFrameLabelPrimitive(
       bottomSpace * (isPrintLayout ? 0.62 : 0.6),
     text: label,
     fontSize,
-    fontWeight: isPrintLayout ? 700 : 600,
+    fontWeight: isPrintLayout || isCollectionFrame ? 700 : 600,
     fontFamily: FRAME_FONT_FAMILY,
     fill: labelColor,
     anchor: "middle",
@@ -924,7 +999,7 @@ function addProofWatermark(
       y: baseHeight,
       w: width,
       h: bandHeight,
-      fill: { kind: "solid", colors: ["#111111"] },
+      fill: { kind: "solid", colors: ["#f5f1ff"] },
     },
     {
       t: "text",
@@ -934,7 +1009,7 @@ function addProofWatermark(
       fontSize: titleSize,
       fontWeight: 700,
       fontFamily: FRAME_FONT_FAMILY,
-      fill: "#ffffff",
+      fill: "#4c1d95",
       anchor: "middle",
     },
     {
@@ -945,7 +1020,7 @@ function addProofWatermark(
       fontSize: subtitleSize,
       fontWeight: 500,
       fontFamily: FRAME_FONT_FAMILY,
-      fill: "#e5e7eb",
+      fill: "#534568",
       anchor: "middle",
     },
   );
@@ -973,14 +1048,27 @@ export function buildRenderPlan(
 
   addFrameBasePrimitives(primitives, settings.frame, layout, settings);
 
-  const logoGeometry = computeLogoGeometry(
+  const candidateLogo = computeLogoGeometry(
     moduleCount,
     cellSize,
     quietZone,
     layout.offsetX,
     layout.offsetY,
-    settings.logo,
+    options.proofCenterMark ? PROOF_MARK : settings.logo,
   );
+  let logoGeometry = candidateLogo;
+  if (options.proofCenterMark && candidateLogo) {
+    const { clearBox } = candidateLogo;
+    const firstRow = Math.max(0, Math.floor((clearBox.y - qrOriginY) / cellSize));
+    const lastRow = Math.min(moduleCount, Math.ceil((clearBox.y + clearBox.h - qrOriginY) / cellSize));
+    const firstCol = Math.max(0, Math.floor((clearBox.x - qrOriginX) / cellSize));
+    const lastCol = Math.min(moduleCount, Math.ceil((clearBox.x + clearBox.w - qrOriginX) / cellSize));
+    for (let row = firstRow; row < lastRow; row++) {
+      for (let col = firstCol; col < lastCol; col++) {
+        if (qr.modules.isReserved(row, col)) logoGeometry = null;
+      }
+    }
+  }
   const grainStrength = clamp(settings.grain, 0, 1);
 
   if (grainStrength > 0) {
@@ -993,6 +1081,28 @@ export function buildRenderPlan(
       strength: grainStrength,
       seed: GRAIN_SEED,
     });
+  }
+
+  function canConnect(row: number, col: number) {
+    return (
+      row < moduleCount &&
+      col < moduleCount &&
+      !isFinderZone(row, col, moduleCount) &&
+      !qr.modules.isReserved(row, col) &&
+      Boolean(qr.modules.get(row, col)) &&
+      !(
+        logoGeometry &&
+        boxesIntersect(
+          {
+            x: qrOriginX + col * cellSize,
+            y: qrOriginY + row * cellSize,
+            w: cellSize,
+            h: cellSize,
+          },
+          logoGeometry.clearBox,
+        )
+      )
+    );
   }
 
   for (let row = 0; row < moduleCount; row += 1) {
@@ -1028,6 +1138,10 @@ export function buildRenderPlan(
           : "square"
         : settings.moduleShape;
 
+      const connects =
+        (effectiveShape === "rounded" || effectiveShape === "circuit") &&
+        !isProtected;
+
       addModule(primitives, {
         shape: effectiveShape,
         x,
@@ -1038,6 +1152,8 @@ export function buildRenderPlan(
         column,
         moduleCount,
         halftoneStrength: settings.halftoneStrength,
+        connectRight: connects && canConnect(row, column + 1),
+        connectDown: connects && canConnect(row + 1, column),
       });
     }
   }
@@ -1065,6 +1181,38 @@ export function buildRenderPlan(
     ? addProofWatermark(primitives, width, height)
     : 0;
   const outputHeight = height + proofBandHeight;
+
+  if (options.previewWatermark) {
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col < 3; col++) {
+        const x = width * (0.16 + col * 0.32 + (row % 2) * 0.035);
+        const y = height * (0.13 + row * 0.185);
+        const markSize = Math.min(width, height) * 0.047;
+        primitives.push({
+          t: "text",
+          x,
+          y,
+          text: "Qora",
+          fontSize: Math.min(width, height) * 0.064,
+          fontWeight: 700,
+          fontFamily: FRAME_FONT_FAMILY,
+          fill: "#7448d8",
+          anchor: "middle",
+          opacity: 0.32,
+          rotation: -27,
+        }, {
+          t: "image",
+          x: x - markSize * 2.2,
+          y: y + markSize * 0.25,
+          w: markSize,
+          h: markSize,
+          dataUrl: PROOF_MARK.dataUrl,
+          clip: "rounded",
+          opacity: 0.4,
+        });
+      }
+    }
+  }
 
   return {
     size: Math.max(width, outputHeight),

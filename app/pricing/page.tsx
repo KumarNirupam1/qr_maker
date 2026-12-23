@@ -86,14 +86,14 @@ const TIERS: readonly PricingTier[] = [
     priceUsd: PLAN_CATALOG.kit.pricing.usd,
     subtitle: "excl. taxes · USD",
     description:
-      "Built for cafes, shops, and teams printing multi-up counter cards, tents, and stickers.",
+      "The complete collection: every frame and format, print sheets, examples, and a browser-generated ZIP.",
     ctaLabel: "Get Print Kit — $29",
     features: [
       "Everything in Pro Pack",
-      "Menu tents, review cards & UPI signs",
-      "Multi-up sticker & counter presets",
-      "Safe print margins, labels & guides",
-      "Ready for print-shop PDF workflows",
+      "All 17 illustrated frames in one ZIP",
+      "PNG, JPG, SVG & 300 DPI PDF collection",
+      "A4/Letter print sheets + palette assets",
+      "HTML, JavaScript & React examples with docs",
     ],
     featured: false,
   },
@@ -137,10 +137,11 @@ const INCLUDED_GROUPS: readonly {
     id: "print-kits",
     title: "Business print layouts & sheets",
     rows: [
-      { label: "Card, ticket & stamp frames", free: true, pro: true, kit: true },
-      { label: "Counter & table-tent layouts", free: false, pro: false, kit: true },
-      { label: "Multi-up print sheets", free: false, pro: false, kit: true },
-      { label: "Cut / fold guides & safe margins", free: false, pro: false, kit: true },
+      { label: "Classic frames & 17 illustrated frames", free: true, pro: true, kit: true },
+      { label: "Individual clean frame downloads", free: false, pro: true, kit: true },
+      { label: "Complete collection ZIP", free: false, pro: false, kit: true },
+      { label: "A4 / Letter multi-up print sheets", free: false, pro: false, kit: true },
+      { label: "Integration examples & developer docs", free: false, pro: false, kit: true },
     ],
   },
 ];
@@ -442,7 +443,8 @@ async function PricingGrid({
 
               {tier.id === "pro" ? (
                 <p className="relative mt-auto pt-6 text-xs leading-relaxed text-white/55">
-                  Need print sheets later? Pro owners upgrade to Kit for{" "}
+                  Need the complete collection later? Pro owners upgrade to Kit
+                  for{" "}
                   <span className="font-medium text-white tabular-nums">
                     $17
                   </span>{" "}

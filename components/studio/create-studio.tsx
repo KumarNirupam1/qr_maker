@@ -19,21 +19,20 @@ import { ScanBadge } from "@/components/studio/scan-badge";
 import { StudioPanel } from "@/components/studio/studio-panel";
 import { StyleControls } from "@/components/studio/style-controls";
 import { qoraButtonClass } from "@/components/ui/qora-button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   FREE_PROOF_SIZE,
   PAID_PNG_SIZES,
+  canExportFormat,
   isPaidPlan,
 } from "@/lib/entitlements";
-import { createQrCode, downloadCanvasAsPng } from "@/lib/qr";
+import { createQrCode } from "@/lib/qr";
 import { drawRenderPlan } from "@/lib/render/canvas";
+import { buildKitArchive, type KitProgress } from "@/lib/render/kit-export";
+import { buildCheckedExport, downloadExport, ExportScanError, type StudioExportFormat } from "@/lib/render/export";
 import { buildRenderPlan } from "@/lib/render/plan";
-import { downloadCanvasAsPdf } from "@/lib/render/pdf";
-import {
-  buildSvgMarkup,
-  downloadSvg,
-  SVG_GRAIN_NOTICE,
-} from "@/lib/render/svg";
+import { SVG_GRAIN_NOTICE } from "@/lib/render/svg";
 import { runScanCheckAsync } from "@/lib/scan-client";
 import { useStudioStore } from "@/lib/studio-store";
 import { useLicensePlan } from "@/lib/use-license-plan";
@@ -71,7 +70,8 @@ export function CreateStudio({
   const licensePlan = useLicensePlan();
   const isPaid = isPaidPlan(licensePlan);
   const [isDownloading, setIsDownloading] = useState(false);
-  const [isPdfDownloading, setIsPdfDownloading] = useState(false);
+  const [isBuildingKit, setIsBuildingKit] = useState(false);
+  const [kitProgress, setKitProgress] = useState<KitProgress | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [shareError, setShareError] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -147,6 +147,10 @@ export function CreateStudio({
         : null,
     [qr, settings],
   );
+  const visiblePlan = useMemo(() => {
+    if (!qr || isPaid) return plan;
+    return buildRenderPlan(qr, { ...settings, size: PREVIEW_SIZE }, { previewWatermark: true });
+  }, [isPaid, plan, qr, settings]);
   const exportPlan = useMemo(() => {
     if (!qr) {
       return null;
@@ -164,7 +168,7 @@ export function CreateStudio({
         ? buildRenderPlan(
             qr,
             { ...settings, size: FREE_PROOF_SIZE },
-            { proofWatermark: true },
+            { proofWatermark: true, proofCenterMark: true },
           )
         : null,
     [qr, settings],
@@ -173,7 +177,7 @@ export function CreateStudio({
   useEffect(() => {
     const canvas = canvasRef.current;
 
-    if (!canvas || !plan) {
+    if (!canvas || !plan || !visiblePlan) {
       setScanResult(null);
       setIsCheckingScan(false);
       setIsRendering(false);
@@ -185,8 +189,9 @@ export function CreateStudio({
 
     setIsRendering(true);
     setIsCheckingScan(true);
+    setScanResult(null);
 
-    void drawRenderPlan(canvas, plan)
+    void drawRenderPlan(canvas, visiblePlan)
       .then(() => {
         if (cancelled) {
           return;
@@ -199,7 +204,9 @@ export function CreateStudio({
             return;
           }
 
-          void runScanCheckAsync(canvas, settings)
+          const checkedCanvas = visiblePlan === plan ? canvas : document.createElement("canvas");
+          const ready = checkedCanvas === canvas ? Promise.resolve() : drawRenderPlan(checkedCanvas, plan);
+          void ready.then(() => runScanCheckAsync(checkedCanvas, settings))
             .then((result) => {
               if (!cancelled) {
                 setScanResult(result);
@@ -226,12 +233,12 @@ export function CreateStudio({
         window.clearTimeout(debounceTimer);
       }
     };
-  }, [plan, settings]);
+  }, [plan, settings, visiblePlan]);
 
-  async function handleDownload() {
+  async function handleDownload(format: StudioExportFormat) {
     const targetPlan = isPaid ? exportPlan : proofPlan;
 
-    if (!targetPlan) {
+    if (!targetPlan || !qr || !canExportFormat(licensePlan, format)) {
       return;
     }
 
@@ -239,62 +246,54 @@ export function CreateStudio({
     setIsDownloading(true);
 
     try {
-      const exportCanvas = document.createElement("canvas");
-      await drawRenderPlan(exportCanvas, targetPlan);
-      const filename = isPaid
-        ? `qora-${targetPlan.width}x${targetPlan.height}.png`
-        : `qora-proof-${targetPlan.width}x${targetPlan.height}.png`;
-
-      await downloadCanvasAsPng(exportCanvas, filename);
+      let finalPlan = targetPlan;
+      let file: Blob;
+      try {
+        file = await buildCheckedExport(finalPlan, settings, format);
+      } catch (cause) {
+        if (isPaid || !(cause instanceof ExportScanError) || !finalPlan.primitives.some((item) => item.t === "image")) throw cause;
+        finalPlan = buildRenderPlan(qr, { ...settings, logo: undefined, size: FREE_PROOF_SIZE }, { proofWatermark: true });
+        file = await buildCheckedExport(finalPlan, settings, format);
+      }
+      const name = isPaid ? "qora" : "qora-proof";
+      downloadExport(file, `${name}-${finalPlan.width}x${finalPlan.height}.${format}`);
     } catch (cause) {
       setDownloadError(
-        cause instanceof Error ? cause.message : "Could not download the PNG.",
+        cause instanceof Error ? cause.message : "Could not download the file.",
       );
     } finally {
       setIsDownloading(false);
     }
   }
 
-  function handleSvgDownload() {
-    if (!isPaid || !exportPlan) {
+  async function handleDownloadKit() {
+    if (licensePlan !== "kit" || !qr || !exportPlan) {
       return;
     }
 
     setDownloadError(null);
+    setIsBuildingKit(true);
+    setKitProgress({ completed: 0, total: 1, label: "Preparing collection" });
 
     try {
-      downloadSvg(
-        buildSvgMarkup(exportPlan),
-        `qora-${exportPlan.width}x${exportPlan.height}.svg`,
-      );
+      const result = await buildKitArchive({
+        qr,
+        settings,
+        onProgress: setKitProgress,
+      });
+      const frame = settings.frame.kind === "none" ? "no-frame" : settings.frame.kind;
+      downloadExport(result.blob, `qora-kit-${frame}.zip`);
+      setIsExportDialogOpen(false);
     } catch (cause) {
       setDownloadError(
-        cause instanceof Error ? cause.message : "Could not download the SVG.",
+        cause instanceof Error
+          ? cause.message
+          : "Could not build the Kit collection.",
       );
-    }
-  }
-
-  async function handlePdfDownload() {
-    if (!isPaid || !exportPlan) {
-      return;
-    }
-
-    setDownloadError(null);
-    setIsPdfDownloading(true);
-
-    try {
-      const exportCanvas = document.createElement("canvas");
-      await drawRenderPlan(exportCanvas, exportPlan);
-      await downloadCanvasAsPdf(
-        exportCanvas,
-        `qora-${exportPlan.width}x${exportPlan.height}.pdf`,
-      );
-    } catch (cause) {
-      setDownloadError(
-        cause instanceof Error ? cause.message : "Could not download the PDF.",
-      );
+      setIsExportDialogOpen(false);
     } finally {
-      setIsPdfDownloading(false);
+      setIsBuildingKit(false);
+      setKitProgress(null);
     }
   }
 
@@ -323,7 +322,7 @@ export function CreateStudio({
   const paidExportSize =
     PAID_PNG_SIZES.find((size) => size === settings.size) ??
     DEFAULT_PAID_EXPORT_SIZE;
-  const isExporting = isDownloading || isPdfDownloading;
+  const isExporting = isDownloading || isBuildingKit;
   const isBusy = isRendering || isCheckingScan;
   const canPrimaryDownload =
     downloadablePlan !== null &&
@@ -334,8 +333,15 @@ export function CreateStudio({
 
   return (
     <>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-start xl:gap-6">
-        <div className="grid gap-4 sm:gap-5">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:items-start xl:gap-6">
+        <Tabs defaultValue="content" className="row-start-2 min-w-0 gap-3 lg:col-start-1 lg:row-start-1">
+          <TabsList aria-label="Studio tools" className="grid w-full grid-cols-4 rounded-xl bg-qora-soft/80 group-data-horizontal/tabs:h-11">
+            <TabsTrigger value="content">Content</TabsTrigger>
+            <TabsTrigger value="style">Style</TabsTrigger>
+            <TabsTrigger value="logo">Logo</TabsTrigger>
+            <TabsTrigger value="frame">Frame</TabsTrigger>
+          </TabsList>
+          <TabsContent value="content" keepMounted>
           <StudioPanel
             step="01"
             title="Content"
@@ -379,15 +385,13 @@ export function CreateStudio({
               ) : null}
             </div>
           </StudioPanel>
+          </TabsContent>
+          <TabsContent value="style"><StyleControls presets={presets} /></TabsContent>
+          <TabsContent value="logo" keepMounted><LogoUploader /></TabsContent>
+          <TabsContent value="frame"><FramePicker /></TabsContent>
+        </Tabs>
 
-          <StyleControls presets={presets} />
-
-          <LogoUploader />
-
-          <FramePicker />
-        </div>
-
-        <section className="glass overflow-hidden rounded-[2rem] text-ink lg:sticky lg:top-24">
+        <section className="glass row-start-1 min-w-0 overflow-hidden rounded-[1.5rem] text-ink lg:sticky lg:top-24 lg:col-start-2">
           <header className="flex items-start justify-between gap-4 px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
             <div>
               <p className="font-mono text-[10px] font-semibold tracking-[0.18em] text-qora-strong uppercase">
@@ -413,7 +417,7 @@ export function CreateStudio({
           </header>
 
           <div className="grid gap-4 px-4 pb-5 sm:px-6 sm:pb-6">
-            <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-[1.75rem] border border-white/85 bg-white p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] sm:p-8">
+            <div className="relative flex h-[clamp(13rem,42svh,31rem)] w-full items-center justify-center overflow-hidden rounded-[1.25rem] border border-white/85 bg-white p-3 sm:p-5">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_10%,rgba(109,74,255,0.10),transparent_40%),radial-gradient(circle_at_90%_90%,rgba(155,216,255,0.24),transparent_45%)]"
@@ -425,7 +429,7 @@ export function CreateStudio({
                   height={1024}
                   role="img"
                   aria-label={`QR code preview for ${settings.text.trim()}`}
-                  className="relative z-[1] h-auto w-auto max-h-[min(48vh,430px)] max-w-full rounded-xl object-contain shadow-[0_24px_60px_-34px_rgba(35,15,95,0.55)]"
+                  className="relative z-[1] h-auto max-h-full w-auto max-w-full object-contain shadow-[0_24px_60px_-34px_rgba(35,15,95,0.55)]"
                 />
               ) : (
                 <div className="relative z-[1] flex max-w-[24ch] flex-col items-center gap-3 text-center">
@@ -556,15 +560,7 @@ export function CreateStudio({
 
               {isScanFailed && plan ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-red-50 px-3 py-2 text-[11px] text-red-900">
-                  <span>ScanCheck failed on this design.</span>
-                  <button
-                    type="button"
-                    onClick={() => void handleDownload()}
-                    disabled={isExporting}
-                    className="font-semibold underline decoration-red-400 underline-offset-2 transition-colors hover:text-red-700 disabled:opacity-50"
-                  >
-                    Download anyway
-                  </button>
+                  <span>ScanCheck failed. Adjust this design before downloading.</span>
                 </div>
               ) : null}
 
@@ -572,8 +568,8 @@ export function CreateStudio({
                 <p className="font-mono tabular-nums">
                   {isPaid
                     ? exportPlan
-                      ? `${exportPlan.width} × ${exportPlan.height} px · PNG / SVG / PDF`
-                      : "Clean PNG / SVG / PDF"
+                       ? `${exportPlan.width} × ${exportPlan.height} px · PNG / JPG / SVG / PDF`
+                       : "Clean PNG / JPG / SVG / PDF"
                     : proofPlan
                       ? `${proofPlan.width} × ${proofPlan.height} px · watermarked PNG`
                       : "800 px watermarked proof"}
@@ -611,9 +607,11 @@ export function CreateStudio({
         isScanFailed={isScanFailed}
         grain={settings.grain}
         checkoutEnabled={checkoutEnabled}
-        onDownloadPng={() => void handleDownload()}
-        onDownloadSvg={handleSvgDownload}
-        onDownloadPdf={() => void handlePdfDownload()}
+        hasLogo={Boolean(settings.logo)}
+        isBuildingKit={isBuildingKit}
+        kitProgress={kitProgress}
+        onDownload={(format) => void handleDownload(format)}
+        onDownloadKit={() => void handleDownloadKit()}
       />
     </>
   );

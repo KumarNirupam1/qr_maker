@@ -24,6 +24,20 @@
 .DS_Store
 *.pem
 
+# local design references (never shipped in the app)
+/Frames/
+/qr_sample/
+/Screenshot *.png
+/image.png
+/logo.png
+/name.png
+/price.png
+/lanesmac.com_.png
+/lumaring.app_ (1).png
+/stickitupx.com_.png
+/www.joinvalley.co_pricing.png
+/www.scrolllaunch.com_.png
+
 # debug
 npm-debug.log*
 yarn-debug.log*

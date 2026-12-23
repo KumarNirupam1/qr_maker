@@ -26,6 +26,7 @@ const MODULE_SHAPES: readonly ModuleShape[] = [
   "halftone",
   "pixel",
   "hatch",
+  "circuit",
 ];
 
 const FINDER_SHAPES: readonly FinderShape[] = ["square", "rounded", "circle"];

@@ -4,7 +4,7 @@ export type LicensePlan = PlanId;
 export type PaidPlanId = Exclude<PlanId, "free">;
 export type CheckoutPlanId = PaidPlanId | "kit_upgrade";
 export type Currency = "inr" | "usd";
-export type ExportFormat = "png" | "svg" | "pdf";
+export type ExportFormat = "png" | "jpg" | "svg" | "pdf";
 
 export const FREE_PROOF_SIZE = 800;
 export const PAID_PNG_SIZES = [1024, 2048] as const;
@@ -60,7 +60,7 @@ export const PLAN_CATALOG: Record<PlanId, PlanEntitlements> = {
     watermark: false,
     svg: true,
     pdf: true,
-    fullCatalog: false,
+    fullCatalog: true,
     printKits: true,
     aiPrompts: 0,
   },
@@ -101,6 +101,10 @@ export function canExportFormat(plan: PlanId, format: ExportFormat): boolean {
 
   if (format === "png") {
     return true;
+  }
+
+  if (format === "jpg") {
+    return isPaidPlan(plan);
   }
 
   if (format === "svg") {

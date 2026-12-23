@@ -4,6 +4,33 @@ Log every meaningful product, business, or technical decision here with date and
 
 ---
 
+## 2026-12-23 — QR-First Reset: Manual ScanCheck, Shape-Only Styles, 3-Tier Pricing, Watermark & Wizard Studio
+
+- **Plan source:** full feedback and acceptance checklist are in `QR-STUDIO-REDESIGN.md` §11. §5/§9 items on automatic ScanCheck, color presets, texture styles, Copy link, black bottom proof band, and Free/Pro/Kit pricing are superseded.
+- **ScanCheck:** no automatic/debounced checks while editing. The preview renders live without a blocking overlay; user finishes customisation then clicks **Check QR** to run the four-pass check. Any edit invalidates the prior result. Downloads remain gated on a current check and final export validation. Remove the Studio **Copy link** button.
+- **Styles:** delete all named color presets and the texture-style system; keep shape-only styles **Classic / Rounded / Thin / Smooth / Circles** with user-picked colors. Add an optional code-generated artistic styles slider inspired by `qr_sample/unconventional/` (scan-validated, optional/premium). No reference bitmaps copied.
+- **Studio layout:** rebuild around the 3-step wizard (`Select QR type` → `Customize QR Code` → `Download QR Code`) and reference customize/download/colour-control layouts: content-type tabs with arrows, style/carousel strip beside preview, Background/Squares/Pixels color rows using `react-colorful`, quiet-zone and PNG-size sliders, Round dots, logo, frames. Fix the blurred/non-generated preview bug.
+- **Download modal:** add file name (default `Untitled 1`), PNG/SVG format, size chips 100px/200px/1000px/2000px/Custom (1000px free, others locked/paid), and a **Remove watermark ($4.99)** toggle with lock icon routing to $4.99 Clean QR checkout (or $12 Pro when Pro-only design features are selected).
+- **Watermark:** remove the black bottom proof band and old proof/overlay treatment. Free watermark is a compact Qora brand badge at the bottom-right inside the QR square, on a small white/clear backing with padding, readable at all export sizes and clear of finders/quiet zone. Paid exports stay clean.
+- **Pricing:** move to 3 tiers: **Free $0**, **Clean QR $4.99 one-time for one QR**, **Pro $12 one-time**. Merge useful Kit capabilities (frames/collection, PDF, print sheets/ZIP, docs/examples) into Pro; retire Kit as a separate plan/product. Update entitlements, Dodo mapping/checkout/upgrade, migrations, and tests. Pricing visual style stays; "What's included" breakdown is fully open (no collapsed accordion) and aligned.
+- **Landing:** restyle `/` to match `/pricing` visual language; add the "How to create QR Codes for real estate marketing" 4-step how-to section with image placeholders for later assets; replace preset gallery with shape-only styles.
+- **Frames:** keep current frame work and `/Frames`-derived collection unchanged for now.
+- **Repo hygiene:** reference image folders/screenshots (`Frames/`, `qr_sample/`, root reference PNGs) are local design references only and ignored by git.
+
+---
+
+## 2026-12-22 — QR-First Studio Pass, Strict Export Validation & Collection Plan
+
+- **Focus:** keep the Qora public shell and spend the next pass on QR output quality, Studio usability, premium frames/exports, and a real Pro-vs-Kit distinction. Remaining work is recorded in `QR-STUDIO-REDESIGN.md` §9; ImageKit is planning-only for now.
+- **Studio:** compact tabbed inspector (`Content · Style · Logo · Frame`), persistent preview, Paint-style colour picker (`react-colorful` plus editable hex and screen eyedropper), and connected rounded-module bridges on non-protected cells. Protected finder/timing/reserved cells remain untouched and square/rounded as before.
+- **Free proof/preview:** Qora brand mark and band replace legacy QR Studio watermark copy. The centred proof mark is skipped entirely if its cutout would touch any reserved QR module; the diagonal preview overlay is display-only and the clean plan still drives ScanCheck.
+- **Exports:** added JPG for paid plans and a shared `buildCheckedExport()` path. PNG/JPG bytes are reopened and SVG is rasterized; the actual exported result must pass passed-status ScanCheck (full, 50%, 25%, 1px blur and ≥4:1 contrast) before download. PDF embeds the checked lossless canvas at 300 DPI. Free proof retries without the centre mark if needed; failed exports show a fixable error instead of bypassing the gate.
+- **Frames/collection:** All 17 `Frames/` references are implemented as one unified, Qora-owned procedural frame family (`lib/frame-collection.ts`, `lib/render/frames.ts`), with no seasonal categories. Each design has its own palette, default label, spacing, and artwork emitted through `buildRenderPlan()`; the Studio frame tab shows a unified preview gallery, and every design passes full/50%/25%/1px-blur jsQR decoding plus quiet-zone and label-contrast tests. Complete-collection Kit ZIP output is implemented client-side; Pro provides individual clean frame downloads.
+- **Pricing:** existing $12 Pro / $29 Kit entitlements are unchanged in code; a separate $5–$7 single-design product remains a pricing decision, not a silent plan change.
+- **Verification (2026-12-22):** 27 Vitest files / 178 tests pass; `npx tsc --noEmit` passes; `npm run lint` exits 0 with the 4 pre-existing `.github/modernize` warnings; `npm run build` passes (Next.js 16.5.0, 31 pages). Manual browser visual QA, real-phone/printed scans, and frame + logo/grain/dense-payload combinations remain open. Kit ZIP packaging is complete; physical/real-device QA remains manual.
+
+---
+
 ## 2026-12-18 — Launch Scope: No AI, Free Watermarked Proof, Paid Clean Exports
 
 - **Decision:** Launch v1 without AI Style Copilot. The next build phase is Dodo payments/entitlements, not AI. AI Copilot and quota enforcement move to post-launch after real users validate the core product.

@@ -28,7 +28,11 @@ import { ScanBadge } from "@/components/studio/scan-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CATALOG_TEMPLATES, CATALOG_USE_CASES, requireUseCase } from "@/lib/catalog";
-import { FRAME_KIND_OPTIONS } from "@/lib/frame-kinds";
+import {
+  FRAME_COLLECTION,
+  getFrameCollectionDesign,
+} from "@/lib/frame-collection";
+import { CLASSIC_FRAME_KIND_OPTIONS } from "@/lib/frame-kinds";
 import { STYLE_PRESETS } from "@/lib/presets";
 import { buildUpiPayload, buildWifiPayload } from "@/lib/payload";
 import {
@@ -111,6 +115,7 @@ const MODULE_SHAPE_OPTIONS: { value: ModuleShape; label: string }[] = [
   { value: "halftone", label: "Halftone" },
   { value: "pixel", label: "Pixel" },
   { value: "hatch", label: "Hatch" },
+  { value: "circuit", label: "Circuit" },
 ];
 
 const FINDER_SHAPE_OPTIONS: { value: FinderShape; label: string }[] = [
@@ -919,18 +924,32 @@ export function CatalogEditor({ initial, versions }: CatalogEditorProps) {
                     value={form.frameKind}
                     onChange={(event) => {
                       const frameKind = event.target.value;
+                      const collectionDesign = getFrameCollectionDesign(frameKind);
                       patchForm({
                         frameKind,
-                        ...(frameKind === "none" ? { frameLabel: "" } : {}),
+                        ...(frameKind === "none"
+                          ? { frameLabel: "" }
+                          : collectionDesign && !form.frameLabel.trim()
+                            ? { frameLabel: collectionDesign.defaultLabel }
+                            : {}),
                       });
                     }}
                     className={FIELD_CLASS}
                   >
-                    {FRAME_KIND_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
+                    <optgroup label="Classic layouts">
+                      {CLASSIC_FRAME_KIND_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Frame collection">
+                      {FRAME_COLLECTION.map((design) => (
+                        <option key={design.id} value={design.id}>
+                          {design.name}
+                        </option>
+                      ))}
+                    </optgroup>
                   </select>
                 </div>
                 <div className="grid gap-2">

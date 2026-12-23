@@ -13,7 +13,8 @@ export type ModuleShape =
   | "dot"
   | "halftone"
   | "pixel"
-  | "hatch";
+  | "hatch"
+  | "circuit";
 
 export type FinderShape = "square" | "rounded" | "circle";
 
@@ -30,15 +31,38 @@ export interface LogoOptions {
   shape: "square" | "circle" | "rounded";
 }
 
+export type ClassicFrameKind =
+  | "none"
+  | "card"
+  | "ticket"
+  | "stamp"
+  | "counter-card"
+  | "table-tent"
+  | "sticker";
+
+export type FrameCollectionId =
+  | "cat-dream"
+  | "retro-terminal"
+  | "botanical-garden"
+  | "cloud-dream"
+  | "pastel-gadget"
+  | "cafe-corner"
+  | "sunny-bloom"
+  | "glass-phone"
+  | "torii-blossom"
+  | "bamboo-zen"
+  | "neon-alley"
+  | "gold-lattice"
+  | "sakura-luck"
+  | "matcha-room"
+  | "koi-waves"
+  | "festival-lanterns"
+  | "great-wave";
+
+export type FrameKind = ClassicFrameKind | FrameCollectionId;
+
 export interface FrameOptions {
-  kind:
-    | "none"
-    | "card"
-    | "ticket"
-    | "stamp"
-    | "counter-card"
-    | "table-tent"
-    | "sticker";
+  kind: FrameKind;
   label?: string;
   labelColor?: string;
 }

@@ -1,7 +1,7 @@
 # QR Studio — Launch Plan
 
-**Status:** In progress — working MVP, not yet launch-ready  
-**Last updated:** 2026-12-19  
+**Status:** In progress — QR-first Studio/frame polish implemented; launch blockers remain  
+**Last updated:** 2026-12-22  
 **Target:** Paid-ready private beta → public launch  
 **Estimated effort:** 10–14 focused working days, or 2–3 weeks part-time
 
@@ -23,19 +23,20 @@ Do not add AI, customer accounts, dynamic QR tracking, subscriptions, bulk expor
 
 ### Already built
 
-- Browser-only QR studio with payload types, presets, textures, frames, logos, ScanCheck, and PNG/SVG/PDF exports.
+- Browser-only QR studio with payload types, presets, textures, 17 unified illustrated frames, logos, ScanCheck, and checked PNG/JPG/SVG/PDF exports.
 - Free watermarked 800px proof and paid clean-export gating.
-- Landing page, gallery, seven SEO use-case pages, pricing, and owner admin console.
+- Qora public shell, landing page, gallery, seven SEO use-case pages, pricing, and owner admin console.
 - Dodo checkout, webhook, licence restore, refund revocation, and delayed-webhook reconciliation.
 - Draft Privacy and Terms pages, setup documentation, and launch documentation.
-- Local verification: 20 test files / 134 tests, TypeScript, lint (0 errors), and production build pass.
+- Local verification: 25 test files / 172 tests, TypeScript, lint (0 errors, 4 pre-existing warnings), and production build (31 pages) pass.
 
 ### Not ready for advertising yet
 
 - No real Dodo test-mode purchase completed.
 - No real phone and print ScanCheck matrix completed.
 - No production domain, Vercel deployment, analytics, backup restore rehearsal, or live support workflow.
-- Frontend has not had the planned taste and conversion polish pass.
+- Qora shell and QR-first Studio pass are in place, but final page polish, legal modal, and full browser/mobile QA remain.
+- Kit ZIP/collection packaging is implemented client-side; manual real-browser/mobile visual QA and real-phone/print QA remain.
 - Legal, refund, and support pages are drafts and not launch-approved.
 - No live-payment smoke test, soft launch, or launch assets.
 
@@ -152,8 +153,9 @@ Automated tests passing does not replace this phase.
 - [ ] Test every payload type: URL, text, Wi-Fi, UPI, email, phone, vCard.
 - [ ] Test all six presets.
 - [ ] Test every module/finder shape and texture.
-- [ ] Test card, ticket, stamp, and no-frame options.
+- [ ] Test classic layouts and all 17 illustrated frames.
 - [ ] Test logo sizes near the 25% limit.
+- [ ] Test frame + logo + grain combinations and dense payloads.
 - [ ] Test long URLs and long text.
 - [ ] Test dark and light interface states.
 - [ ] Compare watermarked free proof against clean paid exports.
@@ -275,7 +277,7 @@ Do not rebuild the app from scratch. Keep the architecture and renderers; reskin
 - [ ] Build the landing hero or a single style tile first.
 - [ ] Approve the style tile before propagating it.
 
-Existing direction: print-editorial brand plus calm studio workspace. Improve execution rather than changing styles repeatedly.
+Current direction: Qora purple glass system, Bricolage Grotesque + Inter, clean white canvas, and a QR-first Studio. Improve execution rather than changing styles repeatedly.
 
 ### Priority order
 

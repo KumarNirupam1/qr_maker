@@ -47,6 +47,7 @@ const MODULE_SHAPES = [
   "halftone",
   "pixel",
   "hatch",
+  "circuit",
 ] as const satisfies readonly ModuleShape[];
 const FINDER_SHAPES = [
   "square",

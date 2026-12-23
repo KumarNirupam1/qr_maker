@@ -190,6 +190,7 @@ export async function drawRenderPlan(
       }
 
       context.save();
+      context.globalAlpha = primitive.opacity ?? 1;
       if (primitive.clip === "circle") {
         context.beginPath();
         context.arc(
@@ -219,6 +220,9 @@ export async function drawRenderPlan(
 
     if (primitive.t === "text") {
       context.save();
+      context.globalAlpha = primitive.opacity ?? 1;
+      context.translate(primitive.x, primitive.y);
+      context.rotate(((primitive.rotation ?? 0) * Math.PI) / 180);
       context.fillStyle = primitive.fill;
       context.font = `${primitive.fontWeight} ${primitive.fontSize}px ${primitive.fontFamily}`;
       context.textAlign =
@@ -228,7 +232,7 @@ export async function drawRenderPlan(
             ? "right"
             : "left";
       context.textBaseline = "middle";
-      context.fillText(primitive.text, primitive.x, primitive.y);
+      context.fillText(primitive.text, 0, 0);
       context.restore();
       continue;
     }

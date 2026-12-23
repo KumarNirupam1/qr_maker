@@ -115,6 +115,29 @@ describe("SVG serialization", () => {
     expect(markup).toContain(`height="${proofPlan.height}"`);
   });
 
+  it("serializes the free preview watermark with rotation and opacity", () => {
+    const qr = createQrCode(PAYLOAD);
+    const plan = buildRenderPlan(
+      qr,
+      makeSettings({ size: 800 }),
+      { previewWatermark: true },
+    );
+    const watermarkTexts = plan.primitives.filter(
+      (primitive) => primitive.t === "text" && primitive.text === "Qora",
+    );
+
+    expect(watermarkTexts.length).toBe(15);
+    expect(watermarkTexts.every((primitive) => primitive.t === "text")).toBe(
+      true,
+    );
+    expect(plan.qrBox).toEqual(buildRenderPlan(qr, makeSettings({ size: 800 })).qrBox);
+
+    const markup = buildSvgMarkup(plan);
+    expect(markup).toContain("rotate(-27");
+    expect(markup).toContain('opacity="0.32"');
+    expect(markup).toContain('opacity="0.4"');
+  });
+
   it("embeds logo images with clip paths", () => {
     const qr = createQrCode(PAYLOAD);
     const plan = buildRenderPlan(
