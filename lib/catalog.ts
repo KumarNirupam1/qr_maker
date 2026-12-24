@@ -6,11 +6,11 @@ import {
 } from "@/lib/payload";
 import {
   DEFAULT_SETTINGS,
-  getPresetStyle,
-  STYLE_PRESETS,
+  getStylePatch,
+  type QRStyleId,
 } from "@/lib/presets";
 import { serializeSettingsToSearch } from "@/lib/url-state";
-import type { FrameOptions, PayloadType, StyleSettings } from "@/types";
+import type { Fill, FrameOptions, PayloadType, StyleSettings } from "@/types";
 
 export type UseCaseId =
   | "restaurant-menu"
@@ -47,7 +47,9 @@ export interface CatalogTemplate {
   priority: boolean;
   description: string;
   note: string;
-  presetId: string;
+  styleId: QRStyleId;
+  fill: Fill;
+  background: Fill;
   payloadType: PayloadType;
   text: string;
   frame: FrameOptions;
@@ -309,9 +311,11 @@ export const CATALOG_TEMPLATES: CatalogTemplate[] = [
     badge: "Priority kit",
     priority: true,
     description:
-      "Warm riso halftone table tent with a bold “Scan for menu” label and plenty of breathing room around the code.",
+      "Warm rounded table tent with a bold “Scan for menu” label and plenty of breathing room around the code.",
     note: "Demo menu link — replace it with your own menu URL before printing.",
-    presetId: "terracotta-riso",
+    styleId: "rounded",
+    fill: { kind: "solid", colors: ["#8f2e10"] },
+    background: { kind: "solid", colors: ["#f4e6d0"] },
     payloadType: "url",
     text: "https://example.com/menu",
     frame: { kind: "table-tent", label: "Scan for menu" },
@@ -326,7 +330,9 @@ export const CATALOG_TEMPLATES: CatalogTemplate[] = [
     description:
       "High-contrast cobalt counter card with a clear review prompt so customers can leave feedback in one scan.",
     note: "Demo review link — replace it with your Google review URL before printing.",
-    presetId: "cobalt-statue",
+    styleId: "classic",
+    fill: { kind: "solid", colors: ["#1f3fff"] },
+    background: { kind: "solid", colors: ["#f2d98a"] },
     payloadType: "url",
     text: "https://example.com/review",
     frame: { kind: "counter-card", label: "Loved it? Leave a review" },
@@ -341,7 +347,9 @@ export const CATALOG_TEMPLATES: CatalogTemplate[] = [
     description:
       "Clean blue counter card for UPI payments, with a clear “Scan to pay” label and safe margins around the quiet zone.",
     note: "Demo UPI ID — replace it with your UPI ID and verify the payee name before printing.",
-    presetId: "himalaya-dusk",
+    styleId: "rounded",
+    fill: { kind: "gradient", colors: ["#1b3a8c", "#3e6fd0"], angle: 45 },
+    background: { kind: "solid", colors: ["#f6f1e4"] },
     payloadType: "upi",
     text: DEMO_UPI_PAYLOAD,
     frame: { kind: "counter-card", label: "Scan to pay" },
@@ -356,7 +364,9 @@ export const CATALOG_TEMPLATES: CatalogTemplate[] = [
     description:
       "Cool blue table tent for guest Wi-Fi, with a “Scan to join Wi-Fi” label and fields prefilled in the studio.",
     note: "Demo network — replace the SSID and password before printing.",
-    presetId: "himalaya-dusk",
+    styleId: "smooth",
+    fill: { kind: "gradient", colors: ["#1b3a8c", "#3e6fd0"], angle: 45 },
+    background: { kind: "solid", colors: ["#f6f1e4"] },
     payloadType: "wifi",
     text: DEMO_WIFI_PAYLOAD,
     frame: { kind: "table-tent", label: "Scan to join Wi-Fi" },
@@ -371,7 +381,9 @@ export const CATALOG_TEMPLATES: CatalogTemplate[] = [
     description:
       "Editorial card layout ready for a centered company logo, with a short visit-us label and editable brand colors.",
     note: "Demo link — replace it with your company URL, edit the label to your company name, and upload your logo. The logo stays in your browser.",
-    presetId: "paper-ink",
+    styleId: "classic",
+    fill: { kind: "solid", colors: ["#141414"] },
+    background: { kind: "solid", colors: ["#f4efe6"] },
     payloadType: "url",
     text: "https://example.com",
     frame: { kind: "card", label: "Visit our site" },
@@ -387,7 +399,9 @@ export const CATALOG_TEMPLATES: CatalogTemplate[] = [
     description:
       "Warm sunset ticket frame with notched edges and a dotted divider for RSVP links, schedules, or shared wedding photos.",
     note: "Demo RSVP link — replace it with your own RSVP or gallery URL.",
-    presetId: "thar-sunset",
+    styleId: "circles",
+    fill: { kind: "gradient", colors: ["#82240a", "#b03e10"], angle: 45 },
+    background: { kind: "solid", colors: ["#fff3e0"] },
     payloadType: "url",
     text: "https://example.com/rsvp",
     frame: { kind: "ticket", label: "Scan to RSVP" },
@@ -400,9 +414,11 @@ export const CATALOG_TEMPLATES: CatalogTemplate[] = [
     badge: "Creator kit",
     priority: false,
     description:
-      "Near-square pixel-cloud sticker with a double keyline border and a friendly “Scan my links” label.",
+      "Near-square rounded sticker with a double keyline border and a friendly “Scan my links” label.",
     note: "Demo link — replace it with your link-in-bio URL.",
-    presetId: "pixel-cloud",
+    styleId: "rounded",
+    fill: { kind: "gradient", colors: ["#17408f", "#2f6fd6"], angle: 45 },
+    background: { kind: "solid", colors: ["#eaf4ff"] },
     payloadType: "url",
     text: "https://example.com/links",
     frame: { kind: "sticker", label: "Scan my links" },
@@ -438,13 +454,14 @@ export function getPrimaryTemplateForUseCase(
 export function resolveTemplateSettings(
   template: CatalogTemplate,
 ): StyleSettings {
-  const preset =
-    STYLE_PRESETS.find((candidate) => candidate.id === template.presetId) ??
-    STYLE_PRESETS[0];
-
   return {
     ...DEFAULT_SETTINGS,
-    ...getPresetStyle(preset),
+    ...getStylePatch(template.styleId),
+    fill: { ...template.fill, colors: [...template.fill.colors] },
+    background: {
+      ...template.background,
+      colors: [...template.background.colors],
+    },
     payloadType: template.payloadType,
     text: template.text,
     frame: { ...template.frame },

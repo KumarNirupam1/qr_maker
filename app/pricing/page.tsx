@@ -9,12 +9,6 @@ import { LicenseAwareUpgrade } from "@/components/pricing/license-aware-upgrade"
 import { FaqSplit } from "@/components/pricing/faq-split";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
 import { getDodoServerConfig } from "@/lib/dodo/config";
 import {
   getDodoProductId,
@@ -27,7 +21,7 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "Simple one-time USD pricing for Qora. Preview and ScanCheck every style for free; pay once for clean PNG, SVG, and print PDF exports.",
+    "Simple one-time USD pricing for Qora. Preview and ScanCheck every shape for free; pay once for clean QR exports or the full Pro print collection.",
 };
 
 interface PricingTier {
@@ -50,14 +44,33 @@ const TIERS: readonly PricingTier[] = [
     priceUsd: PLAN_CATALOG.free.pricing.usd,
     subtitle: "No account required",
     description:
-      "Design with every preset, run four-pass ScanCheck, and download a watermarked proof before you decide.",
+      "Design with every shape, test your QR, and download a watermarked proof before you decide.",
     ctaLabel: "Open Studio free",
     features: [
-      "Full studio preview & all presets",
-      "Four-pass browser ScanCheck",
-      "Logo, frames & share links",
-      "Watermarked 800px proof PNG",
+      "All 5 shape styles in live preview",
+      "Manual four-pass browser ScanCheck",
+      "Logo, frames & color controls",
+      "Watermarked PNG up to 1000px",
       "Static codes that never expire",
+    ],
+    featured: false,
+  },
+  {
+    id: "clean_qr",
+    name: PLAN_CATALOG.clean_qr.name,
+    badge: "One-time · For one QR",
+    priceUsd: PLAN_CATALOG.clean_qr.pricing.usd,
+    subtitle: "excl. taxes · USD",
+    description:
+      "One clean, watermark-free QR for a card, menu, poster, or profile. Standard shapes, no subscription.",
+    ctaLabel: "Get Clean QR — $4.99",
+    features: [
+      "Everything in Free",
+      "No watermark on exports",
+      "PNG & JPG up to 2000px + custom",
+      "Clean editable vector SVG",
+      "All 5 shape styles & custom colors",
+      "Commercial use for one QR",
     ],
     featured: false,
   },
@@ -68,42 +81,25 @@ const TIERS: readonly PricingTier[] = [
     priceUsd: PLAN_CATALOG.pro.pricing.usd,
     subtitle: "excl. taxes · USD",
     description:
-      "Clean, watermark-free production files for cards, menus, packaging, and digital profiles.",
-    ctaLabel: "Get Pro Pack — $12",
+      "Everything in Clean QR plus print-ready PDFs, artistic styles, and the full frame collection.",
+    ctaLabel: "Get Pro — $12",
     features: [
-      "Everything in Free",
-      "Clean 1024px & 2048px HD PNG",
-      "Editable vector SVG (clean paths)",
+      "Everything in Clean QR",
       "Single-code 300 DPI print PDF",
-      "No watermark · commercial use",
+      "Artistic styles: Circuit, Ink, Mosaic",
+      "All 17 illustrated frames + downloads",
+      "Print sheets & complete collection ZIP",
+      "Developer docs & coding examples",
     ],
     featured: true,
-  },
-  {
-    id: "kit",
-    name: PLAN_CATALOG.kit.name,
-    badge: "One-time",
-    priceUsd: PLAN_CATALOG.kit.pricing.usd,
-    subtitle: "excl. taxes · USD",
-    description:
-      "The complete collection: every frame and format, print sheets, examples, and a browser-generated ZIP.",
-    ctaLabel: "Get Print Kit — $29",
-    features: [
-      "Everything in Pro Pack",
-      "All 17 illustrated frames in one ZIP",
-      "PNG, JPG, SVG & 300 DPI PDF collection",
-      "A4/Letter print sheets + palette assets",
-      "HTML, JavaScript & React examples with docs",
-    ],
-    featured: false,
   },
 ];
 
 interface ComparisonRow {
   readonly label: string;
   readonly free: string | boolean;
+  readonly clean: string | boolean;
   readonly pro: string | boolean;
-  readonly kit: string | boolean;
 }
 
 const INCLUDED_GROUPS: readonly {
@@ -115,33 +111,57 @@ const INCLUDED_GROUPS: readonly {
     id: "exports",
     title: "Export formats & resolution",
     rows: [
-      { label: "PNG export", free: "800px proof", pro: "1024 / 2048px", kit: "1024 / 2048px" },
-      { label: "Watermark-free files", free: false, pro: true, kit: true },
-      { label: "Editable Vector SVG", free: false, pro: true, kit: true },
-      { label: "300 DPI single-code PDF", free: false, pro: true, kit: true },
-      { label: "Commercial usage rights", free: false, pro: true, kit: true },
+      {
+        label: "PNG export",
+        free: "1000px, watermarked",
+        clean: "Up to 2000px + custom",
+        pro: "Up to 2000px + custom",
+      },
+      { label: "JPG export", free: false, clean: true, pro: true },
+      { label: "Editable vector SVG", free: false, clean: true, pro: true },
+      { label: "300 DPI single-code PDF", free: false, clean: false, pro: true },
+      { label: "Watermark-free exports", free: false, clean: true, pro: true },
+      { label: "Commercial usage rights", free: false, clean: true, pro: true },
     ],
   },
   {
     id: "design-safety",
     title: "Styling, privacy & scan safety",
     rows: [
-      { label: "All presets & use-case templates", free: true, pro: true, kit: true },
-      { label: "Four-pass browser ScanCheck", free: true, pro: true, kit: true },
-      { label: "Error correction level H", free: true, pro: true, kit: true },
-      { label: "Center logo with safe clearing", free: true, pro: true, kit: true },
-      { label: "100% browser-only (0 uploads)", free: true, pro: true, kit: true },
+      { label: "All 5 shape styles", free: true, clean: true, pro: true },
+      { label: "Custom colors & quiet zone", free: true, clean: true, pro: true },
+      {
+        label: "Artistic styles (Circuit, Ink, Mosaic)",
+        free: false,
+        clean: false,
+        pro: true,
+      },
+      { label: "Center logo with safe clearing", free: true, clean: true, pro: true },
+      { label: "Four-pass browser ScanCheck", free: true, clean: true, pro: true },
+      { label: "Error correction level H", free: true, clean: true, pro: true },
+      { label: "100% browser-only (0 uploads)", free: true, clean: true, pro: true },
     ],
   },
   {
-    id: "print-kits",
-    title: "Business print layouts & sheets",
+    id: "frames-print",
+    title: "Frames, print layouts & sheets",
     rows: [
-      { label: "Classic frames & 17 illustrated frames", free: true, pro: true, kit: true },
-      { label: "Individual clean frame downloads", free: false, pro: true, kit: true },
-      { label: "Complete collection ZIP", free: false, pro: false, kit: true },
-      { label: "A4 / Letter multi-up print sheets", free: false, pro: false, kit: true },
-      { label: "Integration examples & developer docs", free: false, pro: false, kit: true },
+      { label: "Classic frames", free: true, clean: true, pro: true },
+      { label: "17 illustrated premium frames", free: false, clean: false, pro: true },
+      {
+        label: "Individual clean frame downloads",
+        free: false,
+        clean: false,
+        pro: true,
+      },
+      { label: "A4 / Letter multi-up print sheets", free: false, clean: false, pro: true },
+      { label: "Complete collection ZIP", free: false, clean: false, pro: true },
+      {
+        label: "Developer docs & coding examples",
+        free: false,
+        clean: false,
+        pro: true,
+      },
     ],
   },
 ];
@@ -193,9 +213,10 @@ export default function PricingPage({
               </span>
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Every style and ScanCheck runs free in your browser. Upgrade once
-              when you need clean production PNG, editable SVG, or print-ready
-              PDF layouts — no subscriptions, no expiring links.
+              Every shape and ScanCheck runs free in your browser. Remove the
+              watermark once for $4.99, or unlock PDFs, artistic styles, and the
+              full frame collection with Pro for $12 — no subscriptions, no
+              expiring links.
             </p>
           </div>
 
@@ -223,66 +244,68 @@ export default function PricingPage({
                 </h2>
               </div>
               <p className="text-xs text-muted-foreground">
-                Static QR codes never depend on our servers after download.
+                Every group expanded — compare all three plans at a glance.
               </p>
             </div>
 
-            <Accordion
-              defaultValue={["exports"]}
-              className="divide-y divide-white/80"
-            >
+            <div className="grid gap-5">
               {INCLUDED_GROUPS.map((group) => (
-                <AccordionItem key={group.id} value={group.id} className="border-white/80">
-                  <AccordionTrigger className="py-4 text-base font-medium text-ink no-underline hover:no-underline hover:text-qora-strong">
-                    {group.title}
-                  </AccordionTrigger>
-                  <AccordionContent className="pb-4">
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-[520px] border-collapse text-left text-sm">
-                        <thead>
-                          <tr className="border-b border-white/80 font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
-                            <th className="py-2.5 pr-4 font-medium">Feature</th>
-                            <th className="w-28 px-3 py-2.5 text-center font-medium">
-                              Free
-                            </th>
-                            <th className="w-32 px-3 py-2.5 text-center font-medium text-qora-strong">
-                              Pro ($12)
-                            </th>
-                            <th className="w-32 pl-3 py-2.5 text-center font-medium">
-                              Kit ($29)
-                            </th>
+                <div
+                  key={group.id}
+                  className="overflow-hidden rounded-2xl border border-white/80 bg-white/55"
+                >
+                  <div className="border-b border-white/80 px-4 py-3 sm:px-5">
+                    <h3 className="text-base font-semibold tracking-[-0.02em] text-ink">
+                      {group.title}
+                    </h3>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[580px] border-collapse text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-white/80 font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+                          <th className="py-2.5 pr-4 pl-4 font-medium sm:pl-5">
+                            Feature
+                          </th>
+                          <th className="w-36 px-3 py-2.5 text-center font-medium">
+                            Free
+                          </th>
+                          <th className="w-44 px-3 py-2.5 text-center font-medium">
+                            Clean QR ($4.99)
+                          </th>
+                          <th className="w-36 px-3 py-2.5 text-center font-medium text-qora-strong">
+                            Pro ($12)
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/70">
+                        {group.rows.map((row) => (
+                          <tr key={row.label}>
+                            <td className="py-3 pr-4 pl-4 text-muted-foreground sm:pl-5">
+                              {row.label}
+                            </td>
+                            <td className="px-3 py-3 text-center">
+                              <span className="inline-flex justify-center">
+                                <CellValue value={row.free} />
+                              </span>
+                            </td>
+                            <td className="px-3 py-3 text-center">
+                              <span className="inline-flex justify-center">
+                                <CellValue value={row.clean} />
+                              </span>
+                            </td>
+                            <td className="px-3 py-3 text-center">
+                              <span className="inline-flex justify-center">
+                                <CellValue value={row.pro} />
+                              </span>
+                            </td>
                           </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/70">
-                          {group.rows.map((row) => (
-                            <tr key={row.label}>
-                              <td className="py-3 pr-4 text-muted-foreground">
-                                {row.label}
-                              </td>
-                              <td className="px-3 py-3 text-center">
-                                <span className="inline-flex justify-center">
-                                  <CellValue value={row.free} />
-                                </span>
-                              </td>
-                              <td className="px-3 py-3 text-center">
-                                <span className="inline-flex justify-center">
-                                  <CellValue value={row.pro} />
-                                </span>
-                              </td>
-                              <td className="pl-3 py-3 text-center">
-                                <span className="inline-flex justify-center">
-                                  <CellValue value={row.kit} />
-                                </span>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </AccordionContent>
-                </AccordionItem>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               ))}
-            </Accordion>
+            </div>
           </div>
         </section>
 
@@ -306,7 +329,7 @@ async function PricingGrid({
     dodoConfig?.webhookKey && isDodoProductMapConfigured(),
   );
   const upgradeCheckoutEnabled = Boolean(
-    checkoutEnabled && getDodoProductId("kit_upgrade", "usd"),
+    checkoutEnabled && getDodoProductId("pro_upgrade", "usd"),
   );
 
   return (
@@ -443,12 +466,11 @@ async function PricingGrid({
 
               {tier.id === "pro" ? (
                 <p className="relative mt-auto pt-6 text-xs leading-relaxed text-white/55">
-                  Need the complete collection later? Pro owners upgrade to Kit
-                  for{" "}
+                  Already have Clean QR? Upgrade to Pro for the{" "}
                   <span className="font-medium text-white tabular-nums">
-                    $17
+                    $7.01
                   </span>{" "}
-                  once the upgrade product is active.
+                  difference when the upgrade product is active.
                 </p>
               ) : null}
             </article>

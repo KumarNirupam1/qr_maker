@@ -165,7 +165,6 @@ describe("unified frame collection", () => {
         ...DEFAULT_SETTINGS,
         text: PAYLOAD,
         size: 1024,
-        grain: 0,
         frame,
       });
 

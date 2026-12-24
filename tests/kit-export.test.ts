@@ -30,8 +30,7 @@ vi.mock("@/lib/render/export", () => ({
 }));
 
 import { KIT_ROOT } from "@/lib/kit";
-import { STYLE_PRESETS } from "@/lib/presets";
-import { DEFAULT_SETTINGS } from "@/lib/presets";
+import { DEFAULT_SETTINGS, QR_STYLES } from "@/lib/presets";
 import { createQrCode } from "@/lib/qr";
 import { buildKitArchive } from "@/lib/render/kit-export";
 import type { StyleSettings } from "@/types";
@@ -94,9 +93,9 @@ describe("Kit archive generation", () => {
       `${KIT_ROOT}/Integration-Examples/index.html`,
       `${KIT_ROOT}/Integration-Examples/qr-component.jsx`,
       `${KIT_ROOT}/Backgrounds/cat-dream-palette.svg`,
-      `${KIT_ROOT}/Styles/presets.json`,
-      `${KIT_ROOT}/Styles/terracotta-riso-2048.png`,
-      `${KIT_ROOT}/Styles/grove-green-2048.png`,
+      `${KIT_ROOT}/Styles/styles.json`,
+      `${KIT_ROOT}/Styles/classic-2048.png`,
+      `${KIT_ROOT}/Styles/circles-2048.png`,
       `${KIT_ROOT}/Documentation/README.md`,
       `${KIT_ROOT}/Documentation/scan-check-report.json`,
     ]) {
@@ -111,14 +110,14 @@ describe("Kit archive generation", () => {
     ).toHaveLength(17);
     expect(
       paths.filter((path) => /\/Styles\/[a-z-]+-2048\.png$/.test(path)),
-    ).toHaveLength(STYLE_PRESETS.length);
+    ).toHaveLength(QR_STYLES.length);
 
     const manifest = JSON.parse(
       strFromU8(unzipped[`${KIT_ROOT}/manifest.json`]),
     ) as { files: { path: string }[] };
     expect(manifest.files.length).toBeGreaterThan(60);
     expect(manifest.files.some((file) => file.path === "QR-Codes/qora-koi-waves-2048.png")).toBe(true);
-    expect(manifest.files.some((file) => file.path === "Styles/presets.json")).toBe(true);
+    expect(manifest.files.some((file) => file.path === "Styles/styles.json")).toBe(true);
 
     const sheet = strFromU8(
       unzipped[`${KIT_ROOT}/Print-Sheets/qora-a4-print-sheet.html`],
@@ -129,7 +128,7 @@ describe("Kit archive generation", () => {
     const report = JSON.parse(
       strFromU8(unzipped[`${KIT_ROOT}/Documentation/scan-check-report.json`]),
     ) as { checks: { status: string; path: string }[] };
-    expect(report.checks.length).toBe(55);
+    expect(report.checks.length).toBe(49);
     expect(report.checks.every((check) => check.status === "passed")).toBe(true);
 
     vi.unstubAllGlobals();

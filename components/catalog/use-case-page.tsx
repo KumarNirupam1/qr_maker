@@ -13,7 +13,6 @@ import { getDodoServerConfig } from "@/lib/dodo/config";
 import { isDodoProductMapConfigured } from "@/lib/dodo/product-map";
 import { getPublicCatalogRows } from "@/lib/admin/catalog-public";
 import {
-  buildPublicStylePresets,
   buildStudioSettingsFromDefinition,
   findPublicDefinitionForUseCase,
 } from "@/lib/admin/catalog-public-merge";
@@ -47,7 +46,6 @@ async function UseCaseMain({ useCaseId }: UseCasePageProps) {
   const settings = managed
     ? buildStudioSettingsFromDefinition(managed)
     : resolveTemplateSettings(template);
-  const presets = buildPublicStylePresets(rows);
   const dodoConfig = getDodoServerConfig();
   const checkoutEnabled = Boolean(
     dodoConfig?.webhookKey && isDodoProductMapConfigured(),
@@ -100,7 +98,6 @@ async function UseCaseMain({ useCaseId }: UseCasePageProps) {
       <CreateStudio
         key={useCase.id}
         initialSettings={settings}
-        presets={presets}
         checkoutEnabled={checkoutEnabled}
       />
 

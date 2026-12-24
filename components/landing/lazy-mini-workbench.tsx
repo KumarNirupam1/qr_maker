@@ -3,8 +3,6 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
-import type { StylePreset } from "@/lib/presets";
-
 const MiniGeneratorWorkbench = dynamic(
   () =>
     import("@/components/landing/mini-generator-workbench").then(
@@ -16,11 +14,7 @@ const MiniGeneratorWorkbench = dynamic(
   },
 );
 
-interface LazyMiniWorkbenchProps {
-  presets?: readonly StylePreset[];
-}
-
-export function LazyMiniWorkbench({ presets }: LazyMiniWorkbenchProps = {}) {
+export function LazyMiniWorkbench() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [shouldLoad, setShouldLoad] = useState(false);
 
@@ -51,11 +45,7 @@ export function LazyMiniWorkbench({ presets }: LazyMiniWorkbenchProps = {}) {
 
   return (
     <div ref={containerRef} aria-busy={!shouldLoad ? true : undefined}>
-      {shouldLoad ? (
-        <MiniGeneratorWorkbench presets={presets} />
-      ) : (
-        <WorkbenchPlaceholder />
-      )}
+      {shouldLoad ? <MiniGeneratorWorkbench /> : <WorkbenchPlaceholder />}
     </div>
   );
 }

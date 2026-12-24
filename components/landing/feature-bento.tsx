@@ -14,7 +14,7 @@ import { LazyQrPreview } from "@/components/landing/lazy-qr-preview";
 import { MotionReveal } from "@/components/motion-reveal";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { TiltCard } from "@/components/ui/tilt-card";
-import { STYLE_PRESETS } from "@/lib/presets";
+import { QR_STYLES } from "@/lib/presets";
 
 const SCAN_TESTS = ["Full size", "50% scale", "25% scale", "1px blur"];
 
@@ -74,10 +74,12 @@ export function FeatureBento() {
                   <div className="rounded-[1.6rem] border border-white/80 bg-white/75 p-2.5 shadow-[0_26px_50px_-28px_rgba(30,80,170,0.5)] backdrop-blur-lg">
                     <div className="flex aspect-square items-center justify-center rounded-[1.15rem] bg-[#eef7ff] p-4">
                       <LazyQrPreview
-                        presetId="lagoon-blue"
+                        styleId="circles"
+                        fill={{ kind: "solid", colors: ["#1247b8"] }}
+                        background={{ kind: "solid", colors: ["#eef7ff"] }}
                         text="https://qora.studio/studio"
                         size={480}
-                        ariaLabel="Lagoon Blue QR style preview"
+                        ariaLabel="Circles QR style preview"
                         className="w-full drop-shadow-[0_12px_18px_rgba(24,64,130,0.14)]"
                       />
                     </div>
@@ -91,16 +93,18 @@ export function FeatureBento() {
                   <div className="rounded-[1.75rem] border border-white/90 bg-white p-3 shadow-[0_34px_70px_-30px_rgba(54,34,143,0.55)]">
                     <div className="flex aspect-square items-center justify-center rounded-[1.25rem] bg-[#faf8ff] p-4">
                       <LazyQrPreview
-                        presetId="violet-bloom"
+                        styleId="smooth"
+                        fill={{ kind: "solid", colors: ["#3b1d8f"] }}
+                        background={{ kind: "solid", colors: ["#faf8ff"] }}
                         text="https://qora.studio"
                         size={480}
-                        ariaLabel="Violet Bloom QR style preview"
+                        ariaLabel="Smooth QR style preview"
                         className="w-full drop-shadow-[0_14px_22px_rgba(60,34,150,0.18)]"
                       />
                     </div>
                     <div className="flex items-center justify-between px-1.5 pt-3 pb-1">
                       <span className="text-xs font-semibold tracking-[-0.01em] text-ink">
-                        Violet Bloom
+                        Smooth
                       </span>
                       <span className="font-mono text-[9px] tracking-[0.14em] text-muted-foreground uppercase">
                         ECC H
@@ -132,7 +136,7 @@ export function FeatureBento() {
                 ScanCheck, not guesswork.
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                Every edit is decoded four ways in your browser, plus a
+                Click Check QR to decode one four ways in your browser, plus a
                 contrast floor of 4:1.
               </p>
               <ul className="mt-5 grid grid-cols-2 gap-2">
@@ -187,7 +191,7 @@ export function FeatureBento() {
                   safe margins and cut guides.
                 </p>
                 <Link
-                  href="/gallery"
+                  href="/qr-code-for-restaurant-menu"
                   className="mt-4 inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-qora-strong transition-colors outline-none hover:text-qora-deep focus-visible:ring-3 focus-visible:ring-qora/45"
                 >
                   Browse print templates
@@ -240,11 +244,11 @@ export function FeatureBento() {
                   <Palette className="size-5" aria-hidden="true" />
                 </span>
                 <h3 className="mt-4 font-display text-2xl leading-[1.05] font-semibold tracking-[-0.035em] text-ink">
-                  {STYLE_PRESETS.length} styles. Zero clip-art energy.
+                  {QR_STYLES.length} shapes + artistic styles. Zero clip-art energy.
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  From soft violet dots to bold risograph halftone — every preset
-                  is checked before it ships.
+                  From crisp squares to smooth connected modules — every shape
+                  is scan-checked before it ships.
                 </p>
                 <Link
                   href="/gallery"

@@ -3,22 +3,22 @@ import type { CheckoutPlanId, Currency, PaidPlanId } from "@/lib/entitlements";
 type ProductEnvironment = Readonly<Record<string, string | undefined>>;
 
 export const DODO_PRODUCT_ENV_NAMES = {
+  clean_qr: {
+    usd: "DODO_PRODUCT_CLEAN_QR_USD",
+  },
   pro: {
     usd: "DODO_PRODUCT_PRO_USD",
   },
-  kit: {
-    usd: "DODO_PRODUCT_KIT_USD",
-  },
-  kit_upgrade: {
-    usd: "DODO_PRODUCT_KIT_UPGRADE_USD",
+  pro_upgrade: {
+    usd: "DODO_PRODUCT_PRO_UPGRADE_USD",
   },
 } as const satisfies Record<
   CheckoutPlanId,
   Partial<Record<Currency, string>> & { readonly usd: string }
 >;
 
-const PAID_PLANS: readonly PaidPlanId[] = ["pro", "kit"];
-const PRODUCT_ENV_KEYS = ["pro", "kit", "kit_upgrade"] as const;
+const PAID_PLANS: readonly PaidPlanId[] = ["clean_qr", "pro"];
+const PRODUCT_ENV_KEYS = ["clean_qr", "pro", "pro_upgrade"] as const;
 const PRODUCT_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{1,199}$/;
 
 function readProductId(
@@ -73,7 +73,7 @@ export function isDodoProductMapConfigured(
     productIds.push(productId);
   }
 
-  const upgradeId = readProductId(env, DODO_PRODUCT_ENV_NAMES.kit_upgrade.usd);
+  const upgradeId = readProductId(env, DODO_PRODUCT_ENV_NAMES.pro_upgrade.usd);
   if (upgradeId) {
     productIds.push(upgradeId);
   }

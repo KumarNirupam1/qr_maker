@@ -72,9 +72,7 @@ async function OverviewContent() {
         new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
     )
     .slice(0, 5);
-  const publishedTemplates = published.filter(
-    (entry) => entry.kind !== "preset",
-  );
+  const publishedTemplates = published;
 
   return (
     <div className="grid gap-8">
@@ -125,7 +123,7 @@ async function OverviewContent() {
           value={published.length}
           hint={`${publishedTemplates.length} public listing${
             publishedTemplates.length === 1 ? "" : "s"
-          } / preset overrides served from snapshots.`}
+          } / style and frame overrides served from snapshots.`}
           icon={CheckCircle2}
         />
         <OverviewCard

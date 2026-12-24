@@ -6,7 +6,6 @@ import {
   parseHexColor,
   relativeLuminance,
 } from "@/lib/contrast";
-import { STYLE_PRESETS } from "@/lib/presets";
 
 describe("contrast utilities", () => {
   it("parses 3, 6, and 8-digit hex colors", () => {
@@ -73,12 +72,4 @@ describe("contrast utilities", () => {
     expect(inverted.status).toBe("failed");
   });
 
-  it("validates all STYLE_PRESETS pass the >= 4:1 scan threshold", () => {
-    for (const preset of STYLE_PRESETS) {
-      const evaluation = evaluateFillContrast(preset.fill, preset.background);
-      expect(evaluation.isDarkOnLight, preset.id).toBe(true);
-      expect(evaluation.minStopRatio, preset.id).toBeGreaterThanOrEqual(4);
-      expect(evaluation.status, preset.id).toBe("passed");
-    }
-  });
 });

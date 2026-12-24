@@ -11,7 +11,10 @@ import {
 } from "lucide-react";
 import type { QRCode } from "qrcode";
 
-import { ExportDialog } from "@/components/studio/export-dialog";
+import {
+  ExportDialog,
+  type ExportDownloadOptions,
+} from "@/components/studio/export-dialog";
 import { FramePicker } from "@/components/studio/frame-picker";
 import { LogoUploader } from "@/components/studio/logo-uploader";
 import { PayloadForm } from "@/components/studio/payload-form";
@@ -22,21 +25,25 @@ import { qoraButtonClass } from "@/components/ui/qora-button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
-  FREE_PROOF_SIZE,
   PAID_PNG_SIZES,
   canExportFormat,
+  canExportPngSize,
+  getDefaultPngSize,
   isPaidPlan,
 } from "@/lib/entitlements";
+import { isCollectionFrameKind } from "@/lib/frame-kinds";
 import { createQrCode } from "@/lib/qr";
 import { drawRenderPlan } from "@/lib/render/canvas";
+import {
+  buildCheckedExport,
+  downloadExport,
+  ExportScanError,
+} from "@/lib/render/export";
 import { buildKitArchive, type KitProgress } from "@/lib/render/kit-export";
-import { buildCheckedExport, downloadExport, ExportScanError, type StudioExportFormat } from "@/lib/render/export";
-import { buildRenderPlan } from "@/lib/render/plan";
-import { SVG_GRAIN_NOTICE } from "@/lib/render/svg";
+import { buildRenderPlan, type RenderPlan } from "@/lib/render/plan";
 import { runScanCheckAsync } from "@/lib/scan-client";
 import { useStudioStore } from "@/lib/studio-store";
 import { useLicensePlan } from "@/lib/use-license-plan";
-import type { StylePreset } from "@/lib/presets";
 import {
   parseSettingsFromSearch,
   serializeSettingsToSearch,
@@ -55,13 +62,20 @@ type QrState =
 
 interface CreateStudioProps {
   initialSettings?: StyleSettings;
-  presets?: readonly StylePreset[];
   checkoutEnabled?: boolean;
+}
+
+function safeFilename(value: string): string {
+  const cleaned = value
+    .trim()
+    .replace(/[\\/:*?"<>|]+/g, "-")
+    .replace(/\s+/g, " ")
+    .slice(0, 80);
+  return cleaned || "Untitled 1";
 }
 
 export function CreateStudio({
   initialSettings,
-  presets,
   checkoutEnabled = false,
 }: CreateStudioProps = {}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -148,9 +162,15 @@ export function CreateStudio({
     [qr, settings],
   );
   const visiblePlan = useMemo(() => {
-    if (!qr || isPaid) return plan;
-    return buildRenderPlan(qr, { ...settings, size: PREVIEW_SIZE }, { previewWatermark: true });
-  }, [isPaid, plan, qr, settings]);
+    if (!qr) {
+      return null;
+    }
+    return buildRenderPlan(
+      qr,
+      { ...settings, size: PREVIEW_SIZE },
+      { watermark: !isPaid },
+    );
+  }, [isPaid, qr, settings]);
   const exportPlan = useMemo(() => {
     if (!qr) {
       return null;
@@ -167,8 +187,8 @@ export function CreateStudio({
       qr
         ? buildRenderPlan(
             qr,
-            { ...settings, size: FREE_PROOF_SIZE },
-            { proofWatermark: true, proofCenterMark: true },
+            { ...settings, size: getDefaultPngSize("free") },
+            { watermark: true },
           )
         : null,
     [qr, settings],
@@ -204,9 +224,14 @@ export function CreateStudio({
             return;
           }
 
-          const checkedCanvas = visiblePlan === plan ? canvas : document.createElement("canvas");
-          const ready = checkedCanvas === canvas ? Promise.resolve() : drawRenderPlan(checkedCanvas, plan);
-          void ready.then(() => runScanCheckAsync(checkedCanvas, settings))
+          const checkedCanvas =
+            visiblePlan === plan ? canvas : document.createElement("canvas");
+          const ready =
+            checkedCanvas === canvas
+              ? Promise.resolve()
+              : drawRenderPlan(checkedCanvas, plan);
+          void ready
+            .then(() => runScanCheckAsync(checkedCanvas, settings))
             .then((result) => {
               if (!cancelled) {
                 setScanResult(result);
@@ -235,10 +260,22 @@ export function CreateStudio({
     };
   }, [plan, settings, visiblePlan]);
 
-  async function handleDownload(format: StudioExportFormat) {
-    const targetPlan = isPaid ? exportPlan : proofPlan;
+  const hasProFeature =
+    settings.artisticStyle !== "none" ||
+    isCollectionFrameKind(settings.frame.kind);
 
-    if (!targetPlan || !qr || !canExportFormat(licensePlan, format)) {
+  async function handleDownload({
+    format,
+    filename,
+    size,
+  }: ExportDownloadOptions) {
+    if (
+      !qr ||
+      !plan ||
+      !canExportFormat(licensePlan, format) ||
+      !canExportPngSize(licensePlan, size) ||
+      (hasProFeature && licensePlan !== "pro")
+    ) {
       return;
     }
 
@@ -246,17 +283,31 @@ export function CreateStudio({
     setIsDownloading(true);
 
     try {
-      let finalPlan = targetPlan;
+      let finalPlan: RenderPlan = buildRenderPlan(
+        qr,
+        { ...settings, size },
+        { watermark: !isPaid },
+      );
       let file: Blob;
       try {
         file = await buildCheckedExport(finalPlan, settings, format);
       } catch (cause) {
-        if (isPaid || !(cause instanceof ExportScanError) || !finalPlan.primitives.some((item) => item.t === "image")) throw cause;
-        finalPlan = buildRenderPlan(qr, { ...settings, logo: undefined, size: FREE_PROOF_SIZE }, { proofWatermark: true });
+        if (
+          isPaid ||
+          !(cause instanceof ExportScanError) ||
+          !finalPlan.primitives.some((item) => item.t === "image")
+        ) {
+          throw cause;
+        }
+        finalPlan = buildRenderPlan(
+          qr,
+          { ...settings, logo: undefined, size },
+          { watermark: true },
+        );
         file = await buildCheckedExport(finalPlan, settings, format);
       }
-      const name = isPaid ? "qora" : "qora-proof";
-      downloadExport(file, `${name}-${finalPlan.width}x${finalPlan.height}.${format}`);
+      downloadExport(file, `${safeFilename(filename)}.${format}`);
+      setIsExportDialogOpen(false);
     } catch (cause) {
       setDownloadError(
         cause instanceof Error ? cause.message : "Could not download the file.",
@@ -267,7 +318,7 @@ export function CreateStudio({
   }
 
   async function handleDownloadKit() {
-    if (licensePlan !== "kit" || !qr || !exportPlan) {
+    if (licensePlan !== "pro" || !qr) {
       return;
     }
 
@@ -281,14 +332,15 @@ export function CreateStudio({
         settings,
         onProgress: setKitProgress,
       });
-      const frame = settings.frame.kind === "none" ? "no-frame" : settings.frame.kind;
-      downloadExport(result.blob, `qora-kit-${frame}.zip`);
+      const frame =
+        settings.frame.kind === "none" ? "no-frame" : settings.frame.kind;
+      downloadExport(result.blob, `qora-pro-${frame}.zip`);
       setIsExportDialogOpen(false);
     } catch (cause) {
       setDownloadError(
         cause instanceof Error
           ? cause.message
-          : "Could not build the Kit collection.",
+          : "Could not build the Pro collection ZIP.",
       );
       setIsExportDialogOpen(false);
     } finally {
@@ -333,63 +385,74 @@ export function CreateStudio({
 
   return (
     <>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:items-start xl:gap-6">
-        <Tabs defaultValue="content" className="row-start-2 min-w-0 gap-3 lg:col-start-1 lg:row-start-1">
-          <TabsList aria-label="Studio tools" className="grid w-full grid-cols-4 rounded-xl bg-qora-soft/80 group-data-horizontal/tabs:h-11">
-            <TabsTrigger value="content">Content</TabsTrigger>
-            <TabsTrigger value="style">Style</TabsTrigger>
-            <TabsTrigger value="logo">Logo</TabsTrigger>
-            <TabsTrigger value="frame">Frame</TabsTrigger>
-          </TabsList>
-          <TabsContent value="content" keepMounted>
-          <StudioPanel
-            step="01"
-            title="Content"
-            description="Choose what people see when they scan."
-            headerAction={
-              <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-                {characterCount} chars
+      <div className="grid gap-4 xl:gap-6">
+        <StudioPanel
+          step="01"
+          title="Content"
+          description="Choose what people see when they scan, then enter the details."
+          headerAction={
+            <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+              {characterCount} chars
+            </span>
+          }
+          footer={
+            <>
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck
+                  className="size-3.5 text-qora"
+                  aria-hidden="true"
+                />
+                High error correction (H)
               </span>
-            }
-            footer={
-              <>
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck
-                    className="size-3.5 text-qora"
-                    aria-hidden="true"
-                  />
-                  High error correction (H)
-                </span>
-                <span>Runs in your browser</span>
-              </>
-            }
+              <span>Runs in your browser</span>
+            </>
+          }
+        >
+          <div className="grid gap-4">
+            <PayloadForm
+              key={hydrationVersion}
+              onPayloadChange={() => setDownloadError(null)}
+            />
+            {isDense && !error ? (
+              <p className="rounded-xl bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-800">
+                Longer content makes a denser code. Keep it short for the most
+                reliable scans.
+              </p>
+            ) : null}
+            {error ? (
+              <p
+                role="alert"
+                className="rounded-xl bg-destructive/8 px-3 py-2 text-[11px] leading-relaxed text-destructive"
+              >
+                {error}
+              </p>
+            ) : null}
+          </div>
+        </StudioPanel>
+
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:items-start xl:gap-6">
+          <Tabs
+            defaultValue="style"
+            className="row-start-2 min-w-0 gap-3 lg:col-start-1 lg:row-start-1"
           >
-            <div className="grid gap-3">
-              <PayloadForm
-                key={hydrationVersion}
-                onPayloadChange={() => setDownloadError(null)}
-              />
-              {isDense && !error ? (
-                <p className="rounded-xl bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-800">
-                  Longer content makes a denser code. Keep it short for the
-                  most reliable scans.
-                </p>
-              ) : null}
-              {error ? (
-                <p
-                  role="alert"
-                  className="rounded-xl bg-destructive/8 px-3 py-2 text-[11px] leading-relaxed text-destructive"
-                >
-                  {error}
-                </p>
-              ) : null}
-            </div>
-          </StudioPanel>
-          </TabsContent>
-          <TabsContent value="style"><StyleControls presets={presets} /></TabsContent>
-          <TabsContent value="logo" keepMounted><LogoUploader /></TabsContent>
-          <TabsContent value="frame"><FramePicker /></TabsContent>
-        </Tabs>
+            <TabsList
+              aria-label="Customization tools"
+              className="grid w-full grid-cols-3 rounded-xl bg-qora-soft/80 group-data-horizontal/tabs:h-11"
+            >
+              <TabsTrigger value="style">Style</TabsTrigger>
+              <TabsTrigger value="logo">Logo</TabsTrigger>
+              <TabsTrigger value="frame">Frame</TabsTrigger>
+            </TabsList>
+            <TabsContent value="style">
+              <StyleControls />
+            </TabsContent>
+            <TabsContent value="logo" keepMounted>
+              <LogoUploader />
+            </TabsContent>
+            <TabsContent value="frame">
+              <FramePicker />
+            </TabsContent>
+          </Tabs>
 
         <section className="glass row-start-1 min-w-0 overflow-hidden rounded-[1.5rem] text-ink lg:sticky lg:top-24 lg:col-start-2">
           <header className="flex items-start justify-between gap-4 px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
@@ -505,7 +568,7 @@ export function CreateStudio({
                   </ToggleGroup>
                 ) : (
                   <span className="inline-flex h-8 items-center rounded-full bg-qora-soft/60 px-3 font-mono text-[10px] font-medium text-qora-strong">
-                    800 px proof
+                    {getDefaultPngSize("free")} px proof
                   </span>
                 )}
                 <span className="text-[11px] text-muted-foreground">
@@ -542,7 +605,7 @@ export function CreateStudio({
 
                 <button
                   type="button"
-                  onClick={handleCopyShareLink}
+                  onClick={() => void handleCopyShareLink()}
                   className={qoraButtonClass({
                     variant: "secondary",
                     size: "md",
@@ -560,7 +623,9 @@ export function CreateStudio({
 
               {isScanFailed && plan ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-red-50 px-3 py-2 text-[11px] text-red-900">
-                  <span>ScanCheck failed. Adjust this design before downloading.</span>
+                  <span>
+                    ScanCheck failed. Adjust this design before downloading.
+                  </span>
                 </div>
               ) : null}
 
@@ -568,15 +633,12 @@ export function CreateStudio({
                 <p className="font-mono tabular-nums">
                   {isPaid
                     ? exportPlan
-                       ? `${exportPlan.width} × ${exportPlan.height} px · PNG / JPG / SVG / PDF`
-                       : "Clean PNG / JPG / SVG / PDF"
+                      ? `${exportPlan.width} × ${exportPlan.height} px · PNG / JPG / SVG / PDF`
+                      : "Clean PNG / JPG / SVG / PDF"
                     : proofPlan
                       ? `${proofPlan.width} × ${proofPlan.height} px · watermarked PNG`
-                      : "800 px watermarked proof"}
+                      : `${getDefaultPngSize("free")} px watermarked proof`}
                 </p>
-                {isPaid && settings.grain > 0 && exportPlan ? (
-                  <p>{SVG_GRAIN_NOTICE}</p>
-                ) : null}
                 {downloadError ? (
                   <p role="alert" className="text-destructive">
                     {downloadError}
@@ -597,7 +659,8 @@ export function CreateStudio({
               </div>
             </div>
           </div>
-        </section>
+          </section>
+        </div>
       </div>
 
       <ExportDialog
@@ -605,12 +668,15 @@ export function CreateStudio({
         onClose={closeExportDialog}
         licensePlan={licensePlan}
         isScanFailed={isScanFailed}
-        grain={settings.grain}
         checkoutEnabled={checkoutEnabled}
         hasLogo={Boolean(settings.logo)}
+        hasProFeature={hasProFeature}
+        defaultSize={settings.size}
+        downloadError={downloadError}
+        isDownloading={isDownloading}
         isBuildingKit={isBuildingKit}
         kitProgress={kitProgress}
-        onDownload={(format) => void handleDownload(format)}
+        onDownload={(options) => void handleDownload(options)}
         onDownloadKit={() => void handleDownloadKit()}
       />
     </>

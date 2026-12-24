@@ -30,7 +30,7 @@ const MAX_CONFIRMATION_ATTEMPTS = 4;
 const CONFIRMATION_RETRY_MS = 2_000;
 
 function isPaidPlan(value: unknown): value is PaidPlanId {
-  return value === "pro" || value === "kit";
+  return value === "clean_qr" || value === "pro";
 }
 
 async function validateLicense(
@@ -106,7 +106,7 @@ export function LicenseRestoreForm({
         setLicenseKey(key);
         setState({
           kind: "valid",
-          message: `${result.plan === "kit" ? "Business Print Kit" : "Pro Pack"} restored on this browser.`,
+          message: `${result.plan === "pro" ? "Pro" : "Clean QR"} restored on this browser.`,
         });
         return;
       }

@@ -1,7 +1,23 @@
 "use client";
 
-import { useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { useRef, useState } from "react";
+import {
+  AlertTriangle,
+  AlignLeft,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  FolderOpen,
+  IndianRupee,
+  LayoutGrid,
+  Link2,
+  List,
+  Mail,
+  Phone,
+  Share2,
+  UserRound,
+  Wifi,
+} from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,15 +40,30 @@ import {
 import { useStudioStore } from "@/lib/studio-store";
 import type { PayloadType } from "@/types";
 
-const PAYLOAD_TABS: { value: PayloadType; label: string }[] = [
-  { value: "url", label: "URL" },
-  { value: "text", label: "Text" },
-  { value: "wifi", label: "Wi-Fi" },
-  { value: "upi", label: "UPI" },
-  { value: "email", label: "Email" },
-  { value: "phone", label: "Phone" },
-  { value: "vcard", label: "vCard" },
+const PAYLOAD_TABS: {
+  value: PayloadType;
+  label: string;
+  icon: React.ReactNode;
+}[] = [
+  { value: "url", label: "URL", icon: <Link2 className="size-4" aria-hidden="true" /> },
+  { value: "vcard", label: "Contact", icon: <UserRound className="size-4" aria-hidden="true" /> },
+  { value: "text", label: "Plain Text", icon: <AlignLeft className="size-4" aria-hidden="true" /> },
+  { value: "wifi", label: "Wi-Fi", icon: <Wifi className="size-4" aria-hidden="true" /> },
+  { value: "upi", label: "UPI", icon: <IndianRupee className="size-4" aria-hidden="true" /> },
+  { value: "email", label: "Email", icon: <Mail className="size-4" aria-hidden="true" /> },
+  { value: "phone", label: "Phone", icon: <Phone className="size-4" aria-hidden="true" /> },
 ];
+
+const DISABLED_TYPES: { label: string; icon: React.ReactNode }[] = [
+  { label: "PDF", icon: <FileText className="size-4" aria-hidden="true" /> },
+  { label: "Multi-URL", icon: <List className="size-4" aria-hidden="true" /> },
+  { label: "File", icon: <FolderOpen className="size-4" aria-hidden="true" /> },
+  { label: "Socials", icon: <Share2 className="size-4" aria-hidden="true" /> },
+  { label: "App", icon: <LayoutGrid className="size-4" aria-hidden="true" /> },
+];
+
+const TAB_ITEM_CLASS =
+  "flex h-auto min-w-[4.4rem] flex-none flex-col items-center gap-1 rounded-xl px-2.5 py-2 text-[11px] font-medium text-muted-foreground data-[state=active]:bg-white data-[state=active]:text-ink data-[state=active]:shadow-[0_2px_10px_-2px_rgba(56,22,120,0.22)]";
 
 interface PayloadFormProps {
   onPayloadChange?: () => void;
@@ -41,6 +72,14 @@ interface PayloadFormProps {
 export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
   const payloadType = useStudioStore((state) => state.settings.payloadType);
   const setPayload = useStudioStore((state) => state.setPayload);
+  const tabScrollRef = useRef<HTMLDivElement>(null);
+
+  function scrollTabs(direction: -1 | 1) {
+    tabScrollRef.current?.scrollBy({
+      left: direction * 220,
+      behavior: "smooth",
+    });
+  }
 
   const [drafts, setDrafts] = useState<PayloadDrafts>(() => {
     const current = useStudioStore.getState();
@@ -101,17 +140,83 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
           applyDrafts(nextType, drafts, false);
         }}
       >
-        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-2xl bg-qora-soft/55 p-1">
-          {PAYLOAD_TABS.map((tab) => (
-            <TabsTrigger
-              key={tab.value}
-              value={tab.value}
-              className="flex-none rounded-xl px-2.5 py-1.5 text-xs font-medium data-[state=active]:bg-white data-[state=active]:text-ink data-[state=active]:shadow-[0_2px_10px_-2px_rgba(56,22,120,0.22)] sm:text-sm"
-            >
-              {tab.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => scrollTabs(-1)}
+            aria-label="Scroll QR types left"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-qora-soft hover:text-ink"
+          >
+            <ChevronLeft className="size-4" aria-hidden="true" />
+          </button>
+          <div
+            ref={tabScrollRef}
+            className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            <TabsList className="inline-flex h-auto w-max justify-start gap-1 rounded-2xl bg-qora-soft/55 p-1">
+              {PAYLOAD_TABS.slice(0, 1).map((tab) => (
+                <TabsTrigger
+                  key={tab.value}
+                  value={tab.value}
+                  className={TAB_ITEM_CLASS}
+                >
+                  {tab.icon}
+                  {tab.label}
+                </TabsTrigger>
+              ))}
+              {DISABLED_TYPES.slice(0, 3).map((item) => (
+                <span
+                  key={item.label}
+                  aria-disabled="true"
+                  title="Coming soon"
+                  className="flex min-w-[4.4rem] flex-none flex-col items-center gap-1 rounded-xl px-2.5 py-2 text-[11px] font-medium text-muted-foreground/45"
+                >
+                  {item.icon}
+                  {item.label}
+                </span>
+              ))}
+              {PAYLOAD_TABS.slice(1, 3).map((tab) => (
+                <TabsTrigger
+                  key={tab.value}
+                  value={tab.value}
+                  className={TAB_ITEM_CLASS}
+                >
+                  {tab.icon}
+                  {tab.label}
+                </TabsTrigger>
+              ))}
+              {DISABLED_TYPES.slice(3).map((item) => (
+                <span
+                  key={item.label}
+                  aria-disabled="true"
+                  title="Coming soon"
+                  className="flex min-w-[4.4rem] flex-none flex-col items-center gap-1 rounded-xl px-2.5 py-2 text-[11px] font-medium text-muted-foreground/45"
+                >
+                  {item.icon}
+                  {item.label}
+                </span>
+              ))}
+              {PAYLOAD_TABS.slice(3).map((tab) => (
+                <TabsTrigger
+                  key={tab.value}
+                  value={tab.value}
+                  className={TAB_ITEM_CLASS}
+                >
+                  {tab.icon}
+                  {tab.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
+          <button
+            type="button"
+            onClick={() => scrollTabs(1)}
+            aria-label="Scroll QR types right"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-qora-soft hover:text-ink"
+          >
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </button>
+        </div>
 
         <TabsContent value="url" className="pt-2">
           <div className="grid gap-2">

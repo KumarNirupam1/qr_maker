@@ -13,7 +13,6 @@ export interface ScanEvaluationInput {
   blurOk: boolean;
   contrast: FillContrastEvaluation;
   hasLogo?: boolean;
-  grain?: number;
 }
 
 /**
@@ -47,9 +46,6 @@ export function evaluateScanStatus(input: ScanEvaluationInput): ScanResult {
       notes.push("Decoded content did not match your input text.");
     }
 
-    if ((input.grain ?? 0) > 0.3) {
-      notes.push("Reduce texture grain to improve edge clarity.");
-    }
   } else if (
     !input.scale50Ok ||
     !input.scale25Ok ||

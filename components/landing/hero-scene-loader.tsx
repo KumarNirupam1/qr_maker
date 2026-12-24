@@ -98,10 +98,10 @@ export function HeroSceneFallback() {
         <div className="absolute inset-[5%] -rotate-[10deg] rounded-[2rem] border border-white/60 bg-gradient-to-br from-sky-200 via-blue-400 to-indigo-400 shadow-[0_30px_60px_-32px_rgba(30,80,170,0.45)]" />
         <div className="absolute inset-0 flex -rotate-[3deg] items-center justify-center rounded-[2.2rem] border border-white/90 bg-white p-[10%] shadow-[0_38px_90px_-36px_rgba(54,34,143,0.55)]">
           <LazyQrPreview
-            presetId="violet-bloom"
+            styleId="smooth"
             text="https://qora.studio"
             size={512}
-            ariaLabel="Violet Bloom QR code preview"
+            ariaLabel="Smooth QR code preview"
             className="h-full w-full"
           />
         </div>

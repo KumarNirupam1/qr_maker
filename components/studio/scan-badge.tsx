@@ -15,6 +15,7 @@ import type { ScanResult } from "@/types";
 interface ScanBadgeProps {
   result: ScanResult | null;
   isChecking: boolean;
+  showIdle?: boolean;
 }
 
 const STATUS_CONFIG = {
@@ -38,11 +39,29 @@ const STATUS_CONFIG = {
   },
 } as const;
 
-export function ScanBadge({ result, isChecking }: ScanBadgeProps) {
+export function ScanBadge({
+  result,
+  isChecking,
+  showIdle = false,
+}: ScanBadgeProps) {
   const [expanded, setExpanded] = useState(false);
 
   if (!result && !isChecking) {
-    return null;
+    if (!showIdle) {
+      return null;
+    }
+
+    return (
+      <div className="rounded-2xl border border-hairline bg-white/65 p-3.5 text-xs">
+        <span className="font-mono text-[10px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">
+          Not checked yet
+        </span>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+          Finish customising, then click Check QR to run the four-scale browser
+          scan test.
+        </p>
+      </div>
+    );
   }
 
   const config = result ? STATUS_CONFIG[result.status] : null;

@@ -52,10 +52,16 @@ export function parseStoredLicense(raw: string | null): StoredLicense | null {
     return null;
   }
 
-  const plan = parsed.plan;
+  const rawPlan = parsed.plan;
   const licenseKey = parsed.licenseKey;
+  const plan =
+    rawPlan === "kit"
+      ? "pro"
+      : rawPlan === "clean_qr" || rawPlan === "pro"
+        ? rawPlan
+        : null;
 
-  if (plan !== "pro" && plan !== "kit") {
+  if (!plan) {
     return null;
   }
 

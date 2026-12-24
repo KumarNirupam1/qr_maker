@@ -7,30 +7,24 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { CreateStudio } from "@/components/studio/create-studio";
 import { StudioLoading } from "@/components/studio/studio-loading";
-import { getPublicCatalogRows } from "@/lib/admin/catalog-public";
-import { buildPublicStylePresets } from "@/lib/admin/catalog-public-merge";
 import { getDodoServerConfig } from "@/lib/dodo/config";
 import { isDodoProductMapConfigured } from "@/lib/dodo/product-map";
 
 export const metadata: Metadata = {
   title: "Studio",
   description:
-    "Design a textured, scan-verified static QR code in your browser. Pick a style, add a logo or frame, and download when it passes ScanCheck.",
+    "Design a scan-verified static QR code in your browser. Pick a shape style, add colors, a logo or frame, check it, and download.",
 };
 
-async function StudioWithManagedPresets() {
+async function StudioWithCheckout() {
   await connection();
-  const rows = await getPublicCatalogRows();
   const dodoConfig = getDodoServerConfig();
   const checkoutEnabled = Boolean(
     dodoConfig?.webhookKey && isDodoProductMapConfigured(),
   );
 
   return (
-    <CreateStudio
-      presets={buildPublicStylePresets(rows)}
-      checkoutEnabled={checkoutEnabled}
-    />
+    <CreateStudio checkoutEnabled={checkoutEnabled} />
   );
 }
 
@@ -68,7 +62,7 @@ export default function CreatePage() {
         </div>
 
         <Suspense fallback={<StudioLoading />}>
-          <StudioWithManagedPresets />
+          <StudioWithCheckout />
         </Suspense>
       </main>
 

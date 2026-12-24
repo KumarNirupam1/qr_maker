@@ -89,10 +89,12 @@ describe("Dodo payment validation", () => {
     expect(normalizeCurrencyCode("us dollar")).toBeNull();
   });
 
-  it("allows paid plans and the gated kit upgrade as checkout intents", () => {
+  it("allows paid plans and the gated Pro upgrade as checkout intents", () => {
+    expect(isCheckoutPlanId("clean_qr")).toBe(true);
     expect(isCheckoutPlanId("pro")).toBe(true);
-    expect(isCheckoutPlanId("kit")).toBe(true);
-    expect(isCheckoutPlanId("kit_upgrade")).toBe(true);
+    expect(isCheckoutPlanId("pro_upgrade")).toBe(true);
+    expect(isCheckoutPlanId("kit")).toBe(false);
+    expect(isCheckoutPlanId("kit_upgrade")).toBe(false);
     expect(isCheckoutPlanId("free")).toBe(false);
   });
 

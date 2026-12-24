@@ -63,10 +63,10 @@ export async function POST(request: Request): Promise<Response> {
   const plan = requestedPlan;
   let upgradeSourceLicenseHash: string | null = null;
 
-  if (plan === "kit_upgrade") {
+  if (plan === "pro_upgrade") {
     const licenseKey = normalizeLicenseKey(body.licenseKey);
     if (!licenseKey) {
-      return jsonResponse({ error: "pro_license_required" }, 400);
+      return jsonResponse({ error: "clean_qr_license_required" }, 400);
     }
 
     upgradeSourceLicenseHash = hashLicenseKey(licenseKey);
@@ -75,8 +75,8 @@ export async function POST(request: Request): Promise<Response> {
       const sourcePlan = await findDeliveredPlanForKeyHash(
         upgradeSourceLicenseHash,
       );
-      if (sourcePlan !== "pro") {
-        return jsonResponse({ error: "pro_license_required" }, 403);
+      if (sourcePlan !== "clean_qr") {
+        return jsonResponse({ error: "clean_qr_license_required" }, 403);
       }
 
       if (
@@ -106,7 +106,7 @@ export async function POST(request: Request): Promise<Response> {
   const order = await createPendingOrder({
     id: orderId,
     idempotencyKey,
-    plan: plan === "kit_upgrade" ? "kit" : plan,
+    plan: plan === "pro_upgrade" ? "pro" : plan,
     currency: "usd",
     productId,
     upgradeSourceLicenseHash,

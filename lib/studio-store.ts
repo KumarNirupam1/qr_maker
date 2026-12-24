@@ -4,10 +4,12 @@ import { create } from "zustand";
 
 import {
   DEFAULT_SETTINGS,
-  getPresetStyle,
-  type StylePreset,
+  getArtisticStylePatch,
+  getStylePatch,
+  type ArtisticStyleId,
+  type QRStyleId,
 } from "@/lib/presets";
-import type { PayloadType, StyleSettings } from "@/types";
+import type { ArtisticStyle, PayloadType, StyleSettings } from "@/types";
 
 interface StudioState {
   settings: StyleSettings;
@@ -16,7 +18,8 @@ interface StudioState {
   setPayload: (payloadType: PayloadType, text: string) => void;
   updateSettings: (patch: Partial<StyleSettings>) => void;
   replaceSettings: (settings: StyleSettings) => void;
-  applyPreset: (preset: StylePreset) => void;
+  applyStyle: (styleId: QRStyleId) => void;
+  applyArtisticStyle: (styleId: ArtisticStyle | ArtisticStyleId) => void;
   resetStyle: () => void;
 }
 
@@ -36,9 +39,20 @@ export const useStudioStore = create<StudioState>((set) => ({
       settings,
       hydrationVersion: state.hydrationVersion + 1,
     })),
-  applyPreset: (preset) =>
+  applyStyle: (styleId) =>
     set((state) => ({
-      settings: { ...state.settings, ...getPresetStyle(preset) },
+      settings: {
+        ...state.settings,
+        ...getStylePatch(styleId),
+        artisticStyle: "none",
+      },
+    })),
+  applyArtisticStyle: (styleId) =>
+    set((state) => ({
+      settings: {
+        ...state.settings,
+        ...getArtisticStylePatch(styleId),
+      },
     })),
   resetStyle: () =>
     set((state) => ({

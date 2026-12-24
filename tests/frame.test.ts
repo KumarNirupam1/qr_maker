@@ -16,7 +16,6 @@ function makeSettings(patch: Partial<StyleSettings>): StyleSettings {
     ...DEFAULT_SETTINGS,
     text: PAYLOAD,
     size: 1024,
-    grain: 0,
     ...patch,
   };
 }
@@ -139,7 +138,6 @@ function expectQuietZoneRespected(plan: RenderPlan, label: string) {
 
   for (const primitive of plan.primitives) {
     if (
-      primitive.t === "grain" ||
       primitive.t === "image" ||
       backgroundPrimitives.includes(primitive)
     ) {

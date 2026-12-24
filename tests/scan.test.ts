@@ -6,7 +6,8 @@ import {
 } from "@/lib/catalog";
 import { FRAME_COLLECTION } from "@/lib/frame-collection";
 import { evaluateFillContrast, parseHexColor } from "@/lib/contrast";
-import { DEFAULT_SETTINGS, getPresetStyle, STYLE_PRESETS } from "@/lib/presets";
+import { ARTISTIC_STYLES, DEFAULT_SETTINGS, QR_STYLES, getStylePatch } from "@/lib/presets";
+import { WATERMARK_BRAND_LABEL } from "@/lib/render/plan";
 import { createQrCode } from "@/lib/qr";
 import { buildRenderPlan, type RenderPlan } from "@/lib/render/plan";
 import { decodeRgbaBuffer, evaluateScanStatus } from "@/lib/scan";
@@ -124,11 +125,7 @@ function rasterizePlanToRgba(
   }
 
   for (const primitive of plan.primitives) {
-    if (
-      primitive.t === "image" ||
-      primitive.t === "grain" ||
-      primitive.t === "text"
-    ) {
+    if (primitive.t === "image" || primitive.t === "text") {
       continue;
     }
 
@@ -211,14 +208,24 @@ function rasterizePlanToRgba(
 }
 
 describe("scan check & jsQR decoding", () => {
-  it("decodes all STYLE_PRESETS across full, 50%, 25%, and blurred scales", () => {
+  it("decodes all shape and artistic styles across full, 50%, 25%, and blurred scales", () => {
     const text = "https://qrstudio.in/menu";
     const qr = createQrCode(text);
+    const variants: { id: string; patch: Partial<StyleSettings> }[] = [
+      ...QR_STYLES.map((style) => ({
+        id: style.id,
+        patch: getStylePatch(style),
+      })),
+      ...ARTISTIC_STYLES.map((style) => ({
+        id: style.id,
+        patch: { artisticStyle: style.id as StyleSettings["artisticStyle"] },
+      })),
+    ];
 
-    for (const preset of STYLE_PRESETS) {
+    for (const variant of variants) {
       const settings: StyleSettings = {
         ...DEFAULT_SETTINGS,
-        ...getPresetStyle(preset),
+        ...variant.patch,
         text,
         size: 512,
       };
@@ -246,10 +253,10 @@ describe("scan check & jsQR decoding", () => {
         fullBuf.height,
       );
 
-      expect(fullDecoded, `${preset.id} (full)`).toBe(text);
-      expect(decoded50, `${preset.id} (50%)`).toBe(text);
-      expect(decoded25, `${preset.id} (25%)`).toBe(text);
-      expect(decodedBlur, `${preset.id} (blur)`).toBe(text);
+      expect(fullDecoded, `${variant.id} (full)`).toBe(text);
+      expect(decoded50, `${variant.id} (50%)`).toBe(text);
+      expect(decoded25, `${variant.id} (25%)`).toBe(text);
+      expect(decodedBlur, `${variant.id} (blur)`).toBe(text);
 
       const result = evaluateScanStatus({
         fullDecoded,
@@ -259,10 +266,9 @@ describe("scan check & jsQR decoding", () => {
         blurOk: decodedBlur === text,
         contrast: evaluateFillContrast(settings.fill, settings.background),
         hasLogo: false,
-        grain: settings.grain,
       });
 
-      expect(result.status, `${preset.id} status`).toBe("passed");
+      expect(result.status, `${variant.id} status`).toBe("passed");
       expect(result.contrastRatio).toBeGreaterThanOrEqual(4);
     }
   });
@@ -274,7 +280,7 @@ describe("scan check & jsQR decoding", () => {
       ...DEFAULT_SETTINGS,
       text,
       size: 512,
-      moduleShape: "circuit",
+      artisticStyle: "circuit",
       finderShape: "rounded",
       fill: { kind: "gradient", colors: ["#3b1d8f", "#6d4aff"], angle: 45 },
     };
@@ -310,48 +316,55 @@ describe("scan check & jsQR decoding", () => {
       blurOk: decodedBlur === text,
       contrast: evaluateFillContrast(settings.fill, settings.background),
       hasLogo: false,
-      grain: settings.grain,
     });
 
     expect(result.status).toBe("passed");
   });
 
-  it("keeps a free watermarked proof scannable", () => {
+  it("adds a compact corner watermark without changing the QR area", () => {
     const text = "https://qrstudio.in/free-proof";
     const qr = createQrCode(text);
-    const plan = buildRenderPlan(
-      qr,
-      {
-        ...DEFAULT_SETTINGS,
-        text,
-        size: 800,
-      },
-      { proofWatermark: true },
+    const settings: StyleSettings = {
+      ...DEFAULT_SETTINGS,
+      text,
+      size: 800,
+    };
+    const cleanPlan = buildRenderPlan(qr, settings);
+    const plan = buildRenderPlan(qr, settings, { watermark: true });
+    const trailing = plan.primitives.slice(-3);
+
+    expect(plan.width).toBe(cleanPlan.width);
+    expect(plan.height).toBe(cleanPlan.height);
+    expect(plan.qrBox).toEqual(cleanPlan.qrBox);
+    expect(plan.primitives.slice(0, cleanPlan.primitives.length)).toEqual(
+      cleanPlan.primitives,
     );
-    const buf = rasterizePlanToRgba(plan, 1);
-
-    expect(decodeRgbaBuffer(buf.data, buf.width, buf.height)).toBe(text);
-  });
-
-  it("keeps a free proof with the center Qora mark scannable", () => {
-    const text = "https://qora.example/free-proof";
-    const qr = createQrCode(text);
-    const plan = buildRenderPlan(
-      qr,
-      {
-        ...DEFAULT_SETTINGS,
-        text,
-        size: 800,
-      },
-      { proofWatermark: true, proofCenterMark: true },
-    );
-
-    expect(
-      plan.primitives.some(
-        (primitive) =>
-          primitive.t === "image" && primitive.dataUrl === "/brand/qora-mark.png",
-      ),
-    ).toBe(true);
+    expect(trailing.map((primitive) => primitive.t)).toEqual([
+      "rect",
+      "image",
+      "text",
+    ]);
+    const badge = trailing[0];
+    expect(badge.t).toBe("rect");
+    if (badge.t === "rect") {
+      const coreLeft = plan.qrBox.x + plan.qrBox.quietZone * plan.cellSize;
+      const coreTop = plan.qrBox.y + plan.qrBox.quietZone * plan.cellSize;
+      const coreSize = plan.moduleCount * plan.cellSize;
+      expect(badge.radius).toBeUndefined();
+      expect(badge.h).toBeGreaterThan(coreSize * 0.06);
+      expect(coreTop + coreSize - (badge.y + badge.h)).toBeLessThanOrEqual(
+        plan.cellSize * 0.25,
+      );
+      expect(coreLeft + coreSize - (badge.x + badge.w)).toBeLessThanOrEqual(
+        plan.cellSize * 0.4,
+      );
+    }
+    expect(trailing[1]).toMatchObject({
+      dataUrl: "/brand/qora-mark.png",
+      clip: "square",
+    });
+    expect(trailing[1]).not.toHaveProperty("radius");
+    expect(trailing[2]).toMatchObject({ text: WATERMARK_BRAND_LABEL });
 
     const buf = rasterizePlanToRgba(plan, 1);
     expect(decodeRgbaBuffer(buf.data, buf.width, buf.height)).toBe(text);
@@ -458,7 +471,6 @@ describe("scan check & jsQR decoding", () => {
         ...DEFAULT_SETTINGS,
         text,
         size: 1024,
-        grain: 0,
         frame: {
           kind: design.id,
           label: design.defaultLabel,
@@ -497,7 +509,6 @@ describe("scan check & jsQR decoding", () => {
         blurOk: decodedBlur === text,
         contrast: evaluateFillContrast(settings.fill, settings.background),
         hasLogo: false,
-        grain: settings.grain,
       });
 
       expect(result.status, `${design.id} status`).toBe("passed");
@@ -545,7 +556,6 @@ describe("scan check & jsQR decoding", () => {
         blurOk: decodedBlur === settings.text,
         contrast: evaluateFillContrast(settings.fill, settings.background),
         hasLogo: Boolean(settings.logo),
-        grain: settings.grain,
       });
 
       expect(result.status, `${template.id} status`).toBe("passed");

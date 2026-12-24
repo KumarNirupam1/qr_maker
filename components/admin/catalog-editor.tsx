@@ -33,14 +33,14 @@ import {
   getFrameCollectionDesign,
 } from "@/lib/frame-collection";
 import { CLASSIC_FRAME_KIND_OPTIONS } from "@/lib/frame-kinds";
-import { STYLE_PRESETS } from "@/lib/presets";
+import { QR_STYLES, type QRStyleId } from "@/lib/presets";
 import { buildUpiPayload, buildWifiPayload } from "@/lib/payload";
 import {
   buildCatalogSettings,
   CATALOG_KINDS,
   CATALOG_KIND_LABELS,
   CATALOG_PAYLOAD_TYPES,
-  getDefaultVisualForPreset,
+  getDefaultVisualForStyle,
   snapshotToCatalogInput,
   validateCatalogInput,
   type CatalogInput,
@@ -51,7 +51,7 @@ import {
   type PublishEvidenceDraft,
 } from "@/lib/admin/catalog-schema";
 import { cn } from "@/lib/utils";
-import type { FinderShape, ModuleShape, PayloadType, ScanResult } from "@/types";
+import type { ArtisticStyle, FinderShape, ModuleShape, PayloadType, ScanResult } from "@/types";
 
 export interface CatalogEditorInitial {
   id: string;
@@ -87,7 +87,7 @@ interface FormState {
   badge: string;
   priority: boolean;
   note: string;
-  basePresetId: string;
+  styleId: QRStyleId;
   payloadType: PayloadType;
   samplePayload: string;
   frameKind: string;
@@ -96,10 +96,9 @@ interface FormState {
   previewSize: string;
   moduleShape: ModuleShape;
   finderShape: FinderShape;
+  artisticStyle: ArtisticStyle;
   fillColors: string;
   backgroundColors: string;
-  grain: string;
-  halftoneStrength: string;
 }
 
 interface FeedbackState {
@@ -111,17 +110,23 @@ interface FeedbackState {
 const MODULE_SHAPE_OPTIONS: { value: ModuleShape; label: string }[] = [
   { value: "square", label: "Square" },
   { value: "rounded", label: "Rounded" },
+  { value: "thin", label: "Thin" },
+  { value: "smooth", label: "Smooth" },
   { value: "dot", label: "Dot" },
-  { value: "halftone", label: "Halftone" },
-  { value: "pixel", label: "Pixel" },
-  { value: "hatch", label: "Hatch" },
-  { value: "circuit", label: "Circuit" },
 ];
 
 const FINDER_SHAPE_OPTIONS: { value: FinderShape; label: string }[] = [
   { value: "square", label: "Square" },
   { value: "rounded", label: "Rounded" },
+  { value: "thin", label: "Thin" },
   { value: "circle", label: "Circle" },
+];
+
+const ARTISTIC_STYLE_OPTIONS: { value: ArtisticStyle; label: string }[] = [
+  { value: "none", label: "None" },
+  { value: "circuit", label: "Circuit trace" },
+  { value: "ink", label: "Ink brush" },
+  { value: "mosaic", label: "Geometric mosaic" },
 ];
 
 const PAYLOAD_LABELS: Record<PayloadType, string> = {
@@ -190,12 +195,8 @@ function parseFillInput(raw: string): {
 function toCandidate(form: FormState): Record<string, unknown> {
   const frameKind = form.frameKind;
   const frameLabel = form.frameLabel.trim();
-  const builtInTemplateId =
-    form.kind === "preset" || !form.builtInTemplateId
-      ? null
-      : form.builtInTemplateId;
-  const useCase =
-    form.kind === "preset" || !form.useCase ? null : form.useCase;
+  const builtInTemplateId = form.builtInTemplateId || null;
+  const useCase = form.useCase || null;
 
   return {
     kind: form.kind,
@@ -211,7 +212,7 @@ function toCandidate(form: FormState): Record<string, unknown> {
       badge: form.badge,
       priority: form.priority,
       note: form.note,
-      basePresetId: form.basePresetId,
+      styleId: form.styleId,
       payloadType: form.payloadType,
       samplePayload: form.samplePayload,
       frame: {
@@ -225,8 +226,7 @@ function toCandidate(form: FormState): Record<string, unknown> {
         finderShape: form.finderShape,
         fill: parseFillInput(form.fillColors),
         background: parseFillInput(form.backgroundColors),
-        grain: Number(form.grain),
-        halftoneStrength: Number(form.halftoneStrength),
+        artisticStyle: form.artisticStyle,
       },
     },
   };
@@ -246,7 +246,7 @@ function fromInput(input: CatalogInput): FormState {
     badge: definition.badge,
     priority: definition.priority,
     note: definition.note,
-    basePresetId: definition.basePresetId,
+    styleId: definition.styleId,
     payloadType: definition.payloadType,
     samplePayload: definition.samplePayload,
     frameKind: definition.frame.kind,
@@ -255,15 +255,14 @@ function fromInput(input: CatalogInput): FormState {
     previewSize: String(definition.previewSize),
     moduleShape: definition.visual.moduleShape,
     finderShape: definition.visual.finderShape,
+    artisticStyle: definition.visual.artisticStyle,
     fillColors: definition.visual.fill.colors.join(", "),
     backgroundColors: definition.visual.background.colors.join(", "),
-    grain: String(definition.visual.grain),
-    halftoneStrength: String(definition.visual.halftoneStrength),
   };
 }
 
 function createBlankForm(): FormState {
-  const visual = getDefaultVisualForPreset("paper-ink");
+  const visual = getDefaultVisualForStyle("classic");
   return {
     kind: "template",
     slug: "",
@@ -276,7 +275,7 @@ function createBlankForm(): FormState {
     badge: "",
     priority: false,
     note: "",
-    basePresetId: "paper-ink",
+    styleId: "classic",
     payloadType: "url",
     samplePayload: createDemoPayload("url"),
     frameKind: "none",
@@ -285,10 +284,9 @@ function createBlankForm(): FormState {
     previewSize: "560",
     moduleShape: visual.moduleShape,
     finderShape: visual.finderShape,
+    artisticStyle: visual.artisticStyle,
     fillColors: visual.fill.colors.join(", "),
     backgroundColors: visual.background.colors.join(", "),
-    grain: String(visual.grain),
-    halftoneStrength: String(visual.halftoneStrength),
   };
 }
 
@@ -369,7 +367,7 @@ export function CatalogEditor({ initial, versions }: CatalogEditorProps) {
     const template = CATALOG_TEMPLATES.find((candidate) => candidate.id === templateId);
     if (!template) return;
     const useCase = requireUseCase(template.useCase);
-    const visual = getDefaultVisualForPreset(template.presetId);
+    const visual = getDefaultVisualForStyle(template.styleId);
     const templateIndex = CATALOG_TEMPLATES.findIndex(
       (candidate) => candidate.id === templateId,
     );
@@ -385,7 +383,7 @@ export function CatalogEditor({ initial, versions }: CatalogEditorProps) {
       badge: template.badge,
       priority: template.priority,
       note: template.note,
-      basePresetId: template.presetId,
+      styleId: template.styleId,
       payloadType: template.payloadType,
       samplePayload: template.text,
       frameKind: template.frame.kind,
@@ -394,23 +392,18 @@ export function CatalogEditor({ initial, versions }: CatalogEditorProps) {
       previewSize: String(template.previewSize ?? 560),
       moduleShape: visual.moduleShape,
       finderShape: visual.finderShape,
-      fillColors: visual.fill.colors.join(", "),
-      backgroundColors: visual.background.colors.join(", "),
-      grain: String(visual.grain),
-      halftoneStrength: String(visual.halftoneStrength),
+      artisticStyle: visual.artisticStyle,
+      fillColors: template.fill.colors.join(", "),
+      backgroundColors: template.background.colors.join(", "),
     });
   }
 
-  function handleBasePresetChange(presetId: string) {
-    const visual = getDefaultVisualForPreset(presetId);
+  function handleStyleChange(styleId: QRStyleId) {
+    const visual = getDefaultVisualForStyle(styleId);
     patchForm({
-      basePresetId: presetId,
+      styleId,
       moduleShape: visual.moduleShape,
       finderShape: visual.finderShape,
-      fillColors: visual.fill.colors.join(", "),
-      backgroundColors: visual.background.colors.join(", "),
-      grain: String(visual.grain),
-      halftoneStrength: String(visual.halftoneStrength),
     });
   }
 
@@ -622,12 +615,7 @@ export function CatalogEditor({ initial, versions }: CatalogEditorProps) {
                     value={form.kind}
                     onChange={(event) => {
                       const kind = event.target.value as CatalogKind;
-                      patchForm({
-                        kind,
-                        ...(kind === "preset"
-                          ? { useCase: "", builtInTemplateId: "" }
-                          : {}),
-                      });
+                      patchForm({ kind });
                     }}
                     className={FIELD_CLASS}
                   >
@@ -711,63 +699,46 @@ export function CatalogEditor({ initial, versions }: CatalogEditorProps) {
                   />
                 </div>
 
-                {form.kind !== "preset" ? (
-                  <div className="grid gap-2">
-                    <label htmlFor={idFor("usecase")} className="text-sm font-medium">
-                      Use case {form.kind === "template" ? "" : "(optional)"}
-                    </label>
-                    <select
-                      id={idFor("usecase")}
-                      value={form.useCase}
-                      onChange={(event) =>
-                        patchForm({ useCase: event.target.value })
-                      }
-                      className={FIELD_CLASS}
-                    >
-                      <option value="">None</option>
-                      {CATALOG_USE_CASES.map((useCase) => (
-                        <option key={useCase.id} value={useCase.id}>
-                          {useCase.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ) : (
-                  <div className="grid gap-2">
-                    <span className="text-sm font-medium">Use case</span>
-                    <p className="rounded-lg border border-dashed border-border px-3 py-2.5 text-xs text-muted-foreground">
-                      Style presets do not belong to a single use case.
-                    </p>
-                  </div>
-                )}
+                <div className="grid gap-2">
+                  <label htmlFor={idFor("usecase")} className="text-sm font-medium">
+                    Use case {form.kind === "template" ? "" : "(optional)"}
+                  </label>
+                  <select
+                    id={idFor("usecase")}
+                    value={form.useCase}
+                    onChange={(event) =>
+                      patchForm({ useCase: event.target.value })
+                    }
+                    className={FIELD_CLASS}
+                  >
+                    <option value="">None</option>
+                    {CATALOG_USE_CASES.map((useCase) => (
+                      <option key={useCase.id} value={useCase.id}>
+                        {useCase.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
                 <div className="grid gap-2">
                   <label htmlFor={idFor("builtinmap")} className="text-sm font-medium">
                     Built-in template mapping
                   </label>
-                  {form.kind === "preset" ? (
-                    <p className="rounded-lg border border-dashed border-border px-3 py-2.5 text-xs text-muted-foreground">
-                      Not available for presets. Use a built-in preset slug
-                      (for example paper-ink) to override one, or a new slug to
-                      add a studio preset.
-                    </p>
-                  ) : (
-                    <select
-                      id={idFor("builtinmap")}
-                      value={form.builtInTemplateId}
-                      onChange={(event) =>
-                        patchForm({ builtInTemplateId: event.target.value })
-                      }
-                      className={FIELD_CLASS}
-                    >
-                      <option value="">None / custom listing</option>
-                      {CATALOG_TEMPLATES.map((template) => (
-                        <option key={template.id} value={template.id}>
-                          {template.name}
-                        </option>
-                      ))}
-                    </select>
-                  )}
+                  <select
+                    id={idFor("builtinmap")}
+                    value={form.builtInTemplateId}
+                    onChange={(event) =>
+                      patchForm({ builtInTemplateId: event.target.value })
+                    }
+                    className={FIELD_CLASS}
+                  >
+                    <option value="">None / custom listing</option>
+                    {CATALOG_TEMPLATES.map((template) => (
+                      <option key={template.id} value={template.id}>
+                        {template.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="grid gap-2">
@@ -979,24 +950,26 @@ export function CatalogEditor({ initial, versions }: CatalogEditorProps) {
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                   Structured values consumed by the existing RenderPlan
                   renderers. Use 1 hex color for solid or 2–3 for a gradient.
-                  Grain above 0.3 may reduce scan reliability.
+                  Artistic styles require Pro and must pass ScanCheck.
                 </p>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-2">
-                  <label htmlFor={idFor("preset")} className="text-sm font-medium">
-                    Base style preset
+                  <label htmlFor={idFor("style")} className="text-sm font-medium">
+                    Base shape style
                   </label>
                   <select
-                    id={idFor("preset")}
-                    value={form.basePresetId}
-                    onChange={(event) => handleBasePresetChange(event.target.value)}
+                    id={idFor("style")}
+                    value={form.styleId}
+                    onChange={(event) =>
+                      handleStyleChange(event.target.value as QRStyleId)
+                    }
                     className={FIELD_CLASS}
                   >
-                    {STYLE_PRESETS.map((preset) => (
-                      <option key={preset.id} value={preset.id}>
-                        {preset.name} — {preset.description}
+                    {QR_STYLES.map((style) => (
+                      <option key={style.id} value={style.id}>
+                        {style.name} — {style.description}
                       </option>
                     ))}
                   </select>
@@ -1079,37 +1052,25 @@ export function CatalogEditor({ initial, versions }: CatalogEditorProps) {
                 </div>
 
                 <div className="grid gap-2">
-                  <label htmlFor={idFor("grain")} className="text-sm font-medium">
-                    Grain (0–1)
+                  <label htmlFor={idFor("artistic")} className="text-sm font-medium">
+                    Artistic style
                   </label>
-                  <Input
-                    id={idFor("grain")}
-                    type="number"
-                    step="0.05"
-                    min="0"
-                    max="1"
-                    value={form.grain}
-                    onChange={(event) => patchForm({ grain: event.target.value })}
-                    className="h-10"
-                  />
-                </div>
-
-                <div className="grid gap-2">
-                  <label htmlFor={idFor("halftone")} className="text-sm font-medium">
-                    Halftone strength (0–1)
-                  </label>
-                  <Input
-                    id={idFor("halftone")}
-                    type="number"
-                    step="0.05"
-                    min="0"
-                    max="1"
-                    value={form.halftoneStrength}
+                  <select
+                    id={idFor("artistic")}
+                    value={form.artisticStyle}
                     onChange={(event) =>
-                      patchForm({ halftoneStrength: event.target.value })
+                      patchForm({
+                        artisticStyle: event.target.value as ArtisticStyle,
+                      })
                     }
-                    className="h-10"
-                  />
+                    className={FIELD_CLASS}
+                  >
+                    {ARTISTIC_STYLE_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
             </section>

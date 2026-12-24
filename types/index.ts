@@ -10,13 +10,17 @@ export type PayloadType =
 export type ModuleShape =
   | "square"
   | "rounded"
+  | "thin"
+  | "smooth"
   | "dot"
   | "halftone"
   | "pixel"
   | "hatch"
   | "circuit";
 
-export type FinderShape = "square" | "rounded" | "circle";
+export type FinderShape = "square" | "rounded" | "thin" | "circle";
+
+export type ArtisticStyle = "none" | "circuit" | "ink" | "mosaic";
 
 export interface Fill {
   kind: "solid" | "gradient";
@@ -77,6 +81,7 @@ export interface StyleSettings {
   background: Fill;
   grain: number;
   halftoneStrength: number;
+  artisticStyle: ArtisticStyle;
   logo?: LogoOptions;
   frame: FrameOptions;
   quietZone: number;

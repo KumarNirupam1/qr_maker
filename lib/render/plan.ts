@@ -3,6 +3,7 @@ import type { QRCode } from "qrcode";
 import { getFrameCollectionDesign } from "@/lib/frame-collection";
 import { addCollectionFrameBase } from "@/lib/render/frames";
 import type {
+  ArtisticStyle,
   ClassicFrameKind,
   Fill,
   FinderShape,
@@ -33,15 +34,6 @@ export type RenderPrimitive =
       t: "path";
       d: string;
       fill: Fill;
-    }
-  | {
-      t: "grain";
-      x: number;
-      y: number;
-      w: number;
-      h: number;
-      strength: number;
-      seed: number;
     }
   | {
       t: "image";
@@ -90,16 +82,6 @@ const FINDER_ZONE = FINDER_SIZE + 1;
 const MIN_QUIET_ZONE = 4;
 export const MAX_LOGO_SCALE = 0.25;
 export const MIN_LOGO_SCALE = 0.08;
-export const MIN_HALFTONE_RADIUS_RATIO = 0.38;
-export const MAX_HALFTONE_RADIUS_RATIO = 0.48;
-export const GRAIN_SEED = 0x51a7;
-
-const HATCH_DIAGONAL_BANDS: readonly [number, number][] = [
-  [0.04, 0.48],
-  [0.58, 1.42],
-  [1.52, 1.96],
-];
-
 const FRAME_SPACING: Record<
   Exclude<ClassicFrameKind, "none">,
   { side: number; top: number; bottom: number }
@@ -114,17 +96,13 @@ const FRAME_SPACING: Record<
 
 const FRAME_FONT_FAMILY = "Geist, ui-sans-serif, system-ui, sans-serif";
 
-export const PROOF_WATERMARK_TITLE = "Qora · Free proof";
-export const PROOF_WATERMARK_SUBTITLE =
-  "800px watermarked proof · clean files after purchase";
+export const WATERMARK_BRAND_LABEL = "Qora";
 
 export interface BuildRenderPlanOptions {
-  proofWatermark?: boolean;
-  proofCenterMark?: boolean;
-  previewWatermark?: boolean;
+  watermark?: boolean;
 }
 
-const PROOF_MARK: LogoOptions = {
+const WATERMARK_MARK: LogoOptions = {
   dataUrl: "/brand/qora-mark.png",
   scale: 0.12,
   padding: 0.4,
@@ -203,82 +181,6 @@ function clamp(value: number, min: number, max: number): number {
 
 function roundCoordinate(value: number): number {
   return Math.round(value * 100) / 100;
-}
-
-interface Point {
-  x: number;
-  y: number;
-}
-
-function clipSquareByDiagonalSum(
-  points: Point[],
-  bound: number,
-  keepGreaterEqual: boolean,
-): Point[] {
-  if (points.length === 0) {
-    return points;
-  }
-
-  const result: Point[] = [];
-
-  for (let index = 0; index < points.length; index += 1) {
-    const current = points[index];
-    const next = points[(index + 1) % points.length];
-    const currentValue = current.x + current.y;
-    const nextValue = next.x + next.y;
-    const currentInside = keepGreaterEqual
-      ? currentValue >= bound
-      : currentValue <= bound;
-    const nextInside = keepGreaterEqual
-      ? nextValue >= bound
-      : nextValue <= bound;
-
-    if (currentInside) {
-      result.push(current);
-    }
-
-    if (currentInside !== nextInside) {
-      const t = (bound - currentValue) / (nextValue - currentValue);
-      result.push({
-        x: current.x + (next.x - current.x) * t,
-        y: current.y + (next.y - current.y) * t,
-      });
-    }
-  }
-
-  return result;
-}
-
-function hatchBandPath(
-  x: number,
-  y: number,
-  cellSize: number,
-  lowSum: number,
-  highSum: number,
-): string | null {
-  const unitSquare: Point[] = [
-    { x: 0, y: 0 },
-    { x: 1, y: 0 },
-    { x: 1, y: 1 },
-    { x: 0, y: 1 },
-  ];
-
-  const clipped = clipSquareByDiagonalSum(
-    clipSquareByDiagonalSum(unitSquare, lowSum, true),
-    highSum,
-    false,
-  );
-
-  if (clipped.length < 3) {
-    return null;
-  }
-
-  return `${clipped
-    .map(
-      (point, index) =>
-        `${index === 0 ? "M" : "L"} ${roundCoordinate(x + point.x * cellSize)} ${roundCoordinate(y + point.y * cellSize)}`,
-    )
-    .join(" ")} Z`;
 }
 
 interface Box {
@@ -379,30 +281,112 @@ function computeLogoGeometry(
 
 interface ModuleContext {
   shape: ModuleShape;
+  artisticStyle: ArtisticStyle;
   x: number;
   y: number;
   cellSize: number;
   fill: Fill;
   row: number;
   column: number;
-  moduleCount: number;
-  halftoneStrength: number;
   connectRight?: boolean;
   connectDown?: boolean;
 }
 
-function addModule(primitives: RenderPrimitive[], context: ModuleContext) {
-  const {
-    shape,
-    x,
-    y,
-    cellSize,
+function addMosaicModule(
+  primitives: RenderPrimitive[],
+  context: ModuleContext,
+) {
+  const { x, y, cellSize, fill, row, column } = context;
+  const flip = (row + column) % 2 === 0;
+  const point = (u: number, v: number) =>
+    `${roundCoordinate(x + u * cellSize)} ${roundCoordinate(y + v * cellSize)}`;
+
+  if (flip) {
+    primitives.push({
+      t: "path",
+      d: `M ${point(0.04, 0.04)} L ${point(0.96, 0.04)} L ${point(0.96, 0.96)} Z`,
+      fill,
+    });
+    primitives.push({
+      t: "path",
+      d: `M ${point(0.04, 0.04)} L ${point(0.04, 0.96)} L ${point(0.96, 0.96)} Z`,
+      fill,
+    });
+    return;
+  }
+
+  primitives.push({
+    t: "path",
+    d: `M ${point(0.04, 0.04)} L ${point(0.96, 0.04)} L ${point(0.04, 0.96)} Z`,
     fill,
-    row,
-    column,
-    moduleCount,
-    halftoneStrength,
-  } = context;
+  });
+  primitives.push({
+    t: "path",
+    d: `M ${point(0.96, 0.96)} L ${point(0.04, 0.96)} L ${point(0.96, 0.04)} Z`,
+    fill,
+  });
+}
+
+function addInkModule(primitives: RenderPrimitive[], context: ModuleContext) {
+  const { x, y, cellSize, fill } = context;
+  const point = (u: number, v: number) =>
+    `${roundCoordinate(x + u * cellSize)} ${roundCoordinate(y + v * cellSize)}`;
+  primitives.push({
+    t: "path",
+    d: `M ${point(0.12, 0.88)} Q ${point(0.02, 0.72)} ${point(0.18, 0.56)} L ${point(0.56, 0.18)} Q ${point(0.72, 0.02)} ${point(0.88, 0.12)} Q ${point(1.02, 0.28)} ${point(0.84, 0.46)} L ${point(0.46, 0.84)} Q ${point(0.28, 1.02)} ${point(0.12, 0.88)} Z`,
+    fill,
+  });
+}
+
+function addModule(primitives: RenderPrimitive[], context: ModuleContext) {
+  const { shape, artisticStyle, x, y, cellSize, fill } = context;
+
+  if (artisticStyle === "circuit") {
+    const node = cellSize * 0.68;
+    const trace = cellSize * 0.3;
+    primitives.push({
+      t: "rect",
+      x: x + (cellSize - node) / 2,
+      y: y + (cellSize - node) / 2,
+      w: node,
+      h: node,
+      radius: node * 0.22,
+      fill,
+    });
+    if (context.connectRight) {
+      primitives.push({
+        t: "rect",
+        x: x + cellSize / 2,
+        y: y + (cellSize - trace) / 2,
+        w: cellSize,
+        h: trace,
+        radius: trace / 2,
+        fill,
+      });
+    }
+    if (context.connectDown) {
+      primitives.push({
+        t: "rect",
+        x: x + (cellSize - trace) / 2,
+        y: y + cellSize / 2,
+        w: trace,
+        h: cellSize,
+        radius: trace / 2,
+        fill,
+      });
+    }
+    return;
+  }
+
+  if (artisticStyle === "mosaic") {
+    addMosaicModule(primitives, context);
+    return;
+  }
+
+  if (artisticStyle === "ink") {
+    addInkModule(primitives, context);
+    return;
+  }
 
   switch (shape) {
     case "rounded":
@@ -412,16 +396,57 @@ function addModule(primitives: RenderPrimitive[], context: ModuleContext) {
         y,
         w: cellSize,
         h: cellSize,
-        radius: cellSize * 0.35,
+        radius: cellSize * 0.3,
+        fill,
+      });
+      return;
+    case "smooth":
+      primitives.push({
+        t: "rect",
+        x,
+        y,
+        w: cellSize,
+        h: cellSize,
+        radius: cellSize * 0.42,
         fill,
       });
       if (context.connectRight) {
-        primitives.push({ t: "rect", x: x + cellSize / 2, y: y + cellSize * 0.18, w: cellSize, h: cellSize * 0.64, fill });
+        primitives.push({
+          t: "rect",
+          x: x + cellSize / 2,
+          y: y + cellSize * 0.16,
+          w: cellSize,
+          h: cellSize * 0.68,
+          radius: cellSize * 0.3,
+          fill,
+        });
       }
       if (context.connectDown) {
-        primitives.push({ t: "rect", x: x + cellSize * 0.18, y: y + cellSize / 2, w: cellSize * 0.64, h: cellSize, fill });
+        primitives.push({
+          t: "rect",
+          x: x + cellSize * 0.16,
+          y: y + cellSize / 2,
+          w: cellSize * 0.68,
+          h: cellSize,
+          radius: cellSize * 0.3,
+          fill,
+        });
       }
       return;
+    case "thin": {
+      const inset = cellSize * 0.15;
+      const side = Math.max(1, cellSize - inset * 2);
+      primitives.push({
+        t: "rect",
+        x: x + inset,
+        y: y + inset,
+        w: side,
+        h: side,
+        radius: cellSize * 0.1,
+        fill,
+      });
+      return;
+    }
     case "dot":
       primitives.push({
         t: "circle",
@@ -431,83 +456,6 @@ function addModule(primitives: RenderPrimitive[], context: ModuleContext) {
         fill,
       });
       return;
-    case "halftone": {
-      const variation =
-        moduleCount > 1 ? (row + column) / (2 * (moduleCount - 1)) : 0.5;
-      const strength = clamp(halftoneStrength, 0, 1);
-      const maxRatio =
-        MIN_HALFTONE_RADIUS_RATIO +
-        (MAX_HALFTONE_RADIUS_RATIO - MIN_HALFTONE_RADIUS_RATIO) * strength;
-      const radiusRatio =
-        MIN_HALFTONE_RADIUS_RATIO +
-        (maxRatio - MIN_HALFTONE_RADIUS_RATIO) * variation;
-      primitives.push({
-        t: "circle",
-        cx: x + cellSize / 2,
-        cy: y + cellSize / 2,
-        r: cellSize * radiusRatio,
-        fill,
-      });
-      return;
-    }
-    case "pixel": {
-      const inset = clamp(cellSize * 0.045, 0.4, 1.2);
-      const side = Math.max(1, cellSize - inset * 2);
-      primitives.push({
-        t: "rect",
-        x: x + inset,
-        y: y + inset,
-        w: side,
-        h: side,
-        fill,
-      });
-      return;
-    }
-    case "hatch": {
-      for (const [lowSum, highSum] of HATCH_DIAGONAL_BANDS) {
-        const d = hatchBandPath(x, y, cellSize, lowSum, highSum);
-        if (d) {
-          primitives.push({ t: "path", d, fill });
-        }
-      }
-      return;
-    }
-    case "circuit": {
-      const node = cellSize * 0.68;
-      const trace = cellSize * 0.3;
-      primitives.push({
-        t: "rect",
-        x: x + (cellSize - node) / 2,
-        y: y + (cellSize - node) / 2,
-        w: node,
-        h: node,
-        radius: node * 0.22,
-        fill,
-      });
-      if (context.connectRight) {
-        primitives.push({
-          t: "rect",
-          x: x + cellSize / 2,
-          y: y + (cellSize - trace) / 2,
-          w: cellSize,
-          h: trace,
-          radius: trace / 2,
-          fill,
-        });
-      }
-      if (context.connectDown) {
-        primitives.push({
-          t: "rect",
-          x: x + (cellSize - trace) / 2,
-          y: y + cellSize / 2,
-          w: trace,
-          h: cellSize,
-          radius: trace / 2,
-          fill,
-        });
-      }
-      return;
-    }
     default:
       primitives.push({ t: "rect", x, y, w: cellSize, h: cellSize, fill });
   }
@@ -550,6 +498,7 @@ function addFinder(primitives: RenderPrimitive[], options: FinderOptions) {
   }
 
   const isRounded = shape === "rounded";
+  const isThin = shape === "thin";
 
   primitives.push({
     t: "rect",
@@ -557,7 +506,11 @@ function addFinder(primitives: RenderPrimitive[], options: FinderOptions) {
     y,
     w: outerSize,
     h: outerSize,
-    radius: isRounded ? cellSize * 2 : undefined,
+    radius: isRounded
+      ? cellSize * 2
+      : isThin
+        ? cellSize * 0.35
+        : undefined,
     fill,
   });
   primitives.push({
@@ -566,7 +519,11 @@ function addFinder(primitives: RenderPrimitive[], options: FinderOptions) {
     y: y + cellSize,
     w: cellSize * 5,
     h: cellSize * 5,
-    radius: isRounded ? cellSize * 1.4 : undefined,
+    radius: isRounded
+      ? cellSize * 1.4
+      : isThin
+        ? cellSize * 0.25
+        : undefined,
     fill: background,
   });
   primitives.push({
@@ -575,7 +532,11 @@ function addFinder(primitives: RenderPrimitive[], options: FinderOptions) {
     y: y + cellSize * 2,
     w: cellSize * 3,
     h: cellSize * 3,
-    radius: isRounded ? cellSize * 0.8 : undefined,
+    radius: isRounded
+      ? cellSize * 0.8
+      : isThin
+        ? cellSize * 0.18
+        : undefined,
     fill,
   });
 }
@@ -980,52 +941,60 @@ function addFrameLabelPrimitive(
   });
 }
 
-function addProofWatermark(
+function addCornerWatermark(
   primitives: RenderPrimitive[],
-  width: number,
-  baseHeight: number,
-): number {
-  const bandHeight = Math.max(56, Math.round(width * 0.12));
-  const titleSize = Math.max(14, Math.min(22, Math.round(width * 0.028)));
-  const subtitleSize = Math.max(
-    10,
-    Math.min(14, Math.round(width * 0.016)),
+  moduleCount: number,
+  cellSize: number,
+  qrOriginX: number,
+  qrOriginY: number,
+) {
+  const matrixSize = moduleCount * cellSize;
+  const badgeHeight = clamp(matrixSize * 0.11, 14, 88);
+  const fontSize = badgeHeight * 0.48;
+  const paddingX = badgeHeight * 0.1;
+  const markSize = badgeHeight * 0.92;
+  const gap = badgeHeight * 0.16;
+  const textWidth = fontSize * 2.5;
+  const badgeWidth = paddingX * 2 + markSize + gap + textWidth;
+  const insetX = Math.max(1, cellSize * 0.03);
+  const insetY = Math.max(1, cellSize * 0.01);
+  const badgeX = Math.max(
+    qrOriginX + insetX,
+    qrOriginX + matrixSize - badgeWidth - insetX,
   );
+  const badgeY = qrOriginY + matrixSize - badgeHeight - insetY;
+  const centerY = badgeY + badgeHeight / 2;
 
   primitives.push(
     {
       t: "rect",
-      x: 0,
-      y: baseHeight,
-      w: width,
-      h: bandHeight,
-      fill: { kind: "solid", colors: ["#f5f1ff"] },
+      x: badgeX,
+      y: badgeY,
+      w: badgeWidth,
+      h: badgeHeight,
+      fill: { kind: "solid", colors: ["#ffffff"] },
+    },
+    {
+      t: "image",
+      dataUrl: WATERMARK_MARK.dataUrl,
+      x: badgeX + paddingX,
+      y: badgeY + (badgeHeight - markSize) / 2,
+      w: markSize,
+      h: markSize,
+      clip: "square",
     },
     {
       t: "text",
-      x: width / 2,
-      y: baseHeight + bandHeight * 0.34,
-      text: PROOF_WATERMARK_TITLE,
-      fontSize: titleSize,
+      x: badgeX + paddingX + markSize + gap,
+      y: centerY,
+      text: WATERMARK_BRAND_LABEL,
+      fontSize,
       fontWeight: 700,
       fontFamily: FRAME_FONT_FAMILY,
-      fill: "#4c1d95",
-      anchor: "middle",
-    },
-    {
-      t: "text",
-      x: width / 2,
-      y: baseHeight + bandHeight * 0.66,
-      text: PROOF_WATERMARK_SUBTITLE,
-      fontSize: subtitleSize,
-      fontWeight: 500,
-      fontFamily: FRAME_FONT_FAMILY,
-      fill: "#534568",
-      anchor: "middle",
+      fill: "#141414",
+      anchor: "start",
     },
   );
-
-  return bandHeight;
 }
 
 export function buildRenderPlan(
@@ -1048,40 +1017,14 @@ export function buildRenderPlan(
 
   addFrameBasePrimitives(primitives, settings.frame, layout, settings);
 
-  const candidateLogo = computeLogoGeometry(
+  const logoGeometry = computeLogoGeometry(
     moduleCount,
     cellSize,
     quietZone,
     layout.offsetX,
     layout.offsetY,
-    options.proofCenterMark ? PROOF_MARK : settings.logo,
+    settings.logo,
   );
-  let logoGeometry = candidateLogo;
-  if (options.proofCenterMark && candidateLogo) {
-    const { clearBox } = candidateLogo;
-    const firstRow = Math.max(0, Math.floor((clearBox.y - qrOriginY) / cellSize));
-    const lastRow = Math.min(moduleCount, Math.ceil((clearBox.y + clearBox.h - qrOriginY) / cellSize));
-    const firstCol = Math.max(0, Math.floor((clearBox.x - qrOriginX) / cellSize));
-    const lastCol = Math.min(moduleCount, Math.ceil((clearBox.x + clearBox.w - qrOriginX) / cellSize));
-    for (let row = firstRow; row < lastRow; row++) {
-      for (let col = firstCol; col < lastCol; col++) {
-        if (qr.modules.isReserved(row, col)) logoGeometry = null;
-      }
-    }
-  }
-  const grainStrength = clamp(settings.grain, 0, 1);
-
-  if (grainStrength > 0) {
-    primitives.push({
-      t: "grain",
-      x: 0,
-      y: 0,
-      w: width,
-      h: height,
-      strength: grainStrength,
-      seed: GRAIN_SEED,
-    });
-  }
 
   function canConnect(row: number, col: number) {
     return (
@@ -1133,25 +1076,27 @@ export function buildRenderPlan(
         column === 6 ||
         Boolean(qr.modules.isReserved(row, column));
       const effectiveShape: ModuleShape = isProtected
-        ? settings.moduleShape === "rounded"
+        ? settings.moduleShape === "rounded" || settings.moduleShape === "smooth"
           ? "rounded"
           : "square"
         : settings.moduleShape;
+      const effectiveArtistic: ArtisticStyle = isProtected
+        ? "none"
+        : settings.artisticStyle;
 
       const connects =
-        (effectiveShape === "rounded" || effectiveShape === "circuit") &&
+        (effectiveShape === "smooth" || effectiveArtistic === "circuit") &&
         !isProtected;
 
       addModule(primitives, {
         shape: effectiveShape,
+        artisticStyle: effectiveArtistic,
         x,
         y,
         cellSize,
         fill: settings.fill,
         row,
         column,
-        moduleCount,
-        halftoneStrength: settings.halftoneStrength,
         connectRight: connects && canConnect(row, column + 1),
         connectDown: connects && canConnect(row + 1, column),
       });
@@ -1177,47 +1122,20 @@ export function buildRenderPlan(
 
   addFrameLabelPrimitive(primitives, settings.frame, layout, settings);
 
-  const proofBandHeight = options.proofWatermark
-    ? addProofWatermark(primitives, width, height)
-    : 0;
-  const outputHeight = height + proofBandHeight;
-
-  if (options.previewWatermark) {
-    for (let row = 0; row < 5; row++) {
-      for (let col = 0; col < 3; col++) {
-        const x = width * (0.16 + col * 0.32 + (row % 2) * 0.035);
-        const y = height * (0.13 + row * 0.185);
-        const markSize = Math.min(width, height) * 0.047;
-        primitives.push({
-          t: "text",
-          x,
-          y,
-          text: "Qora",
-          fontSize: Math.min(width, height) * 0.064,
-          fontWeight: 700,
-          fontFamily: FRAME_FONT_FAMILY,
-          fill: "#7448d8",
-          anchor: "middle",
-          opacity: 0.32,
-          rotation: -27,
-        }, {
-          t: "image",
-          x: x - markSize * 2.2,
-          y: y + markSize * 0.25,
-          w: markSize,
-          h: markSize,
-          dataUrl: PROOF_MARK.dataUrl,
-          clip: "rounded",
-          opacity: 0.4,
-        });
-      }
-    }
+  if (options.watermark) {
+    addCornerWatermark(
+      primitives,
+      moduleCount,
+      cellSize,
+      qrOriginX,
+      qrOriginY,
+    );
   }
 
   return {
-    size: Math.max(width, outputHeight),
+    size: Math.max(width, height),
     width,
-    height: outputHeight,
+    height,
     cellSize,
     moduleCount,
     background: settings.background,

@@ -1,61 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 
-import { CatalogGallery } from "@/components/catalog/catalog-gallery";
+import { StyleShowcaseGrid } from "@/components/landing/style-gallery";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { qoraButtonClass } from "@/components/ui/qora-button";
-import { getPublicCatalogRows } from "@/lib/admin/catalog-public";
-import { buildPublicCatalogCards } from "@/lib/admin/catalog-public-merge";
-import { CATALOG_USE_CASES, type CatalogCardModel } from "@/lib/catalog";
 
 export const metadata: Metadata = {
-  title: "Design Catalog",
+  title: "Style Gallery",
   description:
-    "Browse scan-verified QR templates and print kits for restaurant menus, Google reviews, UPI payments, Wi-Fi, logos, weddings, and link-in-bio pages.",
+    "Browse scan-verified QR shape styles and artistic treatments. Pick a style, open it in the studio, and make the colors yours.",
 };
 
 const GUARANTEES = [
   "Error correction H locked on every code",
-  "4-module quiet zone protected in print layouts",
+  "Colored, logo-ready, and frame-ready in the studio",
   "Scan-checked at full size, 50%, 25%, and 1px blur",
 ];
-
-const USE_CASES = CATALOG_USE_CASES.map((useCase) => ({
-  id: useCase.id,
-  label: useCase.filterLabel,
-}));
-
-async function GalleryCatalog() {
-  const rows = await getPublicCatalogRows();
-  const templates: CatalogCardModel[] = buildPublicCatalogCards(rows);
-  return <CatalogGallery templates={templates} useCases={USE_CASES} />;
-}
-
-function GalleryLoading() {
-  return (
-    <div
-      aria-busy="true"
-      aria-label="Loading design catalog…"
-      role="status"
-      className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-    >
-      {Array.from({ length: 6 }, (_, index) => (
-        <div
-          key={index}
-          className="min-h-[380px] rounded-[1.75rem] border border-white/80 bg-white/55 p-4 shadow-[0_24px_60px_-46px_rgba(48,22,120,0.45)] backdrop-blur-xl"
-        >
-          <div className="aspect-[4/3] w-full rounded-[1.25rem] bg-muted/55 motion-safe:animate-pulse" />
-          <div className="mt-4 h-4 w-32 rounded-full bg-muted motion-safe:animate-pulse" />
-          <div className="mt-3 h-3 w-full rounded-full bg-muted/70 motion-safe:animate-pulse" />
-          <div className="mt-2 h-3 w-2/3 rounded-full bg-muted/70 motion-safe:animate-pulse" />
-        </div>
-      ))}
-    </div>
-  );
-}
 
 export default function GalleryPage() {
   return (
@@ -71,15 +33,16 @@ export default function GalleryPage() {
         <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/85 bg-white/65 px-3 py-1.5 font-mono text-[10px] font-semibold tracking-[0.18em] text-qora-strong uppercase shadow-[0_8px_20px_-14px_rgba(56,22,120,0.5)] backdrop-blur">
-              Design catalog
+              Style gallery
             </span>
             <h1 className="mt-4 font-display text-4xl leading-[0.98] font-semibold tracking-[-0.055em] text-balance text-ink sm:text-5xl lg:text-[3.35rem]">
-              Print-ready templates,{" "}
-              <span className="text-gradient-qora">verified to scan.</span>
+              Pick a shape.{" "}
+              <span className="text-gradient-qora">Make it yours.</span>
             </h1>
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Pick a use case, preview the real renderer output, and open it in
-              the studio with layout, payload, and CTA label already filled in.
+              Five scan-tested module shapes plus three optional artistic
+              treatments. Open any style in the studio and set your colors,
+              logo, and frame.
             </p>
           </div>
           <Link
@@ -109,9 +72,7 @@ export default function GalleryPage() {
           ))}
         </ul>
 
-        <Suspense fallback={<GalleryLoading />}>
-          <GalleryCatalog />
-        </Suspense>
+        <StyleShowcaseGrid />
       </main>
 
       <SiteFooter withArt />

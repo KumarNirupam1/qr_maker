@@ -4,7 +4,8 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
-import type { StylePreset } from "@/lib/presets";
+import type { QRStyleId } from "@/lib/presets";
+import type { ArtisticStyle, Fill } from "@/types";
 
 const LandingQrPreview = dynamic(
   () =>
@@ -18,8 +19,10 @@ const LandingQrPreview = dynamic(
 );
 
 interface LazyQrPreviewProps {
-  presetId: string;
-  preset?: StylePreset;
+  styleId?: QRStyleId;
+  artisticStyle?: ArtisticStyle;
+  fill?: Fill;
+  background?: Fill;
   text?: string;
   size?: number;
   className?: string;
@@ -27,8 +30,10 @@ interface LazyQrPreviewProps {
 }
 
 export function LazyQrPreview({
-  presetId,
-  preset,
+  styleId,
+  artisticStyle,
+  fill,
+  background,
   text,
   size,
   className,
@@ -70,8 +75,10 @@ export function LazyQrPreview({
     >
       {shouldLoad ? (
         <LandingQrPreview
-          presetId={presetId}
-          preset={preset}
+          styleId={styleId}
+          artisticStyle={artisticStyle}
+          fill={fill}
+          background={background}
           text={text}
           size={size}
           ariaLabel={ariaLabel}

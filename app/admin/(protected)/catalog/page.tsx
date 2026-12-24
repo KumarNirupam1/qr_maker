@@ -50,16 +50,15 @@ async function CatalogContent() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
-            {CATALOG_KIND_LABELS.template} · {CATALOG_KIND_LABELS.preset} ·{" "}
-            {CATALOG_KIND_LABELS.print_kit}
+            {CATALOG_KIND_LABELS.template} · {CATALOG_KIND_LABELS.print_kit}
           </p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
             Catalog
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Search and filter QR Studio-owned templates, presets, and print
-            kits. Published changes create immutable versions and update the
-            public gallery after cache invalidation.
+            Search and filter QR Studio-owned templates and print kits.
+            Published changes create immutable versions and update the public
+            gallery after cache invalidation.
           </p>
         </div>
         <Link

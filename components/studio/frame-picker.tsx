@@ -31,7 +31,7 @@ export function FramePicker() {
   const fill = useStudioStore((state) => state.settings.fill);
   const background = useStudioStore((state) => state.settings.background);
   const finderFill = useStudioStore((state) => state.settings.finderFill);
-  const halftoneStrength = useStudioStore((state) => state.settings.halftoneStrength);
+  const artisticStyle = useStudioStore((state) => state.settings.artisticStyle);
   const quietZone = useStudioStore((state) => state.settings.quietZone);
   const moduleShape = useStudioStore((state) => state.settings.moduleShape);
   const finderShape = useStudioStore((state) => state.settings.finderShape);
@@ -56,8 +56,7 @@ export function FramePicker() {
       fill,
       finderFill,
       background,
-      grain: 0,
-      halftoneStrength,
+      artisticStyle,
       quietZone,
       moduleShape,
       finderShape,
@@ -66,7 +65,7 @@ export function FramePicker() {
       fill,
       finderFill,
       background,
-      halftoneStrength,
+      artisticStyle,
       quietZone,
       moduleShape,
       finderShape,
@@ -145,7 +144,7 @@ export function FramePicker() {
 
   return (
     <StudioPanel
-      step="04"
+      step="02"
       title="Frame"
       description="Finish the code with a classic layout or one of 17 original illustrated frames. Every frame keeps the quiet zone intact."
       headerAction={

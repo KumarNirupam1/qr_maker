@@ -4,62 +4,6 @@ import type { Fill } from "@/types";
 const FALLBACK_COLOR = "#000000";
 const MAX_IMAGE_CACHE = 12;
 const imageCache = new Map<string, HTMLImageElement>();
-const GRAIN_TILE_SIZE = 128;
-const MAX_GRAIN_OPACITY = 0.12;
-
-function createSeededRandom(seed: number): () => number {
-  let state = seed >>> 0;
-
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let value = state;
-    value = Math.imul(value ^ (value >>> 15), value | 1);
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function createGrainPattern(
-  context: CanvasRenderingContext2D,
-  strength: number,
-  seed: number,
-): CanvasPattern | null {
-  if (typeof document === "undefined") {
-    return null;
-  }
-
-  const tile = document.createElement("canvas");
-  tile.width = GRAIN_TILE_SIZE;
-  tile.height = GRAIN_TILE_SIZE;
-
-  const tileContext = tile.getContext("2d");
-  if (!tileContext) {
-    return null;
-  }
-
-  const imageData = tileContext.createImageData(
-    GRAIN_TILE_SIZE,
-    GRAIN_TILE_SIZE,
-  );
-  const random = createSeededRandom(seed);
-  const speckleThreshold = 0.14 + 0.12 * Math.min(1, Math.max(0, strength));
-
-  for (let offset = 0; offset < imageData.data.length; offset += 4) {
-    const isSpeck = random() < speckleThreshold;
-    if (!isSpeck) {
-      continue;
-    }
-
-    imageData.data[offset] = 20;
-    imageData.data[offset + 1] = 20;
-    imageData.data[offset + 2] = 20;
-    imageData.data[offset + 3] = Math.floor(random() * 255);
-  }
-
-  tileContext.putImageData(imageData, 0, 0);
-  return context.createPattern(tile, "repeat");
-}
-
 function loadImage(dataUrl: string): Promise<HTMLImageElement> {
   const cached = imageCache.get(dataUrl);
   if (cached && cached.complete && cached.naturalWidth > 0) {
@@ -165,24 +109,6 @@ export async function drawRenderPlan(
   context.fillRect(0, 0, plan.width, plan.height);
 
   for (const primitive of plan.primitives) {
-    if (primitive.t === "grain") {
-      const pattern = createGrainPattern(
-        context,
-        primitive.strength,
-        primitive.seed,
-      );
-
-      if (pattern) {
-        context.save();
-        context.globalAlpha =
-          MAX_GRAIN_OPACITY * Math.min(1, Math.max(0, primitive.strength));
-        context.fillStyle = pattern;
-        context.fillRect(primitive.x, primitive.y, primitive.w, primitive.h);
-        context.restore();
-      }
-      continue;
-    }
-
     if (primitive.t === "image") {
       const img = loadedImages.get(primitive.dataUrl);
       if (!img) {

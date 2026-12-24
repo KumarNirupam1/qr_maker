@@ -4,7 +4,7 @@ import {
   buildCatalogSettings,
   buildPublishEvidence,
   buildVersionSnapshot,
-  getDefaultVisualForPreset,
+  getDefaultVisualForStyle,
   REQUIRED_SCAN_TESTS,
   snapshotToCatalogInput,
   validateCatalogInput,
@@ -19,7 +19,7 @@ import type { ScanResult } from "@/types";
 
 function validVisual(): VisualStyle {
   return {
-    ...getDefaultVisualForPreset("paper-ink"),
+    ...getDefaultVisualForStyle("rounded"),
     fill: { kind: "solid", colors: ["#141414"] },
     background: { kind: "solid", colors: ["#f4efe6"] },
   };
@@ -33,7 +33,7 @@ function validDefinition(): CatalogDefinition {
     badge: "Test kit",
     priority: true,
     note: "Demo sample note for a scan-tested menu template.",
-    basePresetId: "paper-ink",
+    styleId: "rounded",
     payloadType: "url",
     samplePayload: "https://example.com/menu",
     frame: { kind: "table-tent", label: "Scan for menu" },
@@ -111,7 +111,7 @@ describe("catalog input validation", () => {
     expect(result.value.title).toBe("Custom Menu Tent");
     expect(result.value.definition.previewSize).toBe(560);
     expect(result.value.definition.schemaVersion).toBe(1);
-    expect(result.value.definition.visual.moduleShape).toBe("hatch");
+    expect(result.value.definition.visual.moduleShape).toBe("rounded");
   });
 
   it("rejects unknown fields, invalid slugs, and out-of-range metadata", () => {
@@ -140,7 +140,7 @@ describe("catalog input validation", () => {
     );
     expect(errors.join(" ")).toContain("Schema version must be 1.");
     expect(errors.join(" ")).toContain(
-      "Catalog kind must be template, preset, or print_kit.",
+      "Catalog kind must be template or print_kit.",
     );
     expect(errors.join(" ")).toContain("Description must be at least 10 characters.");
     expect(errors.join(" ")).toContain(
@@ -151,25 +151,24 @@ describe("catalog input validation", () => {
     );
   });
 
-  it("enforces template, preset, and print-kit specific mappings", () => {
+  it("enforces template and print-kit mappings and validates base styles", () => {
     const { root, definition } = mutableInput();
     definition.useCase = null;
     expect(expectInvalid(validateCatalogInput(root)).join(" ")).toContain(
       "Templates require a use case.",
     );
 
-    const { root: presetRoot, definition: presetDef, visual } = mutableInput();
-    presetRoot.kind = "preset";
-    presetDef.builtInTemplateId = "restaurant-menu-tent";
-    presetDef.useCase = "wifi";
-    presetDef.basePresetId = "missing-preset";
-    visual.background = { kind: "solid", colors: ["#ffffff"] };
-    const presetErrors = expectInvalid(validateCatalogInput(presetRoot)).join(" ");
-    expect(presetErrors).toContain(
-      "Presets cannot map to a built-in template.",
+    const { root: styleRoot, definition: styleDef } = mutableInput();
+    styleDef.styleId = "missing-style";
+    expect(expectInvalid(validateCatalogInput(styleRoot)).join(" ")).toContain(
+      "Base style is not recognized.",
     );
-    expect(presetErrors).toContain("Presets cannot have a use case.");
-    expect(presetErrors).toContain("Base preset is not recognized.");
+
+    const { root: legacyPresetRoot } = mutableInput();
+    legacyPresetRoot.kind = "preset";
+    expect(
+      expectInvalid(validateCatalogInput(legacyPresetRoot)).join(" "),
+    ).toContain("Catalog kind must be template or print_kit.");
 
     const { root: unknownMappingRoot, definition: unknownMappingDef } =
       mutableInput();
@@ -227,14 +226,14 @@ describe("catalog input validation", () => {
     frame.kind = "none";
     frame.label = "Should not be allowed";
     definition.previewSize = 2000;
-    visual.grain = 1.5;
+    visual.artisticStyle = "invalid";
     visual.fill = { kind: "solid", colors: ["#111111", "#222222"] };
     visual.background = { kind: "gradient", colors: ["#ffffff"] };
 
     const errors = expectInvalid(validateCatalogInput(root)).join(" ");
     expect(errors).toContain("Frame label can only be used with a visible frame.");
     expect(errors).toContain("Preview size must be an integer between 320 and 1200.");
-    expect(errors).toContain("Grain must be between 0 and 1.");
+    expect(errors).toContain("Artistic style is not supported.");
     expect(errors).toContain("definition.visual.fill solid fill needs exactly one color.");
     expect(errors).toContain(
       "definition.visual.background gradient fill needs at least two colors.",
@@ -275,8 +274,7 @@ describe("catalog settings and evidence gates", () => {
       frame: { kind: "table-tent", label: "Scan for menu" },
       moduleShape: input.definition.visual.moduleShape,
       finderShape: input.definition.visual.finderShape,
-      grain: input.definition.visual.grain,
-      halftoneStrength: input.definition.visual.halftoneStrength,
+      artisticStyle: input.definition.visual.artisticStyle,
     });
     expect(settings.fill).toEqual(input.definition.visual.fill);
     expect(settings.background).toEqual(input.definition.visual.background);

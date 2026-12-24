@@ -5,7 +5,7 @@ import type { CatalogDefinition, CatalogInput } from "@/lib/admin/catalog-schema
 import {
   buildPublishEvidence,
   buildVersionSnapshot,
-  getDefaultVisualForPreset,
+  getDefaultVisualForStyle,
   REQUIRED_SCAN_TESTS,
 } from "@/lib/admin/catalog-schema";
 import type { ScanResult } from "@/types";
@@ -105,14 +105,14 @@ function validDefinition(): CatalogDefinition {
     badge: "Test kit",
     priority: true,
     note: "Demo sample note for an admin service unit test.",
-    basePresetId: "paper-ink",
+    styleId: "rounded",
     payloadType: "url",
     samplePayload: "https://example.com/menu",
     frame: { kind: "table-tent", label: "Scan for menu" },
     requiresLogo: false,
     previewSize: 560,
     visual: {
-      ...getDefaultVisualForPreset("paper-ink"),
+      ...getDefaultVisualForStyle("rounded"),
       fill: { kind: "solid", colors: ["#141414"] },
       background: { kind: "solid", colors: ["#f4efe6"] },
     },

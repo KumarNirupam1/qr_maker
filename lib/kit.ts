@@ -269,7 +269,7 @@ footer { margin-top: 6mm; font-size: 8pt; color: #6b7280; }
 <body>
 <header><h1>${escapeHtml(title)}</h1><p>Print at 100% scale. Keep the quiet zone clear and test a printed copy before a full run.</p></header>
 <main class="sheet">${cells}</main>
-<footer>Qora Business Print Kit · generated in your browser · no payload or logo uploaded.</footer>
+<footer>Qora Pro Collection · generated in your browser · no payload or logo uploaded.</footer>
 </body>
 </html>`;
 }
@@ -347,7 +347,7 @@ export function buildDocumentationFiles(
   return [
     {
       path: `${KIT_ROOT}/Documentation/README.md`,
-      contents: `# Qora Business Print Kit
+      contents: `# Qora Pro Collection
 
 This archive was generated in the browser for the current payload and **${frameName}** frame. No payload, logo, or generated image was uploaded to a server.
 
@@ -388,7 +388,7 @@ The included ScanCheck report covers full-size, 50%, 25%, 1px blur, exact-conten
       path: `${KIT_ROOT}/Documentation/license.md`,
       contents: `# Licence
 
-This Business Print Kit is licensed for the purchaser's own business and client projects. Do not resell the Qora frame collection or the generated archive as a competing QR template pack.
+This Qora Pro Collection is licensed for the purchaser's own business and client projects. Do not resell the Qora frame collection or the generated archive as a competing QR template pack.
 
 The QR payload remains the purchaser's responsibility. Verify links, UPI details, Wi-Fi credentials, and printed proofs before distribution.
 `,
@@ -402,7 +402,7 @@ export function buildKitManifest({
 }: KitManifestInput): string {
   return JSON.stringify(
     {
-      product: "Qora Business Print Kit",
+      product: "Qora Pro Collection",
       archiveVersion: KIT_ARCHIVE_VERSION,
       generatedAt,
       generatedInBrowser: true,

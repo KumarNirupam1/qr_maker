@@ -1,21 +1,84 @@
 import type {
+  ArtisticStyle,
   Fill,
   FinderShape,
   ModuleShape,
   StyleSettings,
 } from "@/types";
 
-export interface StylePreset {
-  id: string;
+export type QRStyleId = "classic" | "rounded" | "thin" | "smooth" | "circles";
+
+export type ArtisticStyleId = Exclude<ArtisticStyle, "none">;
+
+export interface QRStyleDefinition {
+  id: QRStyleId;
   name: string;
   description: string;
   moduleShape: ModuleShape;
   finderShape: FinderShape;
-  fill: Fill;
-  background: Fill;
-  grain: number;
-  halftoneStrength: number;
 }
+
+export interface ArtisticStyleDefinition {
+  id: ArtisticStyleId;
+  name: string;
+  description: string;
+}
+
+export const QR_STYLES: readonly QRStyleDefinition[] = [
+  {
+    id: "classic",
+    name: "Classic",
+    description: "Crisp square modules and finders.",
+    moduleShape: "square",
+    finderShape: "square",
+  },
+  {
+    id: "rounded",
+    name: "Rounded",
+    description: "Soft rounded modules with rounded finders.",
+    moduleShape: "rounded",
+    finderShape: "rounded",
+  },
+  {
+    id: "thin",
+    name: "Thin",
+    description: "Light inset modules and fine finder rings.",
+    moduleShape: "thin",
+    finderShape: "thin",
+  },
+  {
+    id: "smooth",
+    name: "Smooth",
+    description: "Flowing connected modules with soft finders.",
+    moduleShape: "smooth",
+    finderShape: "rounded",
+  },
+  {
+    id: "circles",
+    name: "Circles",
+    description: "Round dot modules with circular finders.",
+    moduleShape: "dot",
+    finderShape: "circle",
+  },
+] as const;
+
+export const ARTISTIC_STYLES: readonly ArtisticStyleDefinition[] = [
+  {
+    id: "circuit",
+    name: "Circuit trace",
+    description: "Nodes joined by clean PCB traces.",
+  },
+  {
+    id: "ink",
+    name: "Ink brush",
+    description: "Procedural calligraphic brush strokes.",
+  },
+  {
+    id: "mosaic",
+    name: "Geometric mosaic",
+    description: "Faceted triangular mosaic tiles.",
+  },
+] as const;
 
 export const DEFAULT_SETTINGS: StyleSettings = {
   payloadType: "url",
@@ -24,154 +87,59 @@ export const DEFAULT_SETTINGS: StyleSettings = {
   finderShape: "square",
   fill: { kind: "solid", colors: ["#141414"] },
   background: { kind: "solid", colors: ["#ffffff"] },
-  grain: 0,
-  halftoneStrength: 0.6,
+  artisticStyle: "none",
   frame: { kind: "none" },
   quietZone: 4,
   size: 1024,
 };
 
-export const STYLE_PRESETS: StylePreset[] = [
-  {
-    id: "terracotta-riso",
-    name: "Terracotta Riso",
-    description: "Warm risograph halftone",
-    moduleShape: "halftone",
-    finderShape: "rounded",
-    fill: { kind: "solid", colors: ["#8f2e10"] },
-    background: { kind: "solid", colors: ["#f4e6d0"] },
-    grain: 0.5,
-    halftoneStrength: 0.6,
-  },
-  {
-    id: "cobalt-statue",
-    name: "Cobalt Statue",
-    description: "Bold blue on warm sand",
-    moduleShape: "halftone",
-    finderShape: "square",
-    fill: { kind: "solid", colors: ["#1f3fff"] },
-    background: { kind: "solid", colors: ["#f2d98a"] },
-    grain: 0.15,
-    halftoneStrength: 0.95,
-  },
-  {
-    id: "paper-ink",
-    name: "Paper Ink",
-    description: "Engraved hatch on paper",
-    moduleShape: "hatch",
-    finderShape: "square",
-    fill: { kind: "solid", colors: ["#141414"] },
-    background: { kind: "solid", colors: ["#f4efe6"] },
-    grain: 0.25,
-    halftoneStrength: 0.5,
-  },
-  {
-    id: "himalaya-dusk",
-    name: "Himalaya Dusk",
-    description: "Cool blue gradient",
-    moduleShape: "rounded",
-    finderShape: "rounded",
-    fill: { kind: "gradient", colors: ["#1b3a8c", "#3e6fd0"], angle: 45 },
-    background: { kind: "solid", colors: ["#f6f1e4"] },
-    grain: 0.3,
-    halftoneStrength: 0.5,
-  },
-  {
-    id: "thar-sunset",
-    name: "Thar Sunset",
-    description: "Desert sunset gradient dots",
-    moduleShape: "dot",
-    finderShape: "circle",
-    fill: { kind: "gradient", colors: ["#82240a", "#b03e10"], angle: 45 },
-    background: { kind: "solid", colors: ["#fff3e0"] },
-    grain: 0,
-    halftoneStrength: 0.5,
-  },
-  {
-    id: "pixel-cloud",
-    name: "Pixel Cloud",
-    description: "Crisp pixel grid in sky blue",
-    moduleShape: "pixel",
-    finderShape: "square",
-    fill: { kind: "gradient", colors: ["#17408f", "#2f6fd6"], angle: 45 },
-    background: { kind: "solid", colors: ["#eaf4ff"] },
-    grain: 0,
-    halftoneStrength: 0.5,
-  },
-  {
-    id: "violet-bloom",
-    name: "Violet Bloom",
-    description: "Soft dot grid with a violet gradient",
-    moduleShape: "dot",
-    finderShape: "rounded",
-    fill: { kind: "gradient", colors: ["#4c1d95", "#7c3aed"], angle: 45 },
-    background: { kind: "solid", colors: ["#faf8ff"] },
-    grain: 0,
-    halftoneStrength: 0.5,
-  },
-  {
-    id: "mono-pop",
-    name: "Mono Pop",
-    description: "Ink dots, rounded eyes, zero noise",
-    moduleShape: "dot",
-    finderShape: "rounded",
-    fill: { kind: "solid", colors: ["#18181b"] },
-    background: { kind: "solid", colors: ["#ffffff"] },
-    grain: 0,
-    halftoneStrength: 0.5,
-  },
-  {
-    id: "lagoon-blue",
-    name: "Lagoon Blue",
-    description: "Bright social-style blue on ice",
-    moduleShape: "dot",
-    finderShape: "rounded",
-    fill: { kind: "gradient", colors: ["#0b3b8c", "#1d5fd6"], angle: 45 },
-    background: { kind: "solid", colors: ["#f3f8ff"] },
-    grain: 0,
-    halftoneStrength: 0.5,
-  },
-  {
-    id: "rose-pop",
-    name: "Rose Pop",
-    description: "Berry gradient dots for bold cards",
-    moduleShape: "dot",
-    finderShape: "rounded",
-    fill: { kind: "gradient", colors: ["#9f1239", "#c81e4a"], angle: 45 },
-    background: { kind: "solid", colors: ["#fff5f8"] },
-    grain: 0,
-    halftoneStrength: 0.5,
-  },
-  {
-    id: "grove-green",
-    name: "Grove Green",
-    description: "Fresh forest green with soft eyes",
-    moduleShape: "dot",
-    finderShape: "rounded",
-    fill: { kind: "gradient", colors: ["#14532d", "#166534"], angle: 45 },
-    background: { kind: "solid", colors: ["#f4fbf6"] },
-    grain: 0,
-    halftoneStrength: 0.5,
-  },
-];
+export function getQRStyle(styleId: QRStyleId): QRStyleDefinition {
+  return QR_STYLES.find((style) => style.id === styleId) ?? QR_STYLES[0];
+}
 
-export function getPresetStyle(
-  preset: StylePreset,
-): Pick<
-  StyleSettings,
-  | "moduleShape"
-  | "finderShape"
-  | "fill"
-  | "background"
-  | "grain"
-  | "halftoneStrength"
-> {
+export function getStylePatch(
+  style: QRStyleDefinition | QRStyleId,
+): Pick<StyleSettings, "moduleShape" | "finderShape"> {
+  const definition = typeof style === "string" ? getQRStyle(style) : style;
   return {
-    moduleShape: preset.moduleShape,
-    finderShape: preset.finderShape,
-    fill: preset.fill,
-    background: preset.background,
-    grain: preset.grain,
-    halftoneStrength: preset.halftoneStrength,
+    moduleShape: definition.moduleShape,
+    finderShape: definition.finderShape,
   };
+}
+
+export function getStyleIdForSettings(
+  moduleShape: ModuleShape,
+  finderShape: FinderShape,
+): QRStyleId | null {
+  const match = QR_STYLES.find(
+    (style) =>
+      style.moduleShape === moduleShape && style.finderShape === finderShape,
+  );
+  return match?.id ?? null;
+}
+
+export function getArtisticStyle(id: ArtisticStyleId): ArtisticStyleDefinition {
+  return (
+    ARTISTIC_STYLES.find((style) => style.id === id) ?? ARTISTIC_STYLES[0]
+  );
+}
+
+export function getArtisticStylePatch(
+  styleId: ArtisticStyle,
+): Pick<StyleSettings, "artisticStyle"> {
+  return { artisticStyle: styleId };
+}
+
+export function isArtisticStyleId(value: unknown): value is ArtisticStyleId {
+  return (
+    value === "circuit" || value === "ink" || value === "mosaic"
+  );
+}
+
+export function isArtisticStyle(value: unknown): value is ArtisticStyle {
+  return value === "none" || isArtisticStyleId(value);
+}
+
+export function isFillSolid(fill: Fill): boolean {
+  return fill.kind === "solid" || fill.colors.length < 2;
 }

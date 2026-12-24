@@ -11,7 +11,7 @@ import {
 } from "@/lib/license";
 
 function isLicensePlan(value: unknown): value is Exclude<LicensePlan, "free"> {
-  return value === "pro" || value === "kit";
+  return value === "clean_qr" || value === "pro";
 }
 
 export function useLicensePlan(): LicensePlan {

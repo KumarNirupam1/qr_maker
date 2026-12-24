@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_SETTINGS, STYLE_PRESETS, getPresetStyle } from "@/lib/presets";
+import { DEFAULT_SETTINGS, QR_STYLES, getStylePatch } from "@/lib/presets";
 import {
   parseSettingsFromSearch,
   serializeSettingsToSearch,
@@ -9,10 +9,10 @@ import type { StyleSettings } from "@/types";
 
 describe("URL state serialization", () => {
   it("round-trips full style settings including frame and payload", () => {
-    const preset = STYLE_PRESETS[0];
+    const style = QR_STYLES[3];
     const settings: StyleSettings = {
       ...DEFAULT_SETTINGS,
-      ...getPresetStyle(preset),
+      ...getStylePatch(style),
       payloadType: "wifi",
       text: "WIFI:T:WPA;S:Café Wi-Fi;P:p@ss;word;;",
       fill: {
@@ -21,8 +21,7 @@ describe("URL state serialization", () => {
         angle: 60,
       },
       background: { kind: "solid", colors: ["#f6f1e4"] },
-      grain: 0.35,
-      halftoneStrength: 0.7,
+      artisticStyle: "circuit",
       quietZone: 6,
       size: 2048,
       frame: {
@@ -61,7 +60,7 @@ describe("URL state serialization", () => {
 
   it("falls back safely for invalid query values", () => {
     const parsed = parseSettingsFromSearch(
-      "?type=bogus&shape=triangle&finder=hex&fill=gradient%7Cred&bg=solid%7Cjavascript%3Aalert(1)&grain=9&halftone=-3&quiet=-5&size=99999&frame=weird&labelColor=not-a-color",
+      "?type=bogus&shape=triangle&finder=hex&artistic=weird&fill=gradient%7Cred&bg=solid%7Cjavascript%3Aalert(1)&quiet=-5&size=99999&frame=weird&labelColor=not-a-color",
     );
 
     expect(parsed.found).toBe(true);
@@ -70,8 +69,7 @@ describe("URL state serialization", () => {
     expect(parsed.settings.finderShape).toBe(DEFAULT_SETTINGS.finderShape);
     expect(parsed.settings.fill).toEqual(DEFAULT_SETTINGS.fill);
     expect(parsed.settings.background).toEqual(DEFAULT_SETTINGS.background);
-    expect(parsed.settings.grain).toBe(1);
-    expect(parsed.settings.halftoneStrength).toBe(0);
+    expect(parsed.settings.artisticStyle).toBe("none");
     expect(parsed.settings.quietZone).toBe(4);
     expect(parsed.settings.size).toBe(4096);
     expect(parsed.settings.frame).toEqual(DEFAULT_SETTINGS.frame);

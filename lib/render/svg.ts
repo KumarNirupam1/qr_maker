@@ -3,9 +3,6 @@ import type { Fill } from "@/types";
 
 const FALLBACK_COLOR = "#000000";
 
-export const SVG_GRAIN_NOTICE =
-  "Vector SVG omits the raster paper grain layer so shapes stay editable.";
-
 function escapeXml(value: string): string {
   return value.replace(/[<>&"']/g, (character) => {
     switch (character) {
@@ -87,10 +84,6 @@ export function buildSvgMarkup(plan: RenderPlan): string {
   const elements: string[] = [];
 
   for (const primitive of plan.primitives) {
-    if (primitive.t === "grain") {
-      continue;
-    }
-
     if (primitive.t === "rect") {
       const radius =
         primitive.radius && primitive.radius > 0

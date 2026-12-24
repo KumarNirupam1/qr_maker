@@ -1,8 +1,15 @@
 import { CATALOG_TEMPLATES, CATALOG_USE_CASES, type UseCaseId } from "@/lib/catalog";
 import { CONTRAST_PASSED_MIN } from "@/lib/contrast";
 import { FRAME_KINDS } from "@/lib/frame-kinds";
-import { DEFAULT_SETTINGS, getPresetStyle, STYLE_PRESETS } from "@/lib/presets";
+import {
+  DEFAULT_SETTINGS,
+  QR_STYLES,
+  getQRStyle,
+  getStylePatch,
+  type QRStyleId,
+} from "@/lib/presets";
 import type {
+  ArtisticStyle,
   FinderShape,
   Fill,
   FrameOptions,
@@ -12,7 +19,7 @@ import type {
   StyleSettings,
 } from "@/types";
 
-export const CATALOG_KINDS = ["template", "preset", "print_kit"] as const;
+export const CATALOG_KINDS = ["template", "print_kit"] as const;
 export type CatalogKind = (typeof CATALOG_KINDS)[number];
 
 export const CATALOG_STATUSES = ["draft", "published", "archived"] as const;
@@ -20,7 +27,6 @@ export type CatalogStatus = (typeof CATALOG_STATUSES)[number];
 
 export const CATALOG_KIND_LABELS: Record<CatalogKind, string> = {
   template: "Use-case template",
-  preset: "Style preset",
   print_kit: "Print kit",
 };
 
@@ -43,15 +49,14 @@ export const CATALOG_PAYLOAD_TYPES = [
 const MODULE_SHAPES = [
   "square",
   "rounded",
+  "thin",
+  "smooth",
   "dot",
-  "halftone",
-  "pixel",
-  "hatch",
-  "circuit",
 ] as const satisfies readonly ModuleShape[];
 const FINDER_SHAPES = [
   "square",
   "rounded",
+  "thin",
   "circle",
 ] as const satisfies readonly FinderShape[];
 
@@ -78,8 +83,7 @@ export interface VisualStyle {
   finderShape: FinderShape;
   fill: Fill;
   background: Fill;
-  grain: number;
-  halftoneStrength: number;
+  artisticStyle: ArtisticStyle;
 }
 
 export interface CatalogDefinition {
@@ -89,7 +93,7 @@ export interface CatalogDefinition {
   badge: string;
   priority: boolean;
   note: string;
-  basePresetId: string;
+  styleId: QRStyleId;
   payloadType: PayloadType;
   samplePayload: string;
   frame: FrameOptions;
@@ -295,7 +299,10 @@ function validateVisual(
   if (!isRecord(value)) {
     errors.push("Style settings are required.");
     return {
-      ...getPresetStyle(STYLE_PRESETS[0]),
+      ...getStylePatch(getQRStyle("classic")),
+      fill: { kind: "solid", colors: ["#141414"] },
+      background: { kind: "solid", colors: ["#ffffff"] },
+      artisticStyle: "none",
     };
   }
   rejectUnknownKeys(
@@ -305,8 +312,7 @@ function validateVisual(
       "finderShape",
       "fill",
       "background",
-      "grain",
-      "halftoneStrength",
+      "artisticStyle",
     ],
     "definition.visual",
     errors,
@@ -324,6 +330,22 @@ function validateVisual(
   if (!FINDER_SHAPES.includes(value.finderShape as FinderShape)) {
     errors.push("Finder shape is not supported.");
   }
+  const artisticStyle: ArtisticStyle =
+    value.artisticStyle === "circuit" ||
+    value.artisticStyle === "ink" ||
+    value.artisticStyle === "mosaic" ||
+    value.artisticStyle === "none"
+      ? value.artisticStyle
+      : "none";
+  if (
+    value.artisticStyle !== undefined &&
+    value.artisticStyle !== "none" &&
+    value.artisticStyle !== "circuit" &&
+    value.artisticStyle !== "ink" &&
+    value.artisticStyle !== "mosaic"
+  ) {
+    errors.push("Artistic style is not supported.");
+  }
 
   return {
     moduleShape,
@@ -334,14 +356,7 @@ function validateVisual(
       "definition.visual.background",
       errors,
     ),
-    grain: asNumber(value.grain, "Grain", 0, 1, errors),
-    halftoneStrength: asNumber(
-      value.halftoneStrength,
-      "Halftone strength",
-      0,
-      1,
-      errors,
-    ),
+    artisticStyle,
   };
 }
 
@@ -453,7 +468,7 @@ export function validateCatalogInput(
     ? (input.kind as CatalogKind)
     : "template";
   if (!CATALOG_KINDS.includes(input.kind as CatalogKind)) {
-    errors.push("Catalog kind must be template, preset, or print_kit.");
+    errors.push("Catalog kind must be template or print_kit.");
   }
 
   const slugRaw = asTrimmedText(input.slug, "Slug", 2, 80, errors);
@@ -485,7 +500,7 @@ export function validateCatalogInput(
         "badge",
         "priority",
         "note",
-        "basePresetId",
+        "styleId",
         "payloadType",
         "samplePayload",
         "frame",
@@ -515,9 +530,6 @@ export function validateCatalogInput(
       errors.push("Built-in template mapping is not recognized.");
     }
   }
-  if (kind === "preset" && builtInTemplateId) {
-    errors.push("Presets cannot map to a built-in template.");
-  }
 
   let useCase: UseCaseId | null = null;
   if (definitionValue.useCase !== null && definitionValue.useCase !== undefined) {
@@ -533,18 +545,14 @@ export function validateCatalogInput(
   if (kind === "template" && !useCase) {
     errors.push("Templates require a use case.");
   }
-  if (kind === "preset" && useCase) {
-    errors.push("Presets cannot have a use case.");
-  }
-
-  const rawBasePresetId = definitionValue.basePresetId;
-  const basePresetId =
-    typeof rawBasePresetId === "string" &&
-    STYLE_PRESETS.some((preset) => preset.id === rawBasePresetId)
-      ? rawBasePresetId
-      : STYLE_PRESETS[0].id;
-  if (basePresetId !== rawBasePresetId) {
-    errors.push("Base preset is not recognized.");
+  const rawStyleId = definitionValue.styleId;
+  const styleId =
+    typeof rawStyleId === "string" &&
+    QR_STYLES.some((style) => style.id === rawStyleId)
+      ? (rawStyleId as QRStyleId)
+      : "classic";
+  if (styleId !== rawStyleId) {
+    errors.push("Base style is not recognized.");
   }
 
   const payloadType = CATALOG_PAYLOAD_TYPES.includes(
@@ -606,7 +614,7 @@ export function validateCatalogInput(
         badge,
         priority,
         note,
-        basePresetId,
+        styleId,
         payloadType,
         samplePayload,
         frame,
@@ -618,14 +626,12 @@ export function validateCatalogInput(
   };
 }
 
-export function getDefaultVisualForPreset(presetId: string): VisualStyle {
-  const preset =
-    STYLE_PRESETS.find((candidate) => candidate.id === presetId) ??
-    STYLE_PRESETS[0];
+export function getDefaultVisualForStyle(styleId: QRStyleId): VisualStyle {
   return {
-    ...getPresetStyle(preset),
-    fill: { ...preset.fill, colors: [...preset.fill.colors] },
-    background: { ...preset.background, colors: [...preset.background.colors] },
+    ...getStylePatch(getQRStyle(styleId)),
+    fill: { kind: "solid", colors: ["#141414"] },
+    background: { kind: "solid", colors: ["#ffffff"] },
+    artisticStyle: "none",
   };
 }
 

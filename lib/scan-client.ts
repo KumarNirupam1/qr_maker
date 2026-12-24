@@ -143,7 +143,6 @@ export async function runScanCheckAsync(
       blurOk: outcome.blurDecoded === expectedText,
       contrast: combineFillContrast(settings),
       hasLogo: Boolean(settings.logo?.dataUrl),
-      grain: settings.grain,
     });
   } catch {
     return runSyncFallback(canvas, settings);

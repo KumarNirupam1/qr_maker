@@ -88,6 +88,5 @@ export function runScanCheck(
     blurOk: decodedBlur === expectedText,
     contrast,
     hasLogo: Boolean(settings.logo?.dataUrl),
-    grain: settings.grain,
   });
 }

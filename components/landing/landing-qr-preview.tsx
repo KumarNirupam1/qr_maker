@@ -5,28 +5,30 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import {
   DEFAULT_SETTINGS,
-  getPresetStyle,
-  STYLE_PRESETS,
-  type StylePreset,
+  getStylePatch,
+  type QRStyleId,
 } from "@/lib/presets";
 import { createQrCode } from "@/lib/qr";
 import { drawRenderPlan } from "@/lib/render/canvas";
 import { buildRenderPlan } from "@/lib/render/plan";
+import type { ArtisticStyle, Fill } from "@/types";
 
 interface LandingQrPreviewProps {
-  presetId: string;
-  preset?: StylePreset;
+  styleId?: QRStyleId;
+  artisticStyle?: ArtisticStyle;
+  fill?: Fill;
+  background?: Fill;
   text?: string;
   size?: number;
   className?: string;
   ariaLabel?: string;
 }
 
-const FALLBACK_PRESET = STYLE_PRESETS[0];
-
 export function LandingQrPreview({
-  presetId,
-  preset: suppliedPreset,
+  styleId = "classic",
+  artisticStyle = "none",
+  fill,
+  background,
   text = "https://example.com",
   size = 480,
   className = "h-auto w-full",
@@ -34,10 +36,6 @@ export function LandingQrPreview({
 }: LandingQrPreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [renderFailed, setRenderFailed] = useState(false);
-  const preset =
-    suppliedPreset ??
-    STYLE_PRESETS.find((candidate) => candidate.id === presetId) ??
-    FALLBACK_PRESET;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -53,7 +51,10 @@ export function LandingQrPreview({
         const qr = createQrCode(text);
         const plan = buildRenderPlan(qr, {
           ...DEFAULT_SETTINGS,
-          ...getPresetStyle(preset),
+          ...getStylePatch(styleId),
+          artisticStyle,
+          fill: fill ?? DEFAULT_SETTINGS.fill,
+          background: background ?? DEFAULT_SETTINGS.background,
           payloadType: "url",
           text,
           size,
@@ -71,7 +72,7 @@ export function LandingQrPreview({
     return () => {
       cancelled = true;
     };
-  }, [preset, size, text]);
+  }, [styleId, artisticStyle, fill, background, size, text]);
 
   return (
     <div className={cn("relative", className)}>

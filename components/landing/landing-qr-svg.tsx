@@ -1,12 +1,19 @@
-import { DEFAULT_SETTINGS, getPresetStyle, STYLE_PRESETS } from "@/lib/presets";
+import {
+  DEFAULT_SETTINGS,
+  getStylePatch,
+  type QRStyleId,
+} from "@/lib/presets";
 import { createQrCode } from "@/lib/qr";
 import { buildRenderPlan } from "@/lib/render/plan";
 import { buildSvgMarkup } from "@/lib/render/svg";
 import { cn } from "@/lib/utils";
-import type { FrameOptions } from "@/types";
+import type { ArtisticStyle, Fill, FrameOptions } from "@/types";
 
 interface LandingQrSvgProps {
-  presetId: string;
+  styleId?: QRStyleId;
+  artisticStyle?: ArtisticStyle;
+  fill?: Fill;
+  background?: Fill;
   text?: string;
   size?: number;
   frame?: FrameOptions;
@@ -15,24 +22,26 @@ interface LandingQrSvgProps {
 }
 
 export function LandingQrSvg({
-  presetId,
+  styleId = "classic",
+  artisticStyle = "none",
+  fill,
+  background,
   text = "https://example.com",
   size = 480,
   frame,
   className,
   ariaLabel = "Example QR code preview",
 }: LandingQrSvgProps) {
-  const preset =
-    STYLE_PRESETS.find((candidate) => candidate.id === presetId) ??
-    STYLE_PRESETS[0];
-
   let markup: string | null = null;
 
   try {
     const qr = createQrCode(text);
     const plan = buildRenderPlan(qr, {
       ...DEFAULT_SETTINGS,
-      ...getPresetStyle(preset),
+      ...getStylePatch(styleId),
+      artisticStyle,
+      fill: fill ?? DEFAULT_SETTINGS.fill,
+      background: background ?? DEFAULT_SETTINGS.background,
       payloadType: "url",
       text,
       size,

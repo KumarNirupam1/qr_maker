@@ -32,14 +32,12 @@ export interface CatalogListRow {
 
 const KIND_LABELS: Record<CatalogKind, string> = {
   template: "Template",
-  preset: "Preset",
   print_kit: "Print kit",
 };
 
 const KIND_FILTERS: { value: CatalogKind | "all"; label: string }[] = [
   { value: "all", label: "All kinds" },
   { value: "template", label: "Templates" },
-  { value: "preset", label: "Presets" },
   { value: "print_kit", label: "Print kits" },
 ];
 

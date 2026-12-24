@@ -1,6 +1,7 @@
 import { FRAME_KINDS } from "@/lib/frame-kinds";
-import { DEFAULT_SETTINGS } from "@/lib/presets";
+import { DEFAULT_SETTINGS, isArtisticStyle } from "@/lib/presets";
 import type {
+  ArtisticStyle,
   Fill,
   FinderShape,
   FrameOptions,
@@ -22,19 +23,22 @@ const PAYLOAD_TYPES: readonly PayloadType[] = [
 const MODULE_SHAPES: readonly ModuleShape[] = [
   "square",
   "rounded",
+  "thin",
+  "smooth",
   "dot",
-  "halftone",
-  "pixel",
-  "hatch",
-  "circuit",
 ];
 
-const FINDER_SHAPES: readonly FinderShape[] = ["square", "rounded", "circle"];
+const FINDER_SHAPES: readonly FinderShape[] = [
+  "square",
+  "rounded",
+  "thin",
+  "circle",
+];
 
 const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 const MAX_SHARED_TEXT_LENGTH = 1500;
 const MAX_FRAME_LABEL_LENGTH = 60;
-const MIN_SHARED_SIZE = 256;
+const MIN_SHARED_SIZE = 100;
 const MAX_SHARED_SIZE = 4096;
 const MIN_SHARED_QUIET_ZONE = 4;
 const MAX_SHARED_QUIET_ZONE = 16;
@@ -45,11 +49,10 @@ const SETTING_KEYS = [
   "text",
   "shape",
   "finder",
+  "artistic",
   "fill",
   "finderFill",
   "bg",
-  "grain",
-  "halftone",
   "quiet",
   "size",
   "frame",
@@ -63,10 +66,6 @@ function isValidHexColor(value: string): boolean {
 
 function clampNumber(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
-}
-
-function formatRatio(value: number): string {
-  return String(Math.round(clampNumber(value, 0, 1) * 100) / 100);
 }
 
 function serializeFill(fill: Fill): string {
@@ -116,19 +115,6 @@ function parseFill(raw: string | null, fallback: Fill): Fill {
   return { kind: "gradient", colors: colors.slice(0, 3), angle };
 }
 
-function parseRatio(raw: string | null, fallback: number): number {
-  if (raw === null) {
-    return fallback;
-  }
-
-  const value = Number(raw);
-  if (!Number.isFinite(value)) {
-    return fallback;
-  }
-
-  return clampNumber(value, 0, 1);
-}
-
 function parseFrame(params: URLSearchParams, fallback: FrameOptions): FrameOptions {
   if (!params.has("frame")) {
     return fallback;
@@ -171,6 +157,9 @@ export function serializeSettingsToSearch(settings: StyleSettings): string {
   params.set("text", settings.text.slice(0, MAX_SHARED_TEXT_LENGTH));
   params.set("shape", settings.moduleShape);
   params.set("finder", settings.finderShape);
+  if (settings.artisticStyle !== "none") {
+    params.set("artistic", settings.artisticStyle);
+  }
   params.set("fill", serializeFill(settings.fill));
 
   if (settings.finderFill) {
@@ -178,8 +167,6 @@ export function serializeSettingsToSearch(settings: StyleSettings): string {
   }
 
   params.set("bg", serializeFill(settings.background));
-  params.set("grain", formatRatio(settings.grain));
-  params.set("halftone", formatRatio(settings.halftoneStrength));
   params.set(
     "quiet",
     String(
@@ -244,8 +231,16 @@ export function parseSettingsFromSearch(
     ? (finderShapeRaw as FinderShape)
     : base.finderShape;
 
+  const artisticRaw = params.get("artistic");
+  const artisticStyle = isArtisticStyle(artisticRaw)
+    ? (artisticRaw as ArtisticStyle)
+    : base.artisticStyle;
+
   const textRaw = params.get("text");
-  const text = textRaw !== null ? textRaw.slice(0, MAX_SHARED_TEXT_LENGTH) : base.text;
+  const text =
+    textRaw !== null
+      ? textRaw.slice(0, MAX_SHARED_TEXT_LENGTH)
+      : base.text;
 
   const quietRaw = Number(params.get("quiet"));
   const quietZone =
@@ -273,13 +268,9 @@ export function parseSettingsFromSearch(
     text,
     moduleShape,
     finderShape,
+    artisticStyle,
     fill: parseFill(params.get("fill"), base.fill),
     background: parseFill(params.get("bg"), base.background),
-    grain: parseRatio(params.get("grain"), base.grain),
-    halftoneStrength: parseRatio(
-      params.get("halftone"),
-      base.halftoneStrength,
-    ),
     frame: parseFrame(params, base.frame),
     quietZone,
     size,

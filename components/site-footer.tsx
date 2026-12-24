@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 const PRODUCT_LINKS = [
   { href: "/create", label: "Studio" },
-  { href: "/gallery", label: "Design catalog" },
+  { href: "/gallery", label: "Style gallery" },
   { href: "/pricing", label: "Pricing" },
   { href: "/pricing#faq", label: "FAQ" },
   { href: "/checkout/return", label: "Restore purchase" },

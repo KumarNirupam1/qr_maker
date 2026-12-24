@@ -45,11 +45,11 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function isPaidPlanId(value: unknown): value is PaidPlanId {
-  return value === "pro" || value === "kit";
+  return value === "clean_qr" || value === "pro";
 }
 
 export function isCheckoutPlanId(value: unknown): value is CheckoutPlanId {
-  return isPaidPlanId(value) || value === "kit_upgrade";
+  return isPaidPlanId(value) || value === "pro_upgrade";
 }
 
 export function isCurrency(value: unknown): value is Currency {

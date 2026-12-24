@@ -89,7 +89,7 @@ describe("Dodo checkout order idempotency", () => {
           {
             ...EXISTING_ORDER,
             id: "ord_upgrade",
-            product_id: "pdt_kit_upgrade_usd",
+            product_id: "pdt_pro_upgrade_usd",
             upgrade_source_license_hash: "a".repeat(64),
           },
         ],
@@ -101,8 +101,8 @@ describe("Dodo checkout order idempotency", () => {
       createPendingOrder(
         {
           ...INPUT,
-          plan: "kit",
-          productId: "pdt_kit_upgrade_usd",
+          plan: "pro",
+          productId: "pdt_pro_upgrade_usd",
           upgradeSourceLicenseHash: "a".repeat(64),
         },
         db,
@@ -116,9 +116,9 @@ describe("Dodo checkout order idempotency", () => {
       [
         INPUT.id,
         INPUT.idempotencyKey,
-        "kit",
+        "pro",
         INPUT.currency,
-        "pdt_kit_upgrade_usd",
+        "pdt_pro_upgrade_usd",
         INPUT.currency,
         INPUT.currency,
         "a".repeat(64),
@@ -130,7 +130,7 @@ describe("Dodo checkout order idempotency", () => {
     const db = createDatabase([
       { rows: [], rowCount: 0 },
       {
-        rows: [{ ...EXISTING_ORDER, plan: "kit" }],
+        rows: [{ ...EXISTING_ORDER, plan: "clean_qr" }],
         rowCount: 1,
       },
     ]);

@@ -152,7 +152,7 @@ export function LogoUploader() {
 
   return (
     <StudioPanel
-      step="03"
+      step="02"
       title="Center logo"
       description="Drop in a brand mark. Resized in memory, never uploaded."
       headerAction={

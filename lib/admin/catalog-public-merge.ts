@@ -13,11 +13,7 @@ import {
   type CatalogStatus,
   type CatalogVersionSnapshot,
 } from "@/lib/admin/catalog-schema";
-import {
-  DEFAULT_SETTINGS,
-  STYLE_PRESETS,
-  type StylePreset,
-} from "@/lib/presets";
+import { DEFAULT_SETTINGS } from "@/lib/presets";
 import type { PayloadType } from "@/types";
 import { serializeSettingsToSearch } from "@/lib/url-state";
 
@@ -39,14 +35,6 @@ const PAYLOAD_LABELS: Record<PayloadType, string> = {
 };
 
 const BUILT_IN_TEMPLATE_IDS = new Set(CATALOG_TEMPLATES.map((template) => template.id));
-const LOCKED_PRESET_IDS = new Set([
-  "violet-bloom",
-  "mono-pop",
-  "lagoon-blue",
-  "rose-pop",
-  "grove-green",
-]);
-
 function buildManagedCard(
   row: PublicManagedCatalogRow,
 ): CatalogCardModel | null {
@@ -180,97 +168,6 @@ export function findPublicDefinitionForUseCase(
     }
   }
   return null;
-}
-
-function buildManagedPreset(
-  row: PublicManagedCatalogRow,
-): StylePreset | null {
-  const snapshot = row.snapshot;
-  if (!snapshot || snapshot.kind !== "preset") {
-    return null;
-  }
-  const visual = snapshot.definition.visual;
-  return {
-    id: snapshot.slug,
-    name: snapshot.title,
-    description: snapshot.description,
-    moduleShape: visual.moduleShape,
-    finderShape: visual.finderShape,
-    fill: { ...visual.fill, colors: [...visual.fill.colors] },
-    background: { ...visual.background, colors: [...visual.background.colors] },
-    grain: visual.grain,
-    halftoneStrength: visual.halftoneStrength,
-  };
-}
-
-/**
- * Merges published preset entries over the built-in studio presets.
- * A managed preset with a built-in slug overrides it; an archived mapping
- * hides the built-in preset. Custom published presets are appended.
- */
-export function buildPublicStylePresets(
-  rows: readonly PublicManagedCatalogRow[],
-): StylePreset[] {
-  const staticIds = new Set(STYLE_PRESETS.map((preset) => preset.id));
-  const hidden = new Set<string>();
-  const overrides = new Map<string, StylePreset>();
-  const extras: { preset: StylePreset; sortOrder: number; title: string }[] = [];
-  const sortedRows = [...rows].sort(
-    (a, b) => a.sortOrder - b.sortOrder || a.entryId.localeCompare(b.entryId),
-  );
-
-  for (const row of sortedRows) {
-    if (!row.snapshot || row.snapshot.kind !== "preset") {
-      continue;
-    }
-    const slug = row.snapshot.slug;
-    if (LOCKED_PRESET_IDS.has(slug)) {
-      continue;
-    }
-    if (row.status === "archived") {
-      if (staticIds.has(slug)) {
-        hidden.add(slug);
-      }
-      continue;
-    }
-    if (row.status !== "published") {
-      continue;
-    }
-    const preset = buildManagedPreset(row);
-    if (!preset) {
-      continue;
-    }
-    if (staticIds.has(slug)) {
-      overrides.set(slug, preset);
-    } else {
-      extras.push({
-        preset,
-        sortOrder: row.sortOrder,
-        title: row.snapshot.title,
-      });
-    }
-  }
-
-  const merged: StylePreset[] = [];
-  for (const preset of STYLE_PRESETS) {
-    const override = overrides.get(preset.id);
-    if (override) {
-      merged.push(override);
-      continue;
-    }
-    if (hidden.has(preset.id)) {
-      continue;
-    }
-    merged.push(preset);
-  }
-
-  extras.sort(
-    (a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title),
-  );
-  for (const extra of extras) {
-    merged.push(extra.preset);
-  }
-  return merged;
 }
 
 export function buildStudioSettingsFromDefinition(

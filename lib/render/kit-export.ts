@@ -1,7 +1,7 @@
 import type { QRCode } from "qrcode";
 
 import { FRAME_COLLECTION } from "@/lib/frame-collection";
-import { STYLE_PRESETS, getPresetStyle } from "@/lib/presets";
+import { QR_STYLES, getStylePatch } from "@/lib/presets";
 import {
   KIT_ROOT,
   buildDocumentationFiles,
@@ -52,8 +52,7 @@ function settingsDigest(settings: StyleSettings): string {
     background: settings.background,
     moduleShape: settings.moduleShape,
     finderShape: settings.finderShape,
-    grain: settings.grain,
-    halftoneStrength: settings.halftoneStrength,
+    artisticStyle: settings.artisticStyle,
     logo: settings.logo ?? null,
   });
 }
@@ -138,46 +137,47 @@ export async function buildKitArchive({
     });
   }
 
-  for (const preset of STYLE_PRESETS) {
-    const presetSettings = {
+  for (const style of QR_STYLES) {
+    const styleSettings: StyleSettings = {
       ...settings,
-      ...getPresetStyle(preset),
+      ...getStylePatch(style),
+      artisticStyle: "none",
       frame: settings.frame,
       size: 2048,
-    } as StyleSettings;
-    const presetPlan = buildRenderPlan(qr, presetSettings);
+    };
+    const stylePlan = buildRenderPlan(qr, styleSettings, { watermark: false });
     const { blob, scan } = await buildCheckedExportResult(
-      presetPlan,
-      presetSettings,
+      stylePlan,
+      styleSettings,
       "png",
     );
-    const presetData = new Uint8Array(await blob.arrayBuffer());
-    const presetPath = `${KIT_ROOT}/Styles/${preset.id}-2048.png`;
-    files.set(presetPath, presetData);
+    const styleData = new Uint8Array(await blob.arrayBuffer());
+    const stylePath = `${KIT_ROOT}/Styles/${style.id}-2048.png`;
+    files.set(stylePath, styleData);
     entries.push({
-      path: presetPath,
-      bytes: presetData.byteLength,
+      path: stylePath,
+      bytes: styleData.byteLength,
       format: "png",
-      frame: presetSettings.frame.kind,
+      frame: styleSettings.frame.kind,
       size: 2048,
       scan,
     });
   }
 
   const styleManifest = JSON.stringify(
-    STYLE_PRESETS.map((preset) => ({
-      id: preset.id,
-      name: preset.name,
-      description: preset.description,
-      file: `Styles/${preset.id}-2048.png`,
+    QR_STYLES.map((style) => ({
+      id: style.id,
+      name: style.name,
+      description: style.description,
+      file: `Styles/${style.id}-2048.png`,
     })),
     null,
     2,
   );
   const styleManifestData = textBytes(styleManifest);
-  files.set(`${KIT_ROOT}/Styles/presets.json`, styleManifestData);
+  files.set(`${KIT_ROOT}/Styles/styles.json`, styleManifestData);
   entries.push({
-    path: `${KIT_ROOT}/Styles/presets.json`,
+    path: `${KIT_ROOT}/Styles/styles.json`,
     bytes: styleManifestData.byteLength,
   });
 
