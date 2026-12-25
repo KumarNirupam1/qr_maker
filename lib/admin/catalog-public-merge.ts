@@ -32,6 +32,11 @@ const PAYLOAD_LABELS: Record<PayloadType, string> = {
   email: "Email",
   phone: "Phone",
   vcard: "vCard",
+  pdf: "PDF",
+  file: "File",
+  "multi-url": "Multi-URL",
+  socials: "Socials",
+  app: "App",
 };
 
 const BUILT_IN_TEMPLATE_IDS = new Set(CATALOG_TEMPLATES.map((template) => template.id));

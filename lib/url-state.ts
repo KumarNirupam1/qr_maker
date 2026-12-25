@@ -18,6 +18,11 @@ const PAYLOAD_TYPES: readonly PayloadType[] = [
   "email",
   "phone",
   "vcard",
+  "pdf",
+  "file",
+  "multi-url",
+  "socials",
+  "app",
 ];
 
 const MODULE_SHAPES: readonly ModuleShape[] = [

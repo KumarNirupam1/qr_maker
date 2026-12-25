@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildAppPayload,
   buildEmailPayload,
+  buildMultiUrlPayload,
   buildPayload,
   buildPhonePayload,
+  buildSocialsPayload,
   buildTextPayload,
   buildUpiPayload,
   buildVCardPayload,
@@ -194,6 +197,189 @@ describe("payload builders", () => {
       expect(
         buildVCardPayload({ fullName: "Asha", url: "not-valid" }).ok,
       ).toBe(false);
+    });
+  });
+
+  describe("PDF, file, and app links", () => {
+    it("normalizes public links for PDF, file, and app payloads", () => {
+      expect(buildPayload("pdf", {
+        ...DEFAULT_PAYLOAD_DRAFTS,
+        pdf: { url: "example.com/menu.pdf" },
+      })).toEqual({ ok: true, value: "https://example.com/menu.pdf" });
+
+      expect(buildPayload("file", {
+        ...DEFAULT_PAYLOAD_DRAFTS,
+        file: { url: "https://cdn.example.com/brochure.pdf" },
+      })).toEqual({ ok: true, value: "https://cdn.example.com/brochure.pdf" });
+
+      expect(buildPayload("pdf", {
+        ...DEFAULT_PAYLOAD_DRAFTS,
+        pdf: { url: "" },
+      }).ok).toBe(false);
+
+      expect(
+        buildAppPayload({
+          platform: "android",
+          url: "play.google.com/store/apps/details?id=com.example.app",
+        }),
+      ).toEqual({
+        ok: true,
+        value: "https://play.google.com/store/apps/details?id=com.example.app",
+      });
+      expect(buildAppPayload({ platform: "ios", url: "bad link" }).ok).toBe(false);
+    });
+
+    it("hydrates app platform from store links and hydrates PDF/file links", () => {
+      expect(
+        hydrateDraftsFromPayload(
+          "app",
+          "https://apps.apple.com/app/id123456",
+          DEFAULT_PAYLOAD_DRAFTS,
+        ).app,
+      ).toEqual({
+        platform: "ios",
+        url: "https://apps.apple.com/app/id123456",
+      });
+
+      expect(
+        hydrateDraftsFromPayload(
+          "app",
+          "https://play.google.com/store/apps/details?id=com.example.app",
+          DEFAULT_PAYLOAD_DRAFTS,
+        ).app.platform,
+      ).toBe("android");
+
+      expect(
+        hydrateDraftsFromPayload(
+          "pdf",
+          "https://example.com/menu.pdf",
+          DEFAULT_PAYLOAD_DRAFTS,
+        ).pdf,
+      ).toEqual({ url: "https://example.com/menu.pdf" });
+
+      expect(
+        hydrateDraftsFromPayload(
+          "file",
+          "https://example.com/file.pdf",
+          DEFAULT_PAYLOAD_DRAFTS,
+        ).file,
+      ).toEqual({ url: "https://example.com/file.pdf" });
+    });
+  });
+
+  describe("multi-URL links", () => {
+    it("builds readable labeled lines and normalizes each URL", () => {
+      expect(
+        buildMultiUrlPayload({
+          links: [
+            { label: " Menu ", url: "example.com/menu" },
+            { label: "", url: "https://example.com/order" },
+          ],
+        }),
+      ).toEqual({
+        ok: true,
+        value: "Menu: https://example.com/menu\nhttps://example.com/order",
+      });
+    });
+
+    it("rejects too few links, incomplete rows, invalid URLs, and too many rows", () => {
+      expect(
+        buildMultiUrlPayload({
+          links: [
+            { label: "Menu", url: "https://example.com/menu" },
+            { label: "", url: "" },
+          ],
+        }).ok,
+      ).toBe(false);
+      expect(
+        buildMultiUrlPayload({
+          links: [
+            { label: "Menu", url: "https://example.com/menu" },
+            { label: "Order", url: "not a url" },
+          ],
+        }).ok,
+      ).toBe(false);
+      expect(
+        buildMultiUrlPayload({
+          links: [
+            { label: "Menu", url: "https://example.com/menu" },
+            { label: "Bad", url: "" },
+          ],
+        }).ok,
+      ).toBe(false);
+      expect(
+        buildMultiUrlPayload({
+          links: Array.from({ length: 7 }, (_, index) => ({
+            label: `Link ${index}`,
+            url: `https://example.com/${index}`,
+          })),
+        }).ok,
+      ).toBe(false);
+    });
+
+    it("hydrates shared-link drafts and pads empty rows", () => {
+      const hydrated = hydrateDraftsFromPayload(
+        "multi-url",
+        "Menu: https://example.com/menu\nOrder: https://example.com/order",
+        DEFAULT_PAYLOAD_DRAFTS,
+      );
+      expect(hydrated["multi-url"].links).toEqual([
+        { label: "Menu", url: "https://example.com/menu" },
+        { label: "Order", url: "https://example.com/order" },
+      ]);
+
+      const single = hydrateDraftsFromPayload(
+        "multi-url",
+        "https://example.com/menu",
+        DEFAULT_PAYLOAD_DRAFTS,
+      );
+      expect(single["multi-url"].links).toEqual([
+        { label: "", url: "https://example.com/menu" },
+        { label: "", url: "" },
+      ]);
+    });
+  });
+
+  describe("social profiles", () => {
+    it("normalizes handles and full links into labeled lines", () => {
+      expect(
+        buildSocialsPayload({
+          instagram: "@qora.studio",
+          linkedin: "https://linkedin.com/company/qora",
+          x: "qorastudio",
+        }),
+      ).toEqual({
+        ok: true,
+        value: [
+          "Instagram: https://instagram.com/qora.studio",
+          "LinkedIn: https://linkedin.com/company/qora",
+          "X (Twitter): https://x.com/qorastudio",
+        ].join("\n"),
+      });
+    });
+
+    it("requires at least one valid profile", () => {
+      expect(buildSocialsPayload({}).ok).toBe(false);
+      expect(buildSocialsPayload({ instagram: "   " }).ok).toBe(false);
+      expect(buildSocialsPayload({ instagram: "bad handle!" }).ok).toBe(false);
+      expect(buildSocialsPayload({ youtube: "@qa" }).ok).toBe(true);
+    });
+
+    it("hydrates shared-link drafts back into the matching networks", () => {
+      expect(
+        hydrateDraftsFromPayload(
+          "socials",
+          "Instagram: https://instagram.com/qorastudio\nYouTube: https://youtube.com/@qorastudio",
+          DEFAULT_PAYLOAD_DRAFTS,
+        ).socials,
+      ).toEqual({
+        instagram: "https://instagram.com/qorastudio",
+        facebook: "",
+        linkedin: "",
+        x: "",
+        youtube: "https://youtube.com/@qorastudio",
+        tiktok: "",
+      });
     });
   });
 

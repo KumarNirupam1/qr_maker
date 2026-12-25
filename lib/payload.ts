@@ -40,6 +40,45 @@ export interface VCardPayloadInput {
   url?: string;
 }
 
+export interface LinkPayloadInput {
+  url: string;
+}
+
+export interface MultiUrlItem {
+  label: string;
+  url: string;
+}
+
+export interface MultiUrlPayloadInput {
+  links: MultiUrlItem[];
+}
+
+export const SOCIAL_PLATFORMS = [
+  { key: "instagram", label: "Instagram", handleBase: "https://instagram.com/" },
+  { key: "facebook", label: "Facebook", handleBase: "https://facebook.com/" },
+  { key: "linkedin", label: "LinkedIn", handleBase: "https://linkedin.com/in/" },
+  { key: "x", label: "X (Twitter)", handleBase: "https://x.com/" },
+  { key: "youtube", label: "YouTube", handleBase: "https://youtube.com/@" },
+  { key: "tiktok", label: "TikTok", handleBase: "https://tiktok.com/@" },
+] as const;
+
+export type SocialPlatformKey = (typeof SOCIAL_PLATFORMS)[number]["key"];
+
+export type SocialsPayloadInput = Partial<Record<SocialPlatformKey, string>>;
+
+export const APP_PLATFORMS = [
+  { value: "ios", label: "iOS / App Store", placeholder: "https://apps.apple.com/app/id0000000000" },
+  { value: "android", label: "Android / Google Play", placeholder: "https://play.google.com/store/apps/details?id=com.example.app" },
+  { value: "web", label: "Web / universal link", placeholder: "https://app.example.com" },
+] as const;
+
+export type AppPlatform = (typeof APP_PLATFORMS)[number]["value"];
+
+export interface AppPayloadInput {
+  platform: AppPlatform;
+  url: string;
+}
+
 export interface PayloadDrafts {
   url: UrlPayloadInput;
   text: TextPayloadInput;
@@ -48,6 +87,11 @@ export interface PayloadDrafts {
   email: EmailPayloadInput;
   phone: PhonePayloadInput;
   vcard: VCardPayloadInput;
+  pdf: LinkPayloadInput;
+  file: LinkPayloadInput;
+  "multi-url": MultiUrlPayloadInput;
+  socials: SocialsPayloadInput;
+  app: AppPayloadInput;
 }
 
 export type PayloadResult =
@@ -62,6 +106,23 @@ export const DEFAULT_PAYLOAD_DRAFTS: PayloadDrafts = {
   email: { address: "", subject: "", body: "" },
   phone: { number: "" },
   vcard: { fullName: "", org: "", phone: "", email: "", url: "" },
+  pdf: { url: "" },
+  file: { url: "" },
+  "multi-url": {
+    links: [
+      { label: "", url: "" },
+      { label: "", url: "" },
+    ],
+  },
+  socials: {
+    instagram: "",
+    facebook: "",
+    linkedin: "",
+    x: "",
+    youtube: "",
+    tiktok: "",
+  },
+  app: { platform: "web", url: "" },
 };
 
 const SCHEME_REGEX = /^[a-zA-Z][a-zA-Z\d+.-]*:/;
@@ -115,6 +176,154 @@ export function normalizeUrl(rawUrl: string): PayloadResult {
   }
 
   return { ok: true, value: parsed.toString() };
+}
+
+export const MAX_MULTI_URL_LINKS = 6;
+export const MIN_MULTI_URL_LINKS = 2;
+
+export function buildLinkPayload(input: LinkPayloadInput): PayloadResult {
+  return normalizeUrl(input.url);
+}
+
+function normalizeSocialProfile(
+  platform: (typeof SOCIAL_PLATFORMS)[number],
+  raw: string,
+): PayloadResult {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { ok: false, error: `Enter a ${platform.label} link or handle.` };
+  }
+
+  const looksLikeUrl =
+    SCHEME_REGEX.test(trimmed) ||
+    trimmed.startsWith("www.") ||
+    /^[a-z0-9-]+\.[a-z]{2,}\//i.test(trimmed);
+  if (looksLikeUrl) {
+    const normalized = normalizeUrl(trimmed);
+    if (!normalized.ok) {
+      return {
+        ok: false,
+        error: `Enter a valid ${platform.label} link or handle.`,
+      };
+    }
+    return normalized;
+  }
+
+  const handle = trimmed.replace(/^@/, "");
+  if (!/^[A-Za-z0-9._-]+$/.test(handle)) {
+    return {
+      ok: false,
+      error: `Enter a valid ${platform.label} link or handle.`,
+    };
+  }
+
+  return { ok: true, value: `${platform.handleBase}${handle}` };
+}
+
+export function buildSocialsPayload(input: SocialsPayloadInput): PayloadResult {
+  const lines: string[] = [];
+
+  for (const platform of SOCIAL_PLATFORMS) {
+    const raw = input[platform.key]?.trim();
+    if (!raw) {
+      continue;
+    }
+    const normalized = normalizeSocialProfile(platform, raw);
+    if (!normalized.ok) {
+      return normalized;
+    }
+    lines.push(`${platform.label}: ${normalized.value}`);
+  }
+
+  if (lines.length === 0) {
+    return { ok: false, error: "Add at least one social profile." };
+  }
+
+  return { ok: true, value: lines.join("\n") };
+}
+
+export function buildMultiUrlPayload(
+  input: MultiUrlPayloadInput,
+): PayloadResult {
+  const rows = input.links
+    .map((item) => ({ label: item.label.trim(), url: item.url.trim() }))
+    .filter((item) => item.label || item.url);
+
+  if (rows.length < MIN_MULTI_URL_LINKS) {
+    return {
+      ok: false,
+      error: `Add at least ${MIN_MULTI_URL_LINKS} links for a multi-URL code.`,
+    };
+  }
+
+  if (rows.length > MAX_MULTI_URL_LINKS) {
+    return {
+      ok: false,
+      error: `Use at most ${MAX_MULTI_URL_LINKS} links to keep the code scannable.`,
+    };
+  }
+
+  const lines: string[] = [];
+  for (const row of rows) {
+    if (!row.url) {
+      return { ok: false, error: "Enter a URL for each link." };
+    }
+    const normalized = normalizeUrl(row.url);
+    if (!normalized.ok) {
+      return { ok: false, error: "Enter a valid URL for each link." };
+    }
+    if (/[\r\n]/.test(row.label)) {
+      return { ok: false, error: "Link labels must stay on one line." };
+    }
+    lines.push(row.label ? `${row.label}: ${normalized.value}` : normalized.value);
+  }
+
+  return { ok: true, value: lines.join("\n") };
+}
+
+export function buildAppPayload(input: AppPayloadInput): PayloadResult {
+  const normalized = normalizeUrl(input.url);
+  if (!normalized.ok) {
+    return {
+      ok: false,
+      error: "Enter a valid App Store, Google Play, or web app link.",
+    };
+  }
+  return normalized;
+}
+
+function parseLabeledUrls(
+  value: string,
+): { label: string; url: string }[] {
+  const rows: { label: string; url: string }[] = [];
+  for (const rawLine of value.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) {
+      continue;
+    }
+    const match = line.match(/^(?:(.*):\s+)?(https?:\/\/\S+)$/i);
+    if (match) {
+      rows.push({ label: (match[1] ?? "").trim(), url: match[2] });
+    } else {
+      rows.push({ label: "", url: line });
+    }
+  }
+  return rows;
+}
+
+function inferAppPlatform(url: string): AppPlatform {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    if (host.endsWith("apps.apple.com") || host.endsWith("itunes.apple.com")) {
+      return "ios";
+    }
+    if (host.endsWith("play.google.com")) {
+      return "android";
+    }
+  } catch {
+    // Fall through to the universal web option.
+  }
+  return "web";
 }
 
 export function buildTextPayload(input: TextPayloadInput): PayloadResult {
@@ -371,6 +580,56 @@ export function hydrateDraftsFromPayload(
         ...drafts,
         phone: { number: value.replace(/^tel:/i, "") },
       };
+    case "pdf":
+      return { ...drafts, pdf: { url: value } };
+    case "file":
+      return { ...drafts, file: { url: value } };
+    case "multi-url": {
+      const rows = parseLabeledUrls(value);
+      return {
+        ...drafts,
+        "multi-url": {
+          links:
+            rows.length >= MIN_MULTI_URL_LINKS
+              ? rows.slice(0, MAX_MULTI_URL_LINKS).map((row) => ({ label: row.label, url: row.url }))
+              : [
+                  ...rows.map((row) => ({ label: row.label, url: row.url })),
+                  ...Array.from(
+                    { length: MIN_MULTI_URL_LINKS - rows.length },
+                    () => ({ label: "", url: "" }),
+                  ),
+                ],
+        },
+      };
+    }
+    case "socials": {
+      const socials: SocialsPayloadInput = {
+        instagram: "",
+        facebook: "",
+        linkedin: "",
+        x: "",
+        youtube: "",
+        tiktok: "",
+      };
+      const byLabel = new Map<string, SocialPlatformKey>(
+        SOCIAL_PLATFORMS.map((platform) => [
+          platform.label.toLowerCase(),
+          platform.key,
+        ]),
+      );
+      for (const row of parseLabeledUrls(value)) {
+        const key = byLabel.get(row.label.toLowerCase());
+        if (key) {
+          socials[key] = row.url;
+        }
+      }
+      return { ...drafts, socials };
+    }
+    case "app":
+      return {
+        ...drafts,
+        app: { platform: inferAppPlatform(value), url: value },
+      };
     case "vcard": {
       const fields = new Map<string, string>();
       for (const line of value.split(/\r?\n/)) {
@@ -416,5 +675,15 @@ export function buildPayload(
       return buildPhonePayload(drafts.phone);
     case "vcard":
       return buildVCardPayload(drafts.vcard);
+    case "pdf":
+      return buildLinkPayload(drafts.pdf);
+    case "file":
+      return buildLinkPayload(drafts.file);
+    case "multi-url":
+      return buildMultiUrlPayload(drafts["multi-url"]);
+    case "socials":
+      return buildSocialsPayload(drafts.socials);
+    case "app":
+      return buildAppPayload(drafts.app);
   }
 }

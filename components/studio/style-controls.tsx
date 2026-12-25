@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { HexColorPicker } from "react-colorful";
 import { RotateCcw, Sparkles } from "lucide-react";
 
 import { ColorControl } from "@/components/studio/color-control";
@@ -109,6 +110,9 @@ export function StyleControls() {
   const resetStyle = useStudioStore((state) => state.resetStyle);
   const licensePlan = useLicensePlan();
   const isPaid = isPaidPlan(licensePlan);
+  const [activePicker, setActivePicker] = useState<
+    "background" | "finder" | "fill" | null
+  >(null);
   const lastShapeRef = useRef<{
     moduleShape: ModuleShape;
     finderShape: FinderShape;
@@ -292,43 +296,111 @@ export function StyleControls() {
             Color
           </legend>
 
-          <div className="grid gap-2 rounded-2xl border border-hairline bg-white/45 p-3">
-            <ColorControl
-              id="qr-background-color"
-              label="Background"
-              value={backgroundHex}
-              onChange={(color) => setSolidColor("background", color)}
-            />
-            <div className="grid gap-2 border-t border-hairline pt-3">
-              <div className="flex items-center justify-between gap-2">
-                <ColorControl
-                  id="qr-finder-color"
-                  label="Squares (finder)"
-                  value={fillColor(
-                    finderFill ?? moduleFill,
-                    pixelColor,
-                  )}
-                  onChange={(color) => setSolidColor("finderFill", color)}
-                />
-                {hasSeparateFinder ? (
-                  <button
-                    type="button"
-                    onClick={() => updateSettings({ finderFill: undefined })}
-                    className="mt-5 h-7 shrink-0 rounded-full border border-hairline bg-white px-2.5 text-[10px] font-medium text-muted-foreground hover:border-qora/40 hover:text-qora-strong"
-                  >
-                    Match pixels
-                  </button>
-                ) : null}
-              </div>
-            </div>
-            <div className="border-t border-hairline pt-3">
+          <div className="rounded-2xl border border-hairline bg-white/45 p-3">
+            <div className="grid grid-cols-3 gap-2">
+              <ColorControl
+                id="qr-background-color"
+                label="Background"
+                value={backgroundHex}
+                showPicker={false}
+                pickerOpen={activePicker === "background"}
+                onPickerOpenChange={(open) =>
+                  setActivePicker((current) =>
+                    open
+                      ? "background"
+                      : current === "background"
+                        ? null
+                        : current,
+                  )
+                }
+                onChange={(color) => setSolidColor("background", color)}
+              />
+              <ColorControl
+                id="qr-finder-color"
+                label="Squares"
+                value={fillColor(finderFill ?? moduleFill, pixelColor)}
+                showPicker={false}
+                pickerOpen={activePicker === "finder"}
+                onPickerOpenChange={(open) =>
+                  setActivePicker((current) =>
+                    open ? "finder" : current === "finder" ? null : current,
+                  )
+                }
+                onChange={(color) => setSolidColor("finderFill", color)}
+              />
               <ColorControl
                 id="qr-fill-color"
-                label="Pixels (modules)"
+                label="Pixels"
                 value={pixelColor}
+                showPicker={false}
+                pickerOpen={activePicker === "fill"}
+                onPickerOpenChange={(open) =>
+                  setActivePicker((current) =>
+                    open ? "fill" : current === "fill" ? null : current,
+                  )
+                }
                 onChange={(color) => setSolidColor("fill", color)}
               />
             </div>
+
+            {hasSeparateFinder ? (
+              <div className="mt-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => updateSettings({ finderFill: undefined })}
+                  className="h-7 rounded-full border border-hairline bg-white px-2.5 text-[10px] font-medium text-muted-foreground transition-colors hover:border-qora/40 hover:text-qora-strong"
+                >
+                  Match squares to pixels
+                </button>
+              </div>
+            ) : null}
+
+            {activePicker ? (
+              <div className="mt-3 grid gap-2 rounded-xl border border-hairline bg-white/80 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium text-muted-foreground">
+                    {activePicker === "background"
+                      ? "Background color"
+                      : activePicker === "finder"
+                        ? "Squares color"
+                        : "Pixels color"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActivePicker(null)}
+                    className="h-7 rounded-full border border-hairline bg-white px-2.5 text-[10px] font-medium text-muted-foreground transition-colors hover:border-qora/40 hover:text-qora-strong"
+                  >
+                    Done
+                  </button>
+                </div>
+                <HexColorPicker
+                  color={
+                    activePicker === "background"
+                      ? backgroundHex
+                      : activePicker === "finder"
+                        ? fillColor(finderFill ?? moduleFill, pixelColor)
+                        : pixelColor
+                  }
+                  onChange={(color) => {
+                    if (activePicker === "background") {
+                      setSolidColor("background", color);
+                    } else if (activePicker === "finder") {
+                      setSolidColor("finderFill", color);
+                    } else {
+                      setSolidColor("fill", color);
+                    }
+                  }}
+                  style={{ width: "100%", height: 164 }}
+                  aria-label={`${
+                    activePicker === "background"
+                      ? "Background"
+                      : activePicker === "finder"
+                        ? "Squares"
+                        : "Pixels"
+                  } saturation and brightness`}
+                />
+              </div>
+            ) : null}
           </div>
 
           {contrast.status !== "passed" ? (

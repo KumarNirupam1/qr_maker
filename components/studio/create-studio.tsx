@@ -391,12 +391,12 @@ export function CreateStudio({
           title="Content"
           description="Choose what people see when they scan, then enter the details."
           headerAction={
-            <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+            <span className="inline-flex items-center rounded-full border border-hairline/70 bg-white/55 px-2.5 py-1 font-mono text-[11px] text-muted-foreground tabular-nums">
               {characterCount} chars
             </span>
           }
           footer={
-            <>
+            <span className="flex flex-wrap items-center gap-x-5 gap-y-1">
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck
                   className="size-3.5 text-qora"
@@ -405,10 +405,10 @@ export function CreateStudio({
                 High error correction (H)
               </span>
               <span>Runs in your browser</span>
-            </>
+            </span>
           }
         >
-          <div className="grid gap-4">
+          <div className="grid gap-5">
             <PayloadForm
               key={hydrationVersion}
               onPayloadChange={() => setDownloadError(null)}
@@ -450,7 +450,7 @@ export function CreateStudio({
               <LogoUploader />
             </TabsContent>
             <TabsContent value="frame">
-              <FramePicker />
+              <FramePicker checkoutEnabled={checkoutEnabled} />
             </TabsContent>
           </Tabs>
 

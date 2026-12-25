@@ -44,6 +44,11 @@ export const CATALOG_PAYLOAD_TYPES = [
   "email",
   "phone",
   "vcard",
+  "pdf",
+  "file",
+  "multi-url",
+  "socials",
+  "app",
 ] as const satisfies readonly PayloadType[];
 
 const MODULE_SHAPES = [
@@ -440,6 +445,50 @@ function validateSamplePayload(
         errors.push("vCard sample must start with BEGIN:VCARD and end with END:VCARD.");
       }
       break;
+    case "pdf":
+      if (!/^https?:\/\/\S+$/i.test(value) || /\s/.test(value)) {
+        errors.push("PDF sample must be a public http(s) link to a PDF.");
+      }
+      break;
+    case "file":
+      if (!/^https?:\/\/\S+$/i.test(value) || /\s/.test(value)) {
+        errors.push("File sample must be a public http(s) link to a file.");
+      }
+      break;
+    case "app":
+      if (!/^https?:\/\/\S+$/i.test(value) || /\s/.test(value)) {
+        errors.push("App sample must be an http(s) App Store, Google Play, or universal link.");
+      }
+      break;
+    case "multi-url": {
+      const lines = value
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+      if (lines.length < 2 || lines.length > 6) {
+        errors.push("Multi-URL sample must contain 2–6 labeled or plain http(s) links, one per line.");
+      } else if (
+        !lines.every((line) =>
+          /^(?:(.*):\s+)?https?:\/\/\S+$/i.test(line),
+        )
+      ) {
+        errors.push("Each multi-URL sample line must be a link or 'Label: link'.");
+      }
+      break;
+    }
+    case "socials": {
+      const lines = value
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+      if (
+        lines.length === 0 ||
+        !lines.every((line) => /^[A-Za-z0-9 ()]+:\s+https?:\/\/\S+$/i.test(line))
+      ) {
+        errors.push("Socials sample must list one or more 'Platform: https://...' lines.");
+      }
+      break;
+    }
     case "text":
       if (value.length > 500) {
         errors.push("Text sample must be at most 500 characters.");

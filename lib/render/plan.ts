@@ -956,8 +956,8 @@ function addCornerWatermark(
   const gap = badgeHeight * 0.16;
   const textWidth = fontSize * 2.5;
   const badgeWidth = paddingX * 2 + markSize + gap + textWidth;
-  const insetX = Math.max(1, cellSize * 0.03);
-  const insetY = Math.max(1, cellSize * 0.01);
+  const insetX = Math.max(0, cellSize * 0.0);
+  const insetY = Math.max(0, cellSize * 0.0);
   const badgeX = Math.max(
     qrOriginX + insetX,
     qrOriginX + matrixSize - badgeWidth - insetX,

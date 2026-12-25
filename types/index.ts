@@ -5,7 +5,12 @@ export type PayloadType =
   | "upi"
   | "email"
   | "phone"
-  | "vcard";
+  | "vcard"
+  | "pdf"
+  | "file"
+  | "multi-url"
+  | "socials"
+  | "app";
 
 export type ModuleShape =
   | "square"

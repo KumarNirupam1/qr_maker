@@ -26,7 +26,7 @@ export function StudioPanel({
         className,
       )}
     >
-      <header className="flex items-start justify-between gap-3 px-5 pt-5 pb-4 sm:px-6">
+      <header className="flex items-start justify-between gap-3 px-6 pt-6 pb-5 sm:px-7">
         <div className="flex min-w-0 items-start gap-3">
           <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-qora-soft font-mono text-[10px] font-semibold tracking-[0.06em] text-qora-strong tabular-nums">
             {step}
@@ -44,9 +44,9 @@ export function StudioPanel({
         </div>
         {headerAction ? <div className="shrink-0">{headerAction}</div> : null}
       </header>
-      <div className="px-5 pb-5 sm:px-6 sm:pb-6">{children}</div>
+      <div className="px-6 pb-6 sm:px-7 sm:pb-7">{children}</div>
       {footer ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/70 bg-white/35 px-5 py-3.5 text-xs text-muted-foreground sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/70 bg-white/35 px-6 py-4 text-xs text-muted-foreground sm:px-7">
           {footer}
         </div>
       ) : null}

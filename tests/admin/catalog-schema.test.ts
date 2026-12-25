@@ -198,6 +198,11 @@ describe("catalog input validation", () => {
       email: "hello@example.com",
       phone: "12345",
       vcard: "not a vcard",
+      pdf: "example.com/menu.pdf",
+      file: "not a link",
+      "multi-url": "https://example.com/only-one",
+      socials: "just some text",
+      app: "not a store link",
     };
 
     for (const [payloadType, samplePayload] of Object.entries(badSamples)) {

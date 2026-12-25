@@ -84,6 +84,11 @@ const PAYLOAD_LABELS: Record<PayloadType, string> = {
   email: "Email",
   phone: "Phone",
   vcard: "vCard",
+  pdf: "PDF",
+  file: "File",
+  "multi-url": "Multi-URL",
+  socials: "Socials",
+  app: "App",
 };
 
 function requirePayload(result: PayloadResult): string {

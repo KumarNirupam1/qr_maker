@@ -137,6 +137,26 @@ const PAYLOAD_LABELS: Record<PayloadType, string> = {
   email: "Email",
   phone: "Phone",
   vcard: "vCard",
+  pdf: "PDF",
+  file: "File",
+  "multi-url": "Multi-URL",
+  socials: "Socials",
+  app: "App",
+};
+
+const PAYLOAD_PREFIX_HINTS: Record<PayloadType, string> = {
+  url: "http:// or https://",
+  wifi: "WIFI:",
+  upi: "upi://pay?",
+  email: "mailto:name@example.com",
+  phone: "tel:",
+  vcard: "BEGIN:VCARD … END:VCARD",
+  text: "plain text",
+  pdf: "https://… link to a PDF",
+  file: "https://… link to a file",
+  "multi-url": "2–6 links, one per line: Label: https://…",
+  socials: "Platform: https://… lines",
+  app: "https:// App Store, Google Play, or universal link",
 };
 
 const FIELD_CLASS =
@@ -174,6 +194,16 @@ function createDemoPayload(type: PayloadType): string {
       return "tel:+919876543210";
     case "vcard":
       return "BEGIN:VCARD\nVERSION:3.0\nFN:Demo Store\nEND:VCARD";
+    case "pdf":
+      return "https://example.com/menu.pdf";
+    case "file":
+      return "https://example.com/catalog.pdf";
+    case "multi-url":
+      return "Menu: https://example.com/menu\nOrder: https://example.com/order";
+    case "socials":
+      return "Instagram: https://instagram.com/qorastudio\nLinkedIn: https://linkedin.com/company/qorastudio";
+    case "app":
+      return "https://example.com/app";
   }
 }
 
@@ -869,19 +899,7 @@ export function CatalogEditor({ initial, versions }: CatalogEditorProps) {
                   className={cn(TEXTAREA_CLASS, "font-mono text-xs")}
                 />
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Required prefix: {form.payloadType === "url"
-                    ? "http:// or https://"
-                    : form.payloadType === "wifi"
-                      ? "WIFI:"
-                      : form.payloadType === "upi"
-                        ? "upi://pay?"
-                        : form.payloadType === "email"
-                          ? "mailto:name@example.com"
-                          : form.payloadType === "phone"
-                            ? "tel:"
-                            : form.payloadType === "vcard"
-                              ? "BEGIN:VCARD … END:VCARD"
-                              : "plain text"}.
+                  Required format: {PAYLOAD_PREFIX_HINTS[form.payloadType]}.
                 </p>
               </div>
 
