@@ -1,9 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { HexColorPicker } from "react-colorful";
 
 import { Label } from "@/components/ui/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 function normalizeHex(value: string) {
   const hex = value.trim().replace(/^#/, "").toLowerCase();
@@ -19,9 +24,6 @@ interface ColorControlProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  pickerOpen?: boolean;
-  onPickerOpenChange?: (open: boolean) => void;
-  showPicker?: boolean;
 }
 
 export function ColorControl({
@@ -29,55 +31,11 @@ export function ColorControl({
   label,
   value,
   onChange,
-  pickerOpen,
-  onPickerOpenChange,
-  showPicker = true,
 }: ColorControlProps) {
   const [draft, setDraft] = useState<string | null>(null);
-  const [internalPickerOpen, setInternalPickerOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
   const normalizedValue = normalizeHex(value) ?? "#000000";
-  const open = pickerOpen ?? internalPickerOpen;
-
-  function setOpen(next: boolean) {
-    if (pickerOpen === undefined) {
-      setInternalPickerOpen(next);
-    }
-    onPickerOpenChange?.(next);
-  }
-
-  useEffect(() => {
-    if (!open || !showPicker) {
-      return;
-    }
-
-    const close = () => {
-      if (pickerOpen === undefined) {
-        setInternalPickerOpen(false);
-      }
-      onPickerOpenChange?.(false);
-    };
-    const handlePointerDown = (event: PointerEvent) => {
-      if (
-        event.target instanceof Node &&
-        !rootRef.current?.contains(event.target)
-      ) {
-        close();
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        close();
-      }
-    };
-
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open, pickerOpen, showPicker, onPickerOpenChange]);
+  const hexInputId = `${id}-hex`;
 
   function applyHex() {
     if (draft !== null) {
@@ -90,12 +48,39 @@ export function ColorControl({
   }
 
   return (
-    <div ref={rootRef} className="grid gap-1.5">
-      <div className="flex h-10 items-center gap-1.5 rounded-xl border border-hairline bg-white/70 px-2 transition-colors focus-within:border-qora">
+    <div className="grid min-w-0 gap-1.5">
+      <Label
+        htmlFor={hexInputId}
+        className="truncate text-[11px] font-medium text-muted-foreground"
+      >
+        {label}
+      </Label>
+      <div className="flex h-9 min-w-0 items-center gap-1.5 rounded-lg border border-input bg-background px-1.5 transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/15">
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger
+            id={id}
+            aria-label={`Choose ${label.toLowerCase()} colour`}
+            aria-expanded={open}
+            className="size-6 shrink-0 rounded-md border border-border outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            style={{ backgroundColor: normalizedValue }}
+          />
+          <PopoverContent
+            align="start"
+            sideOffset={6}
+            className="w-[232px] gap-2.5 rounded-xl border border-border bg-popover p-3 text-popover-foreground"
+          >
+            <p className="text-xs font-medium text-foreground">{label}</p>
+            <HexColorPicker
+              color={normalizedValue}
+              onChange={onChange}
+              style={{ width: "100%", height: 152 }}
+              aria-label={`${label} saturation and brightness`}
+            />
+          </PopoverContent>
+        </Popover>
         <input
-          aria-label={`${label} hex color`}
-          aria-invalid={draft !== null && !normalizeHex(draft) ? true : undefined}
-          value={draft ?? value}
+          id={hexInputId}
+          value={draft ?? normalizedValue.toUpperCase()}
           onChange={(event) => setDraft(event.target.value)}
           onBlur={applyHex}
           onKeyDown={(event) => {
@@ -107,39 +92,13 @@ export function ColorControl({
               setDraft(null);
             }
           }}
+          aria-invalid={draft !== null && !normalizeHex(draft) ? true : undefined}
+          aria-label={`${label} hex colour`}
           spellCheck={false}
           maxLength={9}
           className="h-full min-w-0 flex-1 bg-transparent font-mono text-[11px] uppercase outline-none placeholder:text-muted-foreground"
         />
-        <button
-          id={id}
-          type="button"
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-          aria-controls={`${id}-picker`}
-          aria-label={`Choose ${label.toLowerCase()} color`}
-          className="size-6 shrink-0 rounded-md border border-white/80 shadow-[inset_0_0_0_1px_rgba(25,10,60,0.08),0_2px_6px_-3px_rgba(25,10,60,0.35)] ring-1 ring-hairline transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-qora"
-          style={{ backgroundColor: normalizedValue }}
-        />
       </div>
-      <Label htmlFor={id} className="text-[11px] text-muted-foreground">
-        {label}
-      </Label>
-      {showPicker && open ? (
-        <div
-          id={`${id}-picker`}
-          role="dialog"
-          aria-label={`${label} color picker`}
-          className="grid gap-2 rounded-2xl border border-hairline bg-white/90 p-3 shadow-[0_16px_36px_-24px_rgba(56,22,120,0.55)]"
-        >
-          <HexColorPicker
-            color={normalizedValue}
-            onChange={onChange}
-            style={{ width: "100%", height: 164 }}
-            aria-label={`${label} saturation and brightness`}
-          />
-        </div>
-      ) : null}
     </div>
   );
 }

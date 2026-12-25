@@ -65,10 +65,10 @@ const PAYLOAD_TABS: {
 ];
 
 const TAB_ITEM_CLASS =
-  "flex h-auto min-w-[4.4rem] flex-none flex-col items-center gap-1 rounded-xl px-3 py-2 text-[11px] font-medium text-muted-foreground transition-colors hover:text-ink data-[state=active]:bg-white data-[state=active]:text-ink data-[state=active]:shadow-[0_2px_10px_-2px_rgba(56,22,120,0.22)] lg:min-w-0 lg:flex-1";
+  "flex h-auto min-w-[4.4rem] flex-none flex-col items-center gap-1 rounded-lg px-3 py-2 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground data-active:bg-background data-active:text-foreground data-active:shadow-none lg:min-w-0 lg:flex-1";
 
 const FIELD_CLASS =
-  "h-11 rounded-xl border-hairline bg-white/70 px-3.5 text-sm";
+  "h-11 rounded-lg border-border bg-background px-3.5 text-sm";
 
 const FORM_SINGLE_CLASS = "grid max-w-xl gap-2.5";
 
@@ -180,7 +180,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
           applyDrafts(nextType, drafts, false);
         }}
       >
-        <div className="rounded-2xl border border-hairline/70 bg-qora-soft/50 p-1.5">
+        <div className="rounded-lg border border-border/70 bg-muted/50 p-1.5">
           <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <TabsList className="flex h-auto w-max gap-1 rounded-none bg-transparent p-0 lg:w-full">
               {PAYLOAD_TABS.map((tab) => (
@@ -228,7 +228,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
               }
               placeholder="Enter any message, note, or code"
               rows={3}
-              className="min-h-24 rounded-xl border-hairline bg-white/70 px-3.5 py-2.5 text-sm"
+              className="min-h-24 rounded-lg border-border bg-background px-3.5 py-2.5 text-sm"
             />
           </div>
         </TabsContent>
@@ -264,7 +264,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                     }
                   }}
                 >
-                  <SelectTrigger id="payload-wifi-security" className="h-11 w-full rounded-xl border-hairline bg-white/70 px-3.5 text-sm">
+                  <SelectTrigger id="payload-wifi-security" className="h-11 w-full rounded-lg border-border bg-background px-3.5 text-sm">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -297,7 +297,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-2xl border border-hairline bg-white/60 px-3 py-2.5">
+            <div className="flex items-center justify-between rounded-lg border border-border bg-background px-3 py-2.5">
               <Label htmlFor="payload-wifi-hidden" className="cursor-pointer text-xs">
                 Hidden network
               </Label>
@@ -372,7 +372,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
               </div>
             </div>
 
-            <div className="flex items-start gap-2 rounded-2xl border border-amber-600/20 bg-amber-50/80 px-3 py-2 text-xs leading-relaxed text-amber-900">
+            <div className="flex items-start gap-2 rounded-lg border border-amber-600/20 bg-amber-50/80 px-3 py-2 text-xs leading-relaxed text-amber-900">
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
               <span>
                 Double-check your UPI ID and payee name by scanning with your
@@ -420,7 +420,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                 }
                 placeholder="Prefilled message"
                 rows={2}
-                className="min-h-20 rounded-xl border-hairline bg-white/70 px-3.5 py-2.5 text-sm"
+                className="min-h-20 rounded-lg border-border bg-background px-3.5 py-2.5 text-sm"
               />
             </div>
           </div>
@@ -610,7 +610,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                     onClick={() => removeMultiLink(index)}
                     disabled={multiLinks.length <= MIN_MULTI_URL_LINKS}
                     aria-label={`Remove link ${index + 1}`}
-                    className="mb-0.5 grid size-11 shrink-0 place-items-center rounded-xl border border-hairline bg-white/60 text-muted-foreground transition-colors hover:border-destructive/30 hover:text-destructive disabled:pointer-events-none disabled:opacity-35 sm:size-10"
+                    className="mb-0.5 grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:border-destructive/30 hover:text-destructive disabled:pointer-events-none disabled:opacity-35 sm:size-10"
                   >
                     <Trash2 className="size-4" aria-hidden="true" />
                   </button>
@@ -623,7 +623,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                 type="button"
                 onClick={addMultiLink}
                 disabled={multiLinks.length >= MAX_MULTI_URL_LINKS}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-hairline bg-white/60 px-3 text-xs font-medium text-ink transition-colors hover:bg-white disabled:pointer-events-none disabled:opacity-45"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 disabled:pointer-events-none disabled:opacity-45"
               >
                 <Plus className="size-3.5" aria-hidden="true" />
                 Add link
@@ -676,11 +676,11 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
         <TabsContent value="app" className="pt-4">
           <div className={FORM_GROUP_CLASS}>
             <div className="grid gap-2">
-              <span className="text-sm font-medium text-ink">Platform</span>
+              <span className="text-sm font-medium text-foreground">Platform</span>
               <div
                 role="group"
                 aria-label="App platform"
-                className="grid gap-1 rounded-xl border border-hairline bg-white/50 p-1 sm:grid-cols-3"
+                className="grid gap-1 rounded-lg border border-border bg-background p-1 sm:grid-cols-3"
               >
                 {APP_PLATFORMS.map((platform) => {
                   const active = drafts.app.platform === platform.value;
@@ -695,8 +695,8 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
                       className={cn(
                         "h-9 rounded-lg px-2.5 text-xs font-medium transition-colors",
                         active
-                          ? "bg-white text-ink shadow-[0_2px_10px_-2px_rgba(56,22,120,0.22)]"
-                          : "text-muted-foreground hover:text-ink",
+                          ? "bg-background text-foreground"
+                          : "text-muted-foreground hover:text-foreground",
                       )}
                     >
                       {platform.label}

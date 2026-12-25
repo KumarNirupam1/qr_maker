@@ -26,15 +26,11 @@ export default function CheckoutReturnPage({
   return (
     <div className="flex min-h-screen flex-1 flex-col overflow-x-hidden">
       <SiteHeader />
-      <main className="relative mx-auto w-full max-w-3xl flex-1 px-4 pt-28 pb-16 sm:px-6 lg:pt-32 lg:pb-20">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(ellipse_at_20%_0%,rgba(109,74,255,0.13),transparent_52%),radial-gradient(ellipse_at_82%_8%,rgba(155,216,255,0.28),transparent_50%)]"
-        />
-        <span className="inline-flex items-center rounded-full border border-white/85 bg-white/65 px-3 py-1.5 font-mono text-[10px] font-semibold tracking-[0.18em] text-qora-strong uppercase shadow-[0_8px_20px_-14px_rgba(56,22,120,0.5)] backdrop-blur">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-28 pb-16 sm:px-6 lg:pt-32 lg:pb-20">
+        <span className="inline-flex items-center rounded-full border border-border bg-muted/40 px-3 py-1.5 font-mono text-[10px] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
           Purchase confirmation
         </span>
-        <h1 className="mt-4 font-display text-4xl leading-[0.98] font-semibold tracking-[-0.05em] text-ink sm:text-5xl">
+        <h1 className="mt-4 text-4xl leading-[0.98] font-semibold tracking-[-0.05em] text-foreground sm:text-5xl">
           Restore your Qora plan
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
@@ -43,7 +39,7 @@ export default function CheckoutReturnPage({
           your key is not ready yet, check the receipt email and try again.
         </p>
 
-        <Card className="mt-8 rounded-[1.75rem] border-white/80 bg-white/65 shadow-[0_28px_70px_-50px_rgba(48,22,120,0.5)] backdrop-blur-xl">
+        <Card className="mt-8 rounded-xl border-border bg-card">
           <CardHeader>
             <CardTitle>Validate your license</CardTitle>
           </CardHeader>
@@ -62,7 +58,7 @@ export default function CheckoutReturnPage({
 
         <p className="mt-6 text-sm text-muted-foreground">
           Need a free design instead?{" "}
-          <Link className="font-medium text-qora-strong underline decoration-qora/30 underline-offset-4 hover:decoration-qora" href="/create">
+          <Link className="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground" href="/create">
             Open the studio
           </Link>
           .

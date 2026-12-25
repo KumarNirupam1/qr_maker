@@ -237,7 +237,7 @@ export function LicenseRestoreForm({
           aria-live="polite"
           className={
             state.kind === "valid"
-              ? "text-sm text-emerald-700 dark:text-emerald-400"
+              ? "text-sm text-success"
               : state.kind === "invalid" || state.kind === "error"
                 ? "text-sm text-destructive"
                 : "text-sm text-muted-foreground"

@@ -6,20 +6,17 @@ import { ArrowRight } from "lucide-react";
 import { qoraButtonClass } from "@/components/ui/qora-button";
 import { startCheckout } from "@/lib/checkout-client";
 import type { CheckoutPlanId } from "@/lib/entitlements";
-import { cn } from "@/lib/utils";
 
 interface CheckoutActionProps {
   plan: CheckoutPlanId;
   label: string;
   enabled: boolean;
-  tone?: "light" | "dark";
 }
 
 export function CheckoutAction({
   plan,
   label,
   enabled,
-  tone = "light",
 }: CheckoutActionProps) {
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -52,7 +49,6 @@ export function CheckoutAction({
         disabled={!enabled || isLoading}
         onClick={beginCheckout}
         className={qoraButtonClass({
-          variant: tone === "dark" ? "light" : "primary",
           size: "md",
           className: "w-full",
         })}
@@ -67,13 +63,7 @@ export function CheckoutAction({
         ) : null}
       </button>
       {message ? (
-        <p
-          role="status"
-          className={cn(
-            "mt-2 text-center text-xs",
-            tone === "dark" ? "text-red-200" : "text-destructive",
-          )}
-        >
+        <p role="status" className="mt-2 text-center text-xs text-destructive">
           {message}
         </p>
       ) : null}

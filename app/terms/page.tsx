@@ -57,21 +57,17 @@ export default function TermsPage() {
   return (
     <div className="flex min-h-screen flex-1 flex-col overflow-x-hidden">
       <SiteHeader />
-      <main className="relative mx-auto w-full max-w-3xl flex-1 px-4 pt-28 pb-16 sm:px-6 lg:pt-32 lg:pb-20">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(ellipse_at_20%_0%,rgba(109,74,255,0.13),transparent_52%),radial-gradient(ellipse_at_82%_8%,rgba(155,216,255,0.28),transparent_50%)]"
-        />
-        <span className="inline-flex items-center rounded-full border border-white/85 bg-white/65 px-3 py-1.5 font-mono text-[10px] font-semibold tracking-[0.18em] text-qora-strong uppercase shadow-[0_8px_20px_-14px_rgba(56,22,120,0.5)] backdrop-blur">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-28 pb-16 sm:px-6 lg:pt-32 lg:pb-20">
+        <span className="inline-flex items-center rounded-full border border-border bg-muted/40 px-3 py-1.5 font-mono text-[10px] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
           Qora · Legal
         </span>
-        <h1 className="mt-4 font-display text-4xl leading-[0.98] font-semibold tracking-[-0.05em] text-ink sm:text-5xl">
+        <h1 className="mt-4 text-4xl leading-[0.98] font-semibold tracking-[-0.05em] text-foreground sm:text-5xl">
           Terms of use
         </h1>
         <p className="mt-3 text-sm text-muted-foreground">
           Last updated: December 18, 2026
         </p>
-        <p className="mt-6 rounded-[1.5rem] border border-qora/20 bg-qora-soft/60 p-4 text-sm leading-relaxed text-ink/80 shadow-[0_20px_50px_-42px_rgba(56,22,120,0.55)] backdrop-blur">
+        <p className="mt-6 rounded-xl border border-border bg-muted/30 p-4 text-sm leading-relaxed text-foreground/80">
           These are draft pre-launch terms, not reviewed legal terms. Do not
           rely on them as final terms for a commercial launch.
         </p>
@@ -80,9 +76,9 @@ export default function TermsPage() {
           {SECTIONS.map((section) => (
             <section
               key={section.title}
-              className="rounded-[1.5rem] border border-white/80 bg-white/55 p-5 shadow-[0_22px_52px_-46px_rgba(48,22,120,0.45)] backdrop-blur-xl sm:p-6"
+              className="rounded-xl border border-border bg-card p-5 sm:p-6"
             >
-              <h2 className="font-display text-xl font-semibold tracking-[-0.03em] text-ink">
+              <h2 className="text-xl font-semibold tracking-[-0.03em] text-foreground">
                 {section.title}
               </h2>
               <div className="mt-3 grid gap-3 text-sm leading-relaxed text-muted-foreground">

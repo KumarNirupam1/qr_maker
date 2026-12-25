@@ -4,9 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import { qoraButtonClass } from "@/components/ui/qora-button";
-
 import { LazyCatalogPreview } from "@/components/catalog/lazy-catalog-preview";
+import { qoraButtonClass } from "@/components/ui/qora-button";
 import type { CatalogCardModel, UseCaseId } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
@@ -40,16 +39,14 @@ export function CatalogGallery({
   const filteredTemplates =
     activeUseCase === "all"
       ? templates
-      : templates.filter(
-          (template) => template.useCase === activeUseCase,
-        );
+      : templates.filter((template) => template.useCase === activeUseCase);
   const activeLabel =
     filterOptions.find((option) => option.id === activeUseCase)?.label ??
     "All templates";
 
   return (
-    <div className="grid gap-7">
-      <div className="flex flex-col gap-3">
+    <div className="grid gap-6">
+      <div className="flex flex-col gap-2">
         <div
           className="flex flex-wrap gap-2"
           role="group"
@@ -64,21 +61,14 @@ export function CatalogGallery({
                 aria-pressed={isActive}
                 onClick={() => setActiveUseCase(option.id)}
                 className={cn(
-                  "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-all duration-200 outline-none focus-visible:ring-3 focus-visible:ring-qora/25 sm:text-sm",
+                  "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/30 sm:text-sm",
                   isActive
-                    ? "border-qora/40 bg-qora-soft text-qora-strong shadow-[0_8px_18px_-14px_rgba(56,22,120,0.5)]"
-                    : "border-white/80 bg-white/60 text-muted-foreground backdrop-blur hover:bg-white hover:text-ink",
+                    ? "border-qora bg-qora-soft text-qora-strong"
+                    : "border-border bg-background text-muted-foreground hover:border-foreground/25 hover:text-foreground",
                 )}
               >
                 {option.label}
-                <span
-                  className={cn(
-                    "font-mono text-[10px] tabular-nums",
-                    isActive
-                      ? "text-qora/70"
-                      : "text-muted-foreground",
-                  )}
-                >
+                <span className="font-mono text-[10px] tabular-nums">
                   {option.count}
                 </span>
               </button>
@@ -91,81 +81,82 @@ export function CatalogGallery({
         </p>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {filteredTemplates.map((template) => (
-          <article
-            key={template.id}
-            className="group flex flex-col overflow-hidden rounded-[1.75rem] border border-white/80 bg-white/60 shadow-[0_24px_60px_-46px_rgba(48,22,120,0.45)] backdrop-blur-xl transition-all duration-200 hover:-translate-y-1 hover:border-qora/25 hover:bg-white/80 hover:shadow-[0_30px_70px_-42px_rgba(48,22,120,0.5)]"
-          >
-            <div
-              className="relative flex aspect-[4/3] items-center justify-center overflow-hidden p-5 sm:p-6"
-              style={{
-                backgroundColor: template.previewBackground,
-                backgroundImage:
-                  "radial-gradient(circle, rgba(56, 22, 120, 0.10) 0.8px, transparent 1.2px)",
-                backgroundSize: "7px 7px",
-              }}
+      {filteredTemplates.length === 0 ? (
+        <div className="rounded-xl border border-border bg-background p-8 text-center">
+          <p className="text-sm text-muted-foreground">
+            No templates in this category yet.
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredTemplates.map((template) => (
+            <article
+              key={template.id}
+              className="group flex flex-col overflow-hidden rounded-xl border border-border bg-background transition-colors hover:border-foreground/25"
             >
-              <LazyCatalogPreview
-                settings={template.previewSettings}
-                ariaLabel={`${template.name} QR code preview using the ${template.payloadLabel} payload`}
-                className="relative h-full w-full max-h-[220px] max-w-[250px] drop-shadow-[0_18px_30px_-22px_rgba(35,15,95,0.45)] transition-transform duration-300 group-hover:scale-[1.035]"
-              />
-            </div>
-
-            <div className="flex flex-1 flex-col gap-3 border-t border-white/80 p-5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={cn(
-                    "rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.1em] uppercase",
-                    template.priority
-                      ? "bg-ink text-white"
-                      : "bg-qora-soft text-qora-strong",
-                  )}
-                >
-                  {template.badge}
-                </span>
-                <span className="font-mono text-[10px] tracking-[0.12em] text-muted-foreground uppercase">
-                  {template.layoutLabel}
-                </span>
-                <span className="ml-auto rounded-full border border-hairline bg-white/60 px-2 py-0.5 font-mono text-[10px] tracking-[0.08em] text-muted-foreground uppercase">
-                  {template.payloadLabel}
-                </span>
+              <div
+                className="flex aspect-square items-center justify-center overflow-hidden border-b border-border p-5 sm:p-6"
+                style={{ backgroundColor: template.previewBackground }}
+              >
+                <LazyCatalogPreview
+                  settings={template.previewSettings}
+                  ariaLabel={`${template.name} QR code preview using the ${template.payloadLabel} payload`}
+                  className="h-full w-full"
+                />
               </div>
 
-              <h2 className="font-display text-xl font-semibold tracking-[-0.035em] text-ink">
-                {template.name}
-              </h2>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                {template.description}
-              </p>
+              <div className="flex flex-1 flex-col p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={cn(
+                      "rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase",
+                      template.priority
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    {template.badge}
+                  </span>
+                  <span className="font-mono text-[10px] text-muted-foreground uppercase">
+                    {template.layoutLabel}
+                  </span>
+                  <span className="ml-auto rounded-full border border-border px-2 py-0.5 font-mono text-[10px] text-muted-foreground uppercase">
+                    {template.payloadLabel}
+                  </span>
+                </div>
 
-              <p className="rounded-xl border border-hairline bg-white/55 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-                {template.note}
-              </p>
+                <h2 className="mt-3 text-base font-semibold tracking-[-0.015em] text-foreground">
+                  {template.name}
+                </h2>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                  {template.description}
+                </p>
+                <p className="mt-3 rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+                  {template.note}
+                </p>
 
-              <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-1">
-                <Link
-                  href={template.href}
-                  className={qoraButtonClass({
-                    size: "sm",
-                    className: "h-9",
-                  })}
-                >
-                  Use template
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
-                </Link>
-                <Link
-                  href={template.useCaseHref}
-                  className="rounded-full px-2 py-1 text-xs font-medium text-qora-strong transition-colors outline-none hover:bg-qora-soft hover:text-qora-deep focus-visible:ring-3 focus-visible:ring-qora/25"
-                >
-                  Read the guide
-                </Link>
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
+                  <Link
+                    href={template.href}
+                    className={qoraButtonClass({
+                      size: "sm",
+                    })}
+                  >
+                    Use template
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    href={template.useCaseHref}
+                    className="rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30"
+                  >
+                    Read the guide
+                  </Link>
+                </div>
               </div>
-            </div>
-          </article>
-        ))}
-      </div>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

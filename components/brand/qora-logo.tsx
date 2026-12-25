@@ -16,7 +16,7 @@ export function QoraMark({
   return (
     <span
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[30%] bg-white shadow-[0_8px_22px_-12px_rgba(86,53,232,0.55)] ring-1 ring-black/[0.04]",
+        "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[30%] bg-white ring-1 ring-border",
         className,
       )}
       style={{ width: size, height: size }}
@@ -36,23 +36,16 @@ export function QoraMark({
 interface QoraWordmarkProps {
   className?: string;
   markSize?: number;
-  tone?: "ink" | "light";
 }
 
 export function QoraWordmark({
   className,
   markSize = 36,
-  tone = "ink",
 }: QoraWordmarkProps) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
+    <span className={cn("inline-flex items-center gap-2", className)}>
       <QoraMark size={markSize} />
-      <span
-        className={cn(
-          "font-display text-[1.35rem] leading-none font-bold tracking-[-0.045em]",
-          tone === "light" ? "text-white" : "text-ink",
-        )}
-      >
+      <span className="text-[1.2rem] leading-none font-semibold tracking-[-0.03em] text-foreground">
         Qora
       </span>
     </span>

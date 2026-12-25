@@ -1,19 +1,13 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Geist_Mono, Inter } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 
 import "./globals.css";
-import { MotionProvider } from "@/components/motion-provider";
+import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import { getSiteUrl } from "@/lib/site-url";
 
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const inter = Inter({
-  variable: "--font-inter",
+const geist = Geist({
+  variable: "--font-geist-sans",
   subsets: ["latin"],
   display: "swap",
 });
@@ -60,15 +54,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={cn(
-        "h-full font-sans antialiased",
-        bricolage.variable,
-        inter.variable,
-        geistMono.variable,
-      )}
+      className={cn("h-full font-sans antialiased", geist.variable, geistMono.variable)}
     >
       <body className="flex min-h-full flex-col overflow-x-clip">
-        <MotionProvider>{children}</MotionProvider>
+        {children}
+        <Toaster position="top-center" />
       </body>
     </html>
   );

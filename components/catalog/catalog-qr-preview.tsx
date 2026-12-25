@@ -58,7 +58,7 @@ export function CatalogQrPreview({
         ref={canvasRef}
         role="img"
         aria-label={ariaLabel}
-        className="block h-auto w-auto max-h-full max-w-full object-contain drop-shadow-[0_14px_24px_rgba(20,20,20,0.16)]"
+        className="block h-auto w-auto max-h-full max-w-full object-contain"
       />
       {renderFailed ? (
         <p

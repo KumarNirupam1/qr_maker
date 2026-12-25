@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import {
   AlertTriangle,
   Check,
@@ -12,11 +11,17 @@ import {
   Lock,
   Package,
   ShieldCheck,
-  Sparkles,
   X,
 } from "lucide-react";
 
 import { CheckoutAction } from "@/components/pricing/checkout-action";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { qoraButtonClass } from "@/components/ui/qora-button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -92,9 +97,18 @@ const FORMATS: {
 ];
 
 const SIZE_PRESETS = PNG_EXPORT_PRESETS;
+const CLEAN_PRICE = formatUsd(PLAN_CATALOG.clean_qr.pricing.usd);
+const PRO_PRICE = formatUsd(PLAN_CATALOG.pro.pricing.usd);
+const UPGRADE_PRICE = formatUsd(
+  PLAN_CATALOG.pro.pricing.usd - PLAN_CATALOG.clean_qr.pricing.usd,
+);
+
+function formatUsd(value: number): string {
+  return Number.isInteger(value) ? `$${value}` : `$${value.toFixed(2)}`;
+}
 
 export function ExportDialog(props: ExportDialogProps) {
-  if (!props.open || typeof document === "undefined") {
+  if (!props.open) {
     return null;
   }
 
@@ -107,6 +121,7 @@ export function ExportDialog(props: ExportDialogProps) {
 }
 
 function ExportDialogContent({
+  open,
   onClose,
   licensePlan,
   isScanFailed,
@@ -131,7 +146,6 @@ function ExportDialogContent({
     (isCleanOrPro || defaultSize <= 1000)
       ? defaultSize
       : 1000;
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [filename, setFilename] = useState("Untitled 1");
   const [format, setFormat] = useState<StudioExportFormat>("png");
   const [sizeChoice, setSizeChoice] = useState<number | "custom">(preferredSize);
@@ -143,24 +157,6 @@ function ExportDialogContent({
   );
   const [checkoutMessage, setCheckoutMessage] = useState("");
   const [isStartingCheckout, setIsStartingCheckout] = useState(false);
-
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeButtonRef.current?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [onClose]);
 
   const effectiveSize =
     sizeChoice === "custom" ? Math.round(customSize) : sizeChoice;
@@ -202,8 +198,7 @@ function ExportDialogContent({
       return;
     }
 
-    const targetPlan =
-      hasProFeature && !isPro ? "pro" : "clean_qr";
+    const targetPlan = hasProFeature && !isPro ? "pro" : "clean_qr";
     setCheckoutMessage("");
     setIsStartingCheckout(true);
     try {
@@ -227,58 +222,50 @@ function ExportDialogContent({
     });
   }
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[90] flex items-end justify-center bg-[#160c34]/40 p-3 backdrop-blur-md sm:items-center sm:p-6"
-      onClick={onClose}
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {
+          onClose();
+        }
+      }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="export-dialog-title"
-        className="relative max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-[2rem] border border-white/85 bg-white text-ink shadow-[0_40px_100px_-30px_rgba(35,15,95,0.65)]"
-        onClick={(event) => event.stopPropagation()}
+      <DialogContent
+        showCloseButton={false}
+        className="max-h-[92dvh] w-[calc(100%-2rem)] max-w-2xl gap-0 overflow-y-auto rounded-xl border border-border bg-background p-0 text-foreground"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(circle_at_20%_0%,rgba(109,74,255,0.18),transparent_55%),radial-gradient(circle_at_85%_10%,rgba(155,216,255,0.3),transparent_55%)]"
-        />
-
-        <div className="relative p-5 sm:p-7">
+        <div className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-3">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-ink text-white shadow-[0_14px_30px_-16px_rgba(35,15,95,0.85)]">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
                 <Download className="size-5" aria-hidden="true" />
               </span>
-              <div>
-                <h2
-                  id="export-dialog-title"
-                  className="font-display text-2xl leading-none font-semibold tracking-[-0.04em]"
-                >
+              <DialogHeader className="gap-1">
+                <DialogTitle className="text-lg font-semibold tracking-[-0.015em]">
                   Download QR Code
-                </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                </DialogTitle>
+                <DialogDescription className="text-xs leading-relaxed">
                   {isPro
                     ? "Pro is active on this browser — all formats and styles are unlocked."
                     : licensePlan === "clean_qr"
                       ? "Clean QR is active on this browser."
-                      : "Preview for free, or remove the watermark for $4.99 once."}
-                </p>
-              </div>
+                      : `Preview for free, or remove the watermark for ${CLEAN_PRICE} once.`}
+                </DialogDescription>
+              </DialogHeader>
             </div>
             <button
-              ref={closeButtonRef}
               type="button"
               onClick={onClose}
               aria-label="Close download options"
-              className="flex size-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-white/70 text-muted-foreground transition-colors hover:bg-white hover:text-ink focus-visible:ring-3 focus-visible:ring-qora/25"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30"
             >
               <X className="size-4" aria-hidden="true" />
             </button>
           </div>
 
           {isScanFailed ? (
-            <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-red-500/20 bg-red-50 px-3.5 py-3 text-xs leading-relaxed text-red-900">
+            <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-destructive/20 bg-red-50 px-3 py-2.5 text-xs leading-relaxed text-red-900">
               <AlertTriangle
                 className="mt-0.5 size-4 shrink-0"
                 aria-hidden="true"
@@ -290,31 +277,31 @@ function ExportDialogContent({
             </div>
           ) : null}
 
-          <div className="mt-6 grid gap-5">
-            <div className="grid gap-2">
+          <div className="mt-5 grid gap-5">
+            <div className="grid gap-1.5">
               <label
                 htmlFor="export-filename"
-                className="text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase"
+                className="text-xs font-medium text-foreground"
               >
                 File name
               </label>
-              <div className="flex items-center rounded-2xl border border-hairline bg-white/80 focus-within:border-qora focus-within:ring-3 focus-within:ring-qora/15">
+              <div className="flex items-center rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/15">
                 <input
                   id="export-filename"
                   value={filename}
                   onChange={(event) => setFilename(event.target.value)}
                   maxLength={80}
                   spellCheck={false}
-                  className="h-11 min-w-0 flex-1 rounded-2xl bg-transparent px-3.5 text-sm text-ink outline-none"
+                  className="h-10 min-w-0 flex-1 rounded-lg bg-transparent px-3 text-sm text-foreground outline-none"
                 />
-                <span className="shrink-0 pr-3.5 font-mono text-xs text-muted-foreground">
+                <span className="shrink-0 pr-3 font-mono text-xs text-muted-foreground">
                   .{format}
                 </span>
               </div>
             </div>
 
             <fieldset className="grid gap-2">
-              <legend className="text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+              <legend className="text-xs font-medium text-foreground">
                 Image format
               </legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -336,15 +323,19 @@ function ExportDialogContent({
                             : "Included with Clean QR or Pro"
                       }
                       className={cn(
-                        "relative flex items-center justify-center gap-2 rounded-2xl border px-3 py-3 text-sm font-semibold transition-all",
+                        "relative flex h-10 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/30",
                         active
-                          ? "border-qora bg-white text-ink shadow-[0_10px_24px_-18px_rgba(56,22,120,0.6)] ring-2 ring-qora/20"
+                          ? "border-qora bg-qora-soft text-qora-strong"
                           : allowed
-                            ? "border-hairline bg-white/65 text-ink hover:border-qora/35 hover:bg-white"
-                            : "cursor-not-allowed border-hairline bg-white/40 text-muted-foreground/70",
+                            ? "border-border bg-background text-foreground hover:bg-muted/60"
+                            : "cursor-not-allowed border-border bg-muted/40 text-muted-foreground/60",
                       )}
                     >
-                      {allowed ? item.icon : <Lock className="size-4" aria-hidden="true" />}
+                      {allowed ? (
+                        item.icon
+                      ) : (
+                        <Lock className="size-4" aria-hidden="true" />
+                      )}
                       {item.label}
                     </button>
                   );
@@ -362,7 +353,7 @@ function ExportDialogContent({
             </fieldset>
 
             <fieldset className="grid gap-2.5">
-              <legend className="text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+              <legend className="text-xs font-medium text-foreground">
                 Image size
               </legend>
               <div className="flex flex-wrap gap-2">
@@ -377,12 +368,12 @@ function ExportDialogContent({
                       onClick={() => selectSize(preset)}
                       aria-pressed={active}
                       className={cn(
-                        "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 font-mono text-xs font-medium transition-all",
+                        "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 font-mono text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/30",
                         active
-                          ? "border-qora bg-white text-ink shadow-[0_8px_20px_-14px_rgba(56,22,120,0.55)] ring-2 ring-qora/20"
+                          ? "border-qora bg-qora-soft text-qora-strong"
                           : allowed
-                            ? "border-hairline bg-white/65 text-ink hover:border-qora/35"
-                            : "cursor-not-allowed border-hairline bg-white/40 text-muted-foreground/70",
+                            ? "border-border bg-background text-foreground hover:bg-muted/60"
+                            : "cursor-not-allowed border-border bg-muted/40 text-muted-foreground/60",
                       )}
                     >
                       {!allowed ? (
@@ -398,12 +389,12 @@ function ExportDialogContent({
                   onClick={() => selectSize("custom")}
                   aria-pressed={sizeChoice === "custom"}
                   className={cn(
-                    "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 font-mono text-xs font-medium transition-all",
+                    "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 font-mono text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/30",
                     sizeChoice === "custom"
-                      ? "border-qora bg-white text-ink shadow-[0_8px_20px_-14px_rgba(56,22,120,0.55)] ring-2 ring-qora/20"
+                      ? "border-qora bg-qora-soft text-qora-strong"
                       : entitlements.customPngSizes
-                        ? "border-hairline bg-white/65 text-ink hover:border-qora/35"
-                        : "cursor-not-allowed border-hairline bg-white/40 text-muted-foreground/70",
+                        ? "border-border bg-background text-foreground hover:bg-muted/60"
+                        : "cursor-not-allowed border-border bg-muted/40 text-muted-foreground/60",
                   )}
                 >
                   {!entitlements.customPngSizes ? (
@@ -413,14 +404,16 @@ function ExportDialogContent({
                 </button>
               </div>
               {sizeChoice === "custom" ? (
-                <div className="flex items-center gap-2 rounded-2xl border border-hairline bg-white/80 px-3 py-2">
+                <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2">
                   <input
                     type="number"
                     min={MIN_PNG_SIZE}
                     max={CUSTOM_PNG_MAX_SIZE}
                     value={customSize}
-                    onChange={(event) => setCustomSize(Number(event.target.value))}
-                    className="h-8 w-24 rounded-lg border border-hairline bg-white px-2 font-mono text-xs outline-none focus-visible:border-qora"
+                    onChange={(event) =>
+                      setCustomSize(Number(event.target.value))
+                    }
+                    className="h-8 w-24 rounded-md border border-input bg-background px-2 font-mono text-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/15"
                     aria-label="Custom image size in pixels"
                   />
                   <span className="text-xs text-muted-foreground">
@@ -430,7 +423,8 @@ function ExportDialogContent({
               ) : null}
               {!sizeValid ? (
                 <p role="alert" className="text-xs text-destructive">
-                  Choose a size between {MIN_PNG_SIZE} and {CUSTOM_PNG_MAX_SIZE} px.
+                  Choose a size between {MIN_PNG_SIZE} and {CUSTOM_PNG_MAX_SIZE}{" "}
+                  px.
                 </p>
               ) : !sizeAllowed && !entitlements.customPngSizes ? (
                 <p className="text-[11px] leading-relaxed text-muted-foreground">
@@ -442,12 +436,19 @@ function ExportDialogContent({
                 min={MIN_PNG_SIZE}
                 max={entitlements.customPngSizes ? CUSTOM_PNG_MAX_SIZE : 1000}
                 step={4}
-                value={[Math.min(entitlements.customPngSizes ? CUSTOM_PNG_MAX_SIZE : 1000, Math.max(MIN_PNG_SIZE, effectiveSize))]}
+                value={[
+                  Math.min(
+                    entitlements.customPngSizes ? CUSTOM_PNG_MAX_SIZE : 1000,
+                    Math.max(MIN_PNG_SIZE, effectiveSize),
+                  ),
+                ]}
                 onValueChange={(value) => {
                   const next = Array.isArray(value) ? value[0] : value;
                   const rounded = Math.round(next);
                   if (!entitlements.customPngSizes) {
-                    const nearest = SIZE_PRESETS.filter((size) => size <= 1000).reduce(
+                    const nearest = SIZE_PRESETS.filter(
+                      (size) => size <= 1000,
+                    ).reduce(
                       (best, size) =>
                         Math.abs(size - rounded) < Math.abs(best - rounded)
                           ? size
@@ -463,25 +464,19 @@ function ExportDialogContent({
                 aria-label="Export image size"
               />
               <p className="font-mono text-[11px] text-muted-foreground tabular-nums">
-                {effectiveSize}px {format.toUpperCase()} · {effectiveSize} × {effectiveSize} px
+                {effectiveSize}px {format.toUpperCase()} · {effectiveSize} ×{" "}
+                {effectiveSize} px
               </p>
             </fieldset>
 
-            <div
-              className={cn(
-                "grid gap-3 rounded-[1.5rem] border p-4",
-                hasProFeature && !isPro
-                  ? "border-qora/30 bg-[linear-gradient(145deg,#fbfaff,#f0ecff_52%,#e8f6ff)]"
-                  : "border-hairline bg-white/70",
-              )}
-            >
+            <div className="grid gap-3 rounded-lg border border-border bg-muted/30 p-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5">
                   <span
                     className={cn(
                       "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full",
                       hasWatermark
-                        ? "bg-qora-soft text-qora-strong"
+                        ? "bg-muted text-muted-foreground"
                         : "bg-emerald-50 text-emerald-700",
                     )}
                   >
@@ -492,12 +487,12 @@ function ExportDialogContent({
                     )}
                   </span>
                   <div>
-                    <p className="text-sm font-semibold text-ink">
+                    <p className="text-sm font-medium text-foreground">
                       {hasWatermark ? "Remove watermark" : "Watermark removed"}
                     </p>
                     <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
                       {hasWatermark
-                        ? "Clean QR is $4.99 once for this QR. Pro adds PDF, artistic styles, all frames, and collection ZIP."
+                        ? `Clean QR is ${CLEAN_PRICE} once for this QR. Pro adds PDF, artistic styles, all frames, and collection ZIP.`
                         : "Clean exports are watermark-free on this browser."}
                     </p>
                   </div>
@@ -506,38 +501,36 @@ function ExportDialogContent({
                   <Switch
                     checked={!hasWatermark}
                     disabled={!hasWatermark || isStartingCheckout}
-                    onCheckedChange={(checked) => void handleWatermarkToggle(checked)}
+                    onCheckedChange={(checked) =>
+                      void handleWatermarkToggle(checked)
+                    }
                     aria-label={
                       hasWatermark
-                        ? "Remove watermark for $4.99"
+                        ? `Remove watermark for ${CLEAN_PRICE}`
                         : "Watermark removed"
                     }
                   />
                   {hasWatermark ? (
-                    <span className="font-mono text-[10px] font-semibold text-qora-strong">
-                      $4.99 once
+                    <span className="font-mono text-[10px] font-medium text-muted-foreground">
+                      {CLEAN_PRICE} once
                     </span>
                   ) : null}
                 </div>
               </div>
 
               {hasProFeature && !isPro ? (
-                <div className="grid gap-2.5 border-t border-hairline pt-3">
-                  <p className="flex items-start gap-2 text-xs leading-relaxed text-ink/85">
-                    <Sparkles
-                      className="mt-0.5 size-3.5 shrink-0 text-qora"
-                      aria-hidden="true"
-                    />
+                <div className="grid gap-2.5 border-t border-border pt-3">
+                  <p className="text-xs leading-relaxed text-muted-foreground">
                     {licensePlan === "clean_qr"
-                      ? "The selected artistic style or collection frame is included with Pro. Upgrade for the $7.01 difference."
+                      ? `The selected artistic style or collection frame is included with Pro. Upgrade for the ${UPGRADE_PRICE} difference.`
                       : "The selected artistic style or collection frame is included with Pro. Slide the toggle or unlock Pro below."}
                   </p>
                   <CheckoutAction
                     plan={licensePlan === "clean_qr" ? "pro_upgrade" : "pro"}
                     label={
                       licensePlan === "clean_qr"
-                        ? "Upgrade to Pro — $7.01"
-                        : "Unlock Pro — $12"
+                        ? `Upgrade to Pro — ${UPGRADE_PRICE}`
+                        : `Unlock Pro — ${PRO_PRICE}`
                     }
                     enabled={checkoutEnabled}
                   />
@@ -552,52 +545,49 @@ function ExportDialogContent({
             </div>
 
             {!isPro ? (
-              <div className="rounded-[1.5rem] border border-qora/25 bg-[linear-gradient(145deg,#fbfaff,#f0ecff_48%,#e8f6ff)] p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="flex items-center gap-2 font-display text-lg leading-none font-semibold tracking-[-0.03em]">
-                      {licensePlan === "clean_qr" ? "Upgrade to Pro" : "Unlock Clean QR"}
-                      <span className="rounded-full bg-ink px-2 py-0.5 font-mono text-[10px] font-medium text-white">
-                        {licensePlan === "clean_qr" ? "$7.01" : "$4.99 once"}
-                      </span>
-                    </p>
-                    <ul className="mt-3 grid gap-1.5 text-xs text-ink/85 sm:grid-cols-2">
-                      {(licensePlan === "clean_qr"
-                        ? [
-                            "300 DPI print PDF",
-                            "Artistic styles",
-                            "All frames + clean downloads",
-                            "Print sheets and collection ZIP",
-                          ]
-                        : [
-                            "Clean PNG, JPG, and SVG",
-                            "Up to 2000 px + custom sizes",
-                            "No watermark · commercial use",
-                            "Standard shape styles",
-                          ]
-                      ).map((feature) => (
-                        <li key={feature} className="flex items-center gap-1.5">
-                          <Check
-                            className="size-3.5 shrink-0 text-qora"
-                            aria-hidden="true"
-                          />
-                          {feature}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+              <div className="rounded-lg border border-border p-4">
+                <div>
+                  <p className="text-sm font-semibold text-foreground">
+                    {licensePlan === "clean_qr"
+                      ? `Upgrade to Pro — ${UPGRADE_PRICE}`
+                      : `Unlock Clean QR — ${CLEAN_PRICE} once`}
+                  </p>
+                  <ul className="mt-3 grid gap-1.5 text-xs text-muted-foreground sm:grid-cols-2">
+                    {(licensePlan === "clean_qr"
+                      ? [
+                          "300 DPI print PDF",
+                          "Artistic styles",
+                          "All frames + clean downloads",
+                          "Print sheets and collection ZIP",
+                        ]
+                      : [
+                          "Clean PNG, JPG, and SVG",
+                          "Up to 2000 px + custom sizes",
+                          "No watermark · commercial use",
+                          "Standard shape styles",
+                        ]
+                    ).map((feature) => (
+                      <li key={feature} className="flex items-center gap-1.5">
+                        <Check
+                          className="size-3.5 shrink-0 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
                 <div className="mt-4 max-w-xs">
                   {licensePlan === "clean_qr" ? (
                     <CheckoutAction
                       plan="pro_upgrade"
-                      label="Upgrade to Pro — $7.01"
+                      label={`Upgrade to Pro — ${UPGRADE_PRICE}`}
                       enabled={checkoutEnabled}
                     />
                   ) : (
                     <CheckoutAction
                       plan="clean_qr"
-                      label="Remove watermark — $4.99"
+                      label={`Remove watermark — ${CLEAN_PRICE}`}
                       enabled={checkoutEnabled}
                     />
                   )}
@@ -609,30 +599,30 @@ function ExportDialogContent({
             ) : null}
 
             {canBuildKit(licensePlan) ? (
-              <div className="rounded-[1.5rem] border border-qora/25 bg-[linear-gradient(145deg,#fbfaff,#f0ecff_52%,#e8f6ff)] p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-                      <Package className="size-4 text-qora" aria-hidden="true" />
-                      Pro collection ZIP
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                      Every frame, all formats, shape styles, print sheets,
-                      examples, and docs in one browser-generated ZIP.
-                    </p>
-                  </div>
-                </div>
+              <div className="rounded-lg border border-border p-4">
+                <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <Package className="size-4" aria-hidden="true" />
+                  Pro collection ZIP
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  Every frame, all formats, shape styles, print sheets,
+                  examples, and docs in one browser-generated ZIP.
+                </p>
                 <button
                   type="button"
                   onClick={onDownloadKit}
                   disabled={isBuildingKit}
                   className={qoraButtonClass({
+                    variant: "secondary",
                     size: "md",
                     className: "mt-3 w-full",
                   })}
                 >
                   {isBuildingKit ? (
-                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                    <Loader2
+                      className="size-4 animate-spin"
+                      aria-hidden="true"
+                    />
                   ) : (
                     <Package className="size-4" aria-hidden="true" />
                   )}
@@ -645,7 +635,8 @@ function ExportDialogContent({
                     role="status"
                     className="mt-2 text-center font-mono text-[10px] text-muted-foreground tabular-nums"
                   >
-                    {kitProgress.completed}/{kitProgress.total} · {kitProgress.label}
+                    {kitProgress.completed}/{kitProgress.total} ·{" "}
+                    {kitProgress.label}
                   </p>
                 ) : null}
               </div>
@@ -654,16 +645,16 @@ function ExportDialogContent({
             {downloadError ? (
               <p
                 role="alert"
-                className="rounded-xl bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-900"
+                className="rounded-lg bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-900"
               >
                 {downloadError}
               </p>
             ) : null}
 
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground">
                 <ShieldCheck
-                  className="mt-0.5 size-3.5 shrink-0 text-qora"
+                  className="mt-0.5 size-3.5 shrink-0"
                   aria-hidden="true"
                 />
                 Test a printed copy with your phone before a full print run.
@@ -689,7 +680,10 @@ function ExportDialogContent({
                   })}
                 >
                   {isDownloading ? (
-                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                    <Loader2
+                      className="size-4 animate-spin"
+                      aria-hidden="true"
+                    />
                   ) : (
                     <Download className="size-4" aria-hidden="true" />
                   )}
@@ -699,8 +693,7 @@ function ExportDialogContent({
             </div>
           </div>
         </div>
-      </div>
-    </div>,
-    document.body,
+      </DialogContent>
+    </Dialog>
   );
 }
