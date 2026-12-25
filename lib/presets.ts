@@ -87,6 +87,8 @@ export const DEFAULT_SETTINGS: StyleSettings = {
   finderShape: "square",
   fill: { kind: "solid", colors: ["#141414"] },
   background: { kind: "solid", colors: ["#ffffff"] },
+  grain: 0,
+  halftoneStrength: 0,
   artisticStyle: "none",
   frame: { kind: "none" },
   quietZone: 4,

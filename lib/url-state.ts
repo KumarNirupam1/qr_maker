@@ -276,6 +276,8 @@ export function parseSettingsFromSearch(
     artisticStyle,
     fill: parseFill(params.get("fill"), base.fill),
     background: parseFill(params.get("bg"), base.background),
+    grain: base.grain,
+    halftoneStrength: base.halftoneStrength,
     frame: parseFrame(params, base.frame),
     quietZone,
     size,

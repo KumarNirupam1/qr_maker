@@ -51,19 +51,19 @@ export const CATALOG_PAYLOAD_TYPES = [
   "app",
 ] as const satisfies readonly PayloadType[];
 
-const MODULE_SHAPES = [
+const MODULE_SHAPES: readonly ModuleShape[] = [
   "square",
   "rounded",
   "thin",
   "smooth",
   "dot",
-] as const satisfies readonly ModuleShape[];
-const FINDER_SHAPES = [
+];
+const FINDER_SHAPES: readonly FinderShape[] = [
   "square",
   "rounded",
   "thin",
   "circle",
-] as const satisfies readonly FinderShape[];
+];
 
 export const REQUIRED_SCAN_TESTS = [
   "Full-size decode",
