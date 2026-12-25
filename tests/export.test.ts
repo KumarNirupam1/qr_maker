@@ -23,8 +23,10 @@ import { buildSvgMarkup } from "@/lib/render/svg";
 import { runScanCheckAsync } from "@/lib/scan-client";
 import {
   buildCheckedExport,
+  buildCheckedExportResult,
   downloadExport,
   ExportScanError,
+  type StudioExportFormat,
 } from "@/lib/render/export";
 
 const drawPlan = vi.mocked(drawRenderPlan);
@@ -154,7 +156,12 @@ describe("checked exports", () => {
       buildCheckedExport(plan, DEFAULT_SETTINGS, "jpg"),
     ).rejects.toMatchObject({
       name: "ExportScanError",
+      format: "jpg",
       message: expect.stringContaining("Blur test failed."),
+      scan: expect.objectContaining({
+        status: "risky",
+        notes: ["Blur test failed."],
+      }),
     });
     expect(canvases[0].toBlob).toHaveBeenCalledWith(
       expect.any(Function),
@@ -188,6 +195,55 @@ describe("checked exports", () => {
     expect(canvases[0].toBlob).not.toHaveBeenCalled();
     expect(runScan).toHaveBeenCalledWith(canvases[0], DEFAULT_SETTINGS);
     expect(buildPdf).toHaveBeenCalledWith(canvases[0]);
+  });
+
+  it.each(["png", "jpg", "svg", "pdf"] as const)(
+    "reports automatic export progress and returns the scan for %s",
+    async (format: StudioExportFormat) => {
+      const stages: string[] = [];
+      const result = await buildCheckedExportResult(
+        plan,
+        DEFAULT_SETTINGS,
+        format,
+        { onProgress: (stage) => stages.push(stage) },
+      );
+
+      expect(stages).toEqual([
+        "preparing",
+        "rendering",
+        "scanning",
+        "finalizing",
+      ]);
+      expect(result.scan.status).toBe("passed");
+    },
+  );
+
+  it("stops after the scan stage and exposes the failure reasons", async () => {
+    runScan.mockResolvedValue({
+      status: "failed",
+      tests: [{ name: "Full-size decode", ok: false }],
+      contrastRatio: 3.2,
+      notes: ["The exported image could not be decoded.", "Contrast is too low."],
+    });
+    const stages: string[] = [];
+
+    await expect(
+      buildCheckedExportResult(plan, DEFAULT_SETTINGS, "pdf", {
+        onProgress: (stage) => stages.push(stage),
+      }),
+    ).rejects.toMatchObject({
+      name: "ExportScanError",
+      format: "pdf",
+      scan: {
+        status: "failed",
+        notes: [
+          "The exported image could not be decoded.",
+          "Contrast is too low.",
+        ],
+      },
+    });
+    expect(stages).toEqual(["preparing", "rendering", "scanning"]);
+    expect(buildPdf).not.toHaveBeenCalled();
   });
 
   it("surfaces browser encode failures", async () => {

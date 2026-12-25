@@ -1,5 +1,5 @@
 import { strFromU8, unzipSync } from "fflate";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/render/export", () => ({
   buildCheckedExportResult: vi.fn<
@@ -29,6 +29,7 @@ vi.mock("@/lib/render/export", () => ({
   })),
 }));
 
+import { buildCheckedExportResult } from "@/lib/render/export";
 import { KIT_ROOT } from "@/lib/kit";
 import { DEFAULT_SETTINGS, QR_STYLES } from "@/lib/presets";
 import { createQrCode } from "@/lib/qr";
@@ -54,7 +55,13 @@ const SETTINGS: StyleSettings = {
   size: 2048,
 };
 
+const checkedExport = vi.mocked(buildCheckedExportResult);
+
 describe("Kit archive generation", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it("builds a complete browser-generated ZIP from the render pipeline", async () => {
     vi.stubGlobal("FileReader", FakeFileReader);
 
@@ -114,10 +121,28 @@ describe("Kit archive generation", () => {
 
     const manifest = JSON.parse(
       strFromU8(unzipped[`${KIT_ROOT}/manifest.json`]),
-    ) as { files: { path: string }[] };
+    ) as {
+      files: {
+        path: string;
+        scan?: { status: string; contrastRatio: number };
+      }[];
+    };
     expect(manifest.files.length).toBeGreaterThan(60);
     expect(manifest.files.some((file) => file.path === "QR-Codes/qora-koi-waves-2048.png")).toBe(true);
     expect(manifest.files.some((file) => file.path === "Styles/styles.json")).toBe(true);
+    for (const path of [
+      "Print-Sheets/qora-a4-print-sheet.html",
+      "Print-Sheets/qora-letter-print-sheet.html",
+    ]) {
+      expect(manifest.files.find((file) => file.path === path)?.scan).toMatchObject({
+        status: "passed",
+        contrastRatio: 9.2,
+      });
+    }
+
+    expect(
+      new Set(checkedExport.mock.calls.map((call) => call[2])),
+    ).toEqual(new Set(["png", "jpg", "svg", "pdf"]));
 
     const sheet = strFromU8(
       unzipped[`${KIT_ROOT}/Print-Sheets/qora-a4-print-sheet.html`],
@@ -128,8 +153,28 @@ describe("Kit archive generation", () => {
     const report = JSON.parse(
       strFromU8(unzipped[`${KIT_ROOT}/Documentation/scan-check-report.json`]),
     ) as { checks: { status: string; path: string }[] };
-    expect(report.checks.length).toBe(49);
+    expect(report.checks.length).toBe(51);
     expect(report.checks.every((check) => check.status === "passed")).toBe(true);
+    expect(
+      report.checks.some(
+        (check) => check.path === "Print-Sheets/qora-a4-print-sheet.html",
+      ),
+    ).toBe(true);
+
+    vi.unstubAllGlobals();
+  });
+
+  it("stops building the ZIP when any exported asset fails ScanCheck", async () => {
+    vi.stubGlobal("FileReader", FakeFileReader);
+    checkedExport.mockRejectedValueOnce(new Error("ScanCheck failed."));
+
+    await expect(
+      buildKitArchive({
+        qr: createQrCode(SETTINGS.text),
+        settings: SETTINGS,
+      }),
+    ).rejects.toThrow("ScanCheck failed.");
+    expect(checkedExport).toHaveBeenCalledTimes(1);
 
     vi.unstubAllGlobals();
   });

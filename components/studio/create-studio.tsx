@@ -1,20 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Check,
-  Download,
-  Link2,
-  Loader2,
-  ScanLine,
-  ShieldCheck,
-} from "lucide-react";
+import { Check, Download, Link2, Loader2, ShieldCheck } from "lucide-react";
 import type { QRCode } from "qrcode";
 
 import { CatMascot } from "@/components/brand/cat-mascot";
 import {
   ExportDialog,
   type ExportDownloadOptions,
+  type ExportScanFailure,
 } from "@/components/studio/export-dialog";
 import { FramePicker } from "@/components/studio/frame-picker";
 import { LogoUploader } from "@/components/studio/logo-uploader";
@@ -45,13 +39,15 @@ import { isCollectionFrameKind } from "@/lib/frame-kinds";
 import { createQrCode } from "@/lib/qr";
 import { drawRenderPlan } from "@/lib/render/canvas";
 import {
-  buildCheckedExport,
+  buildCheckedExportResult,
   downloadExport,
   ExportScanError,
+  type CheckedExportResult,
+  type ExportProgressStage,
+  type StudioExportFormat,
 } from "@/lib/render/export";
 import { buildKitArchive, type KitProgress } from "@/lib/render/kit-export";
 import { buildRenderPlan, type RenderPlan } from "@/lib/render/plan";
-import { runScanCheckAsync } from "@/lib/scan-client";
 import { useStudioStore } from "@/lib/studio-store";
 import { useLicensePlan } from "@/lib/use-license-plan";
 import {
@@ -68,16 +64,31 @@ type QrState =
   | { qr: QRCode; error: null }
   | { qr: null; error: string | null };
 
-interface ScanState {
-  plan: RenderPlan;
-  result: ScanResult | null;
-  error: string | null;
-  checking: boolean;
-}
-
 interface CreateStudioProps {
   initialSettings?: StyleSettings;
   checkoutEnabled?: boolean;
+}
+
+interface ExportProgress {
+  stage: ExportProgressStage;
+  format: StudioExportFormat;
+}
+
+function exportProgressMessage({
+  stage,
+  format,
+}: ExportProgress): string {
+  const label = format.toUpperCase();
+  switch (stage) {
+    case "preparing":
+      return `Preparing ${label} export…`;
+    case "rendering":
+      return `Rendering ${label} export…`;
+    case "scanning":
+      return `Running ScanCheck on ${label}…`;
+    case "finalizing":
+      return `Finalizing ${label} file…`;
+  }
 }
 
 function safeFilename(value: string): string {
@@ -106,7 +117,6 @@ export function CreateStudio({
 }: CreateStudioProps = {}) {
   const studioRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const scanRunIdRef = useRef(0);
   const settings = useStudioStore((state) => state.settings);
   const licensePlan = useLicensePlan();
   const isPaid = isPaidPlan(licensePlan);
@@ -114,9 +124,18 @@ export function CreateStudio({
   const [isBuildingKit, setIsBuildingKit] = useState(false);
   const [kitProgress, setKitProgress] = useState<KitProgress | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [downloadFailureState, setDownloadFailureState] = useState<
+    (ExportScanFailure & { settings: StyleSettings }) | null
+  >(null);
+  const [exportScanResultState, setExportScanResultState] = useState<{
+    settings: StyleSettings;
+    result: ScanResult;
+  } | null>(null);
+  const [exportProgress, setExportProgress] = useState<ExportProgress | null>(
+    null,
+  );
   const [shareError, setShareError] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [scanState, setScanState] = useState<ScanState | null>(null);
   const [isRendering, setIsRendering] = useState(false);
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
   const [showMobileBar, setShowMobileBar] = useState(false);
@@ -126,6 +145,20 @@ export function CreateStudio({
 
   const closeExportDialog = useCallback(() => {
     setIsExportDialogOpen(false);
+  }, []);
+
+  const downloadFailure =
+    downloadFailureState?.settings === settings ? downloadFailureState : null;
+  const exportScanResult =
+    exportScanResultState?.settings === settings
+      ? exportScanResultState.result
+      : null;
+
+  const clearDownloadFeedback = useCallback(() => {
+    setDownloadError(null);
+    setDownloadFailureState(null);
+    setExportScanResultState(null);
+    setExportProgress(null);
   }, []);
 
   useEffect(() => {
@@ -262,65 +295,33 @@ export function CreateStudio({
     };
   }, [visiblePlan]);
 
-  const activeScan = scanState && scanState.plan === plan ? scanState : null;
-  const scanResult = activeScan?.result ?? null;
-  const scanError = activeScan?.error ?? null;
-  const isCheckingScan = activeScan?.checking ?? false;
-  const isScanFailed = scanResult?.status === "failed";
   const isExporting = isDownloading || isBuildingKit;
-  const canPrimaryDownload =
-    plan !== null &&
-    scanResult !== null &&
-    !isScanFailed &&
-    !isExporting &&
-    !isRendering &&
-    !isCheckingScan;
-  const canCheckScan =
-    plan !== null && !isRendering && !isCheckingScan;
-  const freshScan = scanResult !== null && !isScanFailed;
+  const canPrimaryDownload = plan !== null && !isExporting && !isRendering;
+  const exportProgressLabel = exportProgress
+    ? exportProgressMessage(exportProgress)
+    : null;
+  const activeProgressLabel = isBuildingKit
+    ? kitProgress
+      ? `Checking and packing · ${kitProgress.completed}/${kitProgress.total} · ${kitProgress.label}`
+      : "Preparing checked collection ZIP…"
+    : isDownloading
+      ? (exportProgressLabel ?? "Preparing checked download…")
+      : null;
 
   const hasProFeature =
     settings.artisticStyle !== "none" ||
     isCollectionFrameKind(settings.frame.kind);
 
-  async function handleCheckScan() {
-    if (!plan || !settings || isCheckingScan || isRendering) {
+  function recordDownloadFailure(cause: unknown, fallback: string) {
+    if (cause instanceof ExportScanError) {
+      setDownloadFailureState({
+        message: cause.message,
+        scan: cause.scan,
+        settings,
+      });
       return;
     }
-
-    const runId = ++scanRunIdRef.current;
-    const runPlan = plan;
-    const runSettings = settings;
-    setScanState({
-      plan: runPlan,
-      result: null,
-      error: null,
-      checking: true,
-    });
-
-    try {
-      const canvas = document.createElement("canvas");
-      await drawRenderPlan(canvas, runPlan);
-      const result = await runScanCheckAsync(canvas, runSettings);
-
-      if (runId === scanRunIdRef.current) {
-        setScanState({
-          plan: runPlan,
-          result,
-          error: null,
-          checking: false,
-        });
-      }
-    } catch {
-      if (runId === scanRunIdRef.current) {
-        setScanState({
-          plan: runPlan,
-          result: null,
-          error: "ScanCheck could not complete. Try again.",
-          checking: false,
-        });
-      }
-    }
+    setDownloadError(cause instanceof Error ? cause.message : fallback);
   }
 
   async function handleDownload({
@@ -331,7 +332,6 @@ export function CreateStudio({
     if (
       !qr ||
       !exportPlan ||
-      scanResult === null ||
       !canExportFormat(licensePlan, format) ||
       !canExportPngSize(licensePlan, size) ||
       (hasProFeature && licensePlan !== "pro")
@@ -339,8 +339,10 @@ export function CreateStudio({
       return;
     }
 
-    setDownloadError(null);
+    clearDownloadFeedback();
     setIsDownloading(true);
+    const onProgress = (stage: ExportProgressStage) =>
+      setExportProgress({ stage, format });
 
     try {
       let finalPlan: RenderPlan = buildRenderPlan(
@@ -348,9 +350,14 @@ export function CreateStudio({
         { ...settings, size },
         { watermark: !isPaid },
       );
-      let file: Blob;
+      let result: CheckedExportResult;
       try {
-        file = await buildCheckedExport(finalPlan, settings, format);
+        result = await buildCheckedExportResult(
+          finalPlan,
+          settings,
+          format,
+          { onProgress },
+        );
       } catch (cause) {
         if (
           isPaid ||
@@ -364,16 +371,21 @@ export function CreateStudio({
           { ...settings, logo: undefined, size },
           { watermark: true },
         );
-        file = await buildCheckedExport(finalPlan, settings, format);
+        result = await buildCheckedExportResult(
+          finalPlan,
+          settings,
+          format,
+          { onProgress },
+        );
       }
-      downloadExport(file, `${safeFilename(filename)}.${format}`);
+      setExportScanResultState({ settings, result: result.scan });
+      downloadExport(result.blob, `${safeFilename(filename)}.${format}`);
       setIsExportDialogOpen(false);
     } catch (cause) {
-      setDownloadError(
-        cause instanceof Error ? cause.message : "Could not download the file.",
-      );
+      recordDownloadFailure(cause, "Could not download the file.");
     } finally {
       setIsDownloading(false);
+      setExportProgress(null);
     }
   }
 
@@ -382,7 +394,7 @@ export function CreateStudio({
       return;
     }
 
-    setDownloadError(null);
+    clearDownloadFeedback();
     setIsBuildingKit(true);
     setKitProgress({ completed: 0, total: 1, label: "Preparing collection" });
 
@@ -397,12 +409,7 @@ export function CreateStudio({
       downloadExport(result.blob, `qora-pro-${frame}.zip`);
       setIsExportDialogOpen(false);
     } catch (cause) {
-      setDownloadError(
-        cause instanceof Error
-          ? cause.message
-          : "Could not build the Pro collection ZIP.",
-      );
-      setIsExportDialogOpen(false);
+      recordDownloadFailure(cause, "Could not build the Pro collection ZIP.");
     } finally {
       setIsBuildingKit(false);
       setKitProgress(null);
@@ -433,24 +440,24 @@ export function CreateStudio({
   const characterCount = settings.text.trim().length;
   const isDense = characterCount > DENSE_CONTENT_THRESHOLD;
   const paidExportSize = exportPlan?.width ?? settings.size;
-  const mobileStatus = isCheckingScan
-    ? "Running ScanCheck…"
-    : scanResult
-      ? isScanFailed
-        ? "ScanCheck failed"
-        : scanResult.status === "passed"
-          ? "ScanCheck passed"
-          : "ScanCheck risky"
-      : scanError
-        ? "ScanCheck unavailable"
-        : "Not checked yet";
-  const mobileDetail = freshScan
-    ? isPaid
-      ? "Clean download ready"
-      : "Free proof ready"
-    : isScanFailed
-      ? "Adjust the design and check again"
-      : "Run Check QR to unlock download";
+  const mobileStatus = isExporting
+    ? isBuildingKit
+      ? "Building collection ZIP…"
+      : "Running ScanCheck…"
+    : downloadFailure
+      ? "ScanCheck failed — download stopped"
+      : exportScanResult?.status === "passed"
+        ? "ScanCheck passed"
+        : "ScanCheck runs on download";
+  const mobileDetail = isExporting
+    ? (activeProgressLabel ?? "Preparing checked download…")
+    : downloadFailure
+      ? (downloadFailure.scan.notes[0] ?? downloadFailure.message)
+      : exportScanResult?.status === "passed"
+        ? isPaid
+          ? "Clean download passed ScanCheck"
+          : "Free proof passed ScanCheck"
+        : "Every download is tested before saving";
 
   return (
     <>
@@ -482,7 +489,7 @@ export function CreateStudio({
           <div className="grid gap-3">
             <PayloadForm
               key={hydrationVersion}
-              onPayloadChange={() => setDownloadError(null)}
+              onPayloadChange={clearDownloadFeedback}
             />
             {isDense && !error ? (
               <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-900">
@@ -575,8 +582,9 @@ export function CreateStudio({
 
             {plan ? (
               <ScanBadge
-                result={scanResult}
-                isChecking={isCheckingScan}
+                result={downloadFailure?.scan ?? exportScanResult}
+                isChecking={isExporting}
+                checkingLabel={activeProgressLabel ?? undefined}
                 showIdle
               />
             ) : null}
@@ -595,63 +603,6 @@ export function CreateStudio({
                 </div>
 
                 <div className="hidden gap-2 sm:flex lg:hidden">
-                  {!freshScan ? (
-                    <button
-                      type="button"
-                      onClick={() => void handleCheckScan()}
-                      disabled={!canCheckScan}
-                      className={qoraButtonClass({
-                        variant: "secondary",
-                        size: "md",
-                        className: "flex-1",
-                      })}
-                    >
-                      {isCheckingScan ? (
-                        <Loader2
-                          className="size-4 animate-spin"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <ScanLine className="size-4" aria-hidden="true" />
-                      )}
-                      {isCheckingScan ? "Checking…" : "Check QR"}
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() => setIsExportDialogOpen(true)}
-                    disabled={!canPrimaryDownload}
-                    className={qoraButtonClass({
-                      size: "md",
-                      className: "flex-1",
-                    })}
-                  >
-                    <Download className="size-4" aria-hidden="true" />
-                    Download
-                  </button>
-                </div>
-
-                <div className="hidden gap-2 lg:flex">
-                  <button
-                    type="button"
-                    onClick={() => void handleCheckScan()}
-                    disabled={!canCheckScan}
-                    className={qoraButtonClass({
-                      variant: "secondary",
-                      size: "md",
-                      className: "flex-1",
-                    })}
-                  >
-                    {isCheckingScan ? (
-                      <Loader2
-                        className="size-4 animate-spin"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <ScanLine className="size-4" aria-hidden="true" />
-                    )}
-                    {isCheckingScan ? "Checking…" : "Check QR"}
-                  </button>
                   <button
                     type="button"
                     onClick={() => setIsExportDialogOpen(true)}
@@ -673,29 +624,52 @@ export function CreateStudio({
                   </button>
                 </div>
 
-                {plan && !scanResult && !isCheckingScan ? (
+                <div className="hidden gap-2 lg:flex">
+                  <button
+                    type="button"
+                    onClick={() => setIsExportDialogOpen(true)}
+                    disabled={!canPrimaryDownload}
+                    className={qoraButtonClass({
+                      size: "md",
+                      className: "flex-1",
+                    })}
+                  >
+                    {isExporting ? (
+                      <Loader2
+                        className="size-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Download className="size-4" aria-hidden="true" />
+                    )}
+                    {isExporting ? "Preparing…" : "Download"}
+                  </button>
+                </div>
+
+                {!isExporting && !downloadFailure ? (
                   <p className="text-[11px] leading-relaxed text-muted-foreground">
-                    Run Check QR to unlock the download.
+                    ScanCheck runs automatically on every download.
                   </p>
                 ) : null}
 
-                {isScanFailed ? (
-                  <p
+                {downloadFailure ? (
+                  <div
                     role="alert"
                     className="rounded-lg bg-red-50 px-3 py-2 text-[11px] leading-relaxed text-red-900"
                   >
-                    ScanCheck failed. Adjust the design and check again before
-                    downloading.
-                  </p>
-                ) : null}
-
-                {scanError ? (
-                  <p
-                    role="alert"
-                    className="rounded-lg bg-red-50 px-3 py-2 text-[11px] leading-relaxed text-red-900"
-                  >
-                    {scanError}
-                  </p>
+                    <p className="font-medium">
+                      ScanCheck failed — download stopped.
+                    </p>
+                    {downloadFailure.scan.notes.length > 0 ? (
+                      <ul className="mt-0.5 grid gap-0.5">
+                        {downloadFailure.scan.notes.map((note) => (
+                          <li key={note}>{note}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-0.5">{downloadFailure.message}</p>
+                    )}
+                  </div>
                 ) : null}
 
                 {downloadError ? (
@@ -796,7 +770,7 @@ export function CreateStudio({
               <p
                 className={cn(
                   "truncate text-xs font-medium",
-                  isScanFailed ? "text-destructive" : "text-foreground",
+                  downloadFailure ? "text-destructive" : "text-foreground",
                 )}
               >
                 {mobileStatus}
@@ -805,38 +779,19 @@ export function CreateStudio({
                 {mobileDetail}
               </p>
             </div>
-            {freshScan ? (
-              <button
-                type="button"
-                onClick={() => setIsExportDialogOpen(true)}
-                disabled={!canPrimaryDownload}
-                className={qoraButtonClass({ size: "md", className: "shrink-0" })}
-              >
+            <button
+              type="button"
+              onClick={() => setIsExportDialogOpen(true)}
+              disabled={!canPrimaryDownload}
+              className={qoraButtonClass({ size: "md", className: "shrink-0" })}
+            >
+              {isExporting ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
                 <Download className="size-4" aria-hidden="true" />
-                Download
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void handleCheckScan()}
-                disabled={!canCheckScan}
-                className={qoraButtonClass({
-                  variant: "secondary",
-                  size: "md",
-                  className: "shrink-0",
-                })}
-              >
-                {isCheckingScan ? (
-                  <Loader2
-                    className="size-4 animate-spin"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <ScanLine className="size-4" aria-hidden="true" />
-                )}
-                {isCheckingScan ? "Checking…" : "Check QR"}
-              </button>
-            )}
+              )}
+              {isExporting ? "Preparing…" : "Download"}
+            </button>
           </div>
         </div>
       ) : null}
@@ -845,12 +800,13 @@ export function CreateStudio({
         open={isExportDialogOpen}
         onClose={closeExportDialog}
         licensePlan={licensePlan}
-        isScanFailed={isScanFailed}
         checkoutEnabled={checkoutEnabled}
         hasLogo={Boolean(settings.logo)}
         hasProFeature={hasProFeature}
         defaultSize={settings.size}
         downloadError={downloadError}
+        scanFailure={downloadFailure}
+        progressMessage={isDownloading ? activeProgressLabel : null}
         isDownloading={isDownloading}
         isBuildingKit={isBuildingKit}
         kitProgress={kitProgress}

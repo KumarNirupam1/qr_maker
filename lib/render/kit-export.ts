@@ -202,9 +202,16 @@ export async function buildKitArchive({
   }
 
   const currentSlug = frameSlug(settings.frame.kind);
-  const currentPng = files.get(`${KIT_ROOT}/QR-Codes/qora-${currentSlug}-2048.png`);
+  const currentPngPath = `${KIT_ROOT}/QR-Codes/qora-${currentSlug}-2048.png`;
+  const currentPng = files.get(currentPngPath);
   if (!currentPng) {
     throw new Error("The current design PNG was not generated.");
+  }
+  const currentPngScan = entries.find(
+    (entry) => entry.path === currentPngPath,
+  )?.scan;
+  if (!currentPngScan) {
+    throw new Error("The current design PNG was not checked by ScanCheck.");
   }
 
   const currentPngUrl = await bytesToDataUrl(currentPng, "image/png");
@@ -233,7 +240,11 @@ export async function buildKitArchive({
   for (const sheet of printSheets) {
     const data = textBytes(sheet.contents);
     files.set(sheet.path, data);
-    entries.push({ path: sheet.path, bytes: data.byteLength });
+    entries.push({
+      path: sheet.path,
+      bytes: data.byteLength,
+      scan: currentPngScan,
+    });
   }
 
   const report = JSON.stringify(

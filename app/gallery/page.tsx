@@ -39,7 +39,8 @@ export default function GalleryPage() {
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
               Live-rendered templates for real uses. Open one in the studio to
-              set your link, colours, logo, and frame — then run Check QR.
+              set your link, colours, logo, and frame — ScanCheck runs
+              automatically on download.
             </p>
           </div>
           <Link

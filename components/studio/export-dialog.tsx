@@ -40,6 +40,7 @@ import {
 import type { StudioExportFormat } from "@/lib/render/export";
 import type { KitProgress } from "@/lib/render/kit-export";
 import { cn } from "@/lib/utils";
+import type { ScanResult } from "@/types";
 
 export interface ExportDownloadOptions {
   format: StudioExportFormat;
@@ -47,16 +48,22 @@ export interface ExportDownloadOptions {
   size: number;
 }
 
+export interface ExportScanFailure {
+  message: string;
+  scan: ScanResult;
+}
+
 interface ExportDialogProps {
   open: boolean;
   onClose: () => void;
   licensePlan: LicensePlan;
-  isScanFailed: boolean;
   checkoutEnabled: boolean;
   hasLogo: boolean;
   hasProFeature: boolean;
   defaultSize: number;
   downloadError: string | null;
+  scanFailure: ExportScanFailure | null;
+  progressMessage: string | null;
   isDownloading: boolean;
   isBuildingKit: boolean;
   kitProgress: KitProgress | null;
@@ -124,12 +131,13 @@ function ExportDialogContent({
   open,
   onClose,
   licensePlan,
-  isScanFailed,
   checkoutEnabled,
   hasLogo,
   hasProFeature,
   defaultSize,
   downloadError,
+  scanFailure,
+  progressMessage,
   isDownloading,
   isBuildingKit,
   kitProgress,
@@ -166,8 +174,9 @@ function ExportDialogContent({
     effectiveSize <= CUSTOM_PNG_MAX_SIZE;
   const formatAllowed = canExportFormat(licensePlan, format);
   const sizeAllowed = canExportPngSize(licensePlan, effectiveSize);
+  const failedTests =
+    scanFailure?.scan.tests.filter((test) => !test.ok) ?? [];
   const canDownload =
-    !isScanFailed &&
     !isDownloading &&
     !isBuildingKit &&
     !needsProFeature &&
@@ -264,16 +273,37 @@ function ExportDialogContent({
             </button>
           </div>
 
-          {isScanFailed ? (
-            <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-destructive/20 bg-red-50 px-3 py-2.5 text-xs leading-relaxed text-red-900">
+          {scanFailure ? (
+            <div
+              role="alert"
+              className="mt-4 flex items-start gap-2.5 rounded-lg border border-destructive/20 bg-red-50 px-3 py-2.5 text-xs leading-relaxed text-red-900"
+            >
               <AlertTriangle
                 className="mt-0.5 size-4 shrink-0"
                 aria-hidden="true"
               />
-              <p>
-                This design failed ScanCheck. Adjust it and run Check QR again
-                before downloading.
-              </p>
+              <div className="min-w-0">
+                <p className="font-semibold">
+                  ScanCheck failed — download stopped.
+                </p>
+                {scanFailure.scan.notes.length > 0 ? (
+                  <ul className="mt-1 grid gap-0.5">
+                    {scanFailure.scan.notes.map((note) => (
+                      <li key={note}>{note}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1">{scanFailure.message}</p>
+                )}
+                {failedTests.length > 0 ? (
+                  <p className="mt-1 font-mono text-[10px]">
+                    Failed: {failedTests.map((test) => test.name).join(", ")}
+                  </p>
+                ) : null}
+                <p className="mt-1">
+                  Adjust the design, then press Download to run ScanCheck again.
+                </p>
+              </div>
             </div>
           ) : null}
 
@@ -642,6 +672,16 @@ function ExportDialogContent({
               </div>
             ) : null}
 
+            {progressMessage ? (
+              <p
+                role="status"
+                className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs leading-relaxed text-muted-foreground"
+              >
+                <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
+                {progressMessage}
+              </p>
+            ) : null}
+
             {downloadError ? (
               <p
                 role="alert"
@@ -657,7 +697,8 @@ function ExportDialogContent({
                   className="mt-0.5 size-3.5 shrink-0"
                   aria-hidden="true"
                 />
-                Test a printed copy with your phone before a full print run.
+                ScanCheck runs automatically before saving. Test a printed copy
+                with your phone.
               </p>
               <div className="flex shrink-0 gap-2">
                 <button

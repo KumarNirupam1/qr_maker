@@ -49,7 +49,7 @@ export function getQrStudioFaq(): readonly FaqItem[] {
       id: "scan-safety",
       question: "How does ScanCheck verify that my design will scan?",
       answer:
-        "Click Check QR to run four jsQR decode passes (full size, 50% scale, 25% scale, and 1px blur) plus a contrast ratio check. Shape styles ship only when contrast is at least 4:1 — and we still advise testing a printed copy with your phone.",
+        "ScanCheck runs automatically on every download, testing the actual exported file with four jsQR decode passes (full size, 50% scale, 25% scale, and 1px blur) plus a contrast ratio check. Downloads stop if a decode check fails or contrast is below 4:1 — and we still advise testing a printed copy with your phone.",
     },
   ];
 }

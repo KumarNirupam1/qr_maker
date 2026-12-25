@@ -15,6 +15,7 @@ import type { ScanResult } from "@/types";
 interface ScanBadgeProps {
   result: ScanResult | null;
   isChecking: boolean;
+  checkingLabel?: string;
   showIdle?: boolean;
 }
 
@@ -42,6 +43,7 @@ const STATUS_CONFIG = {
 export function ScanBadge({
   result,
   isChecking,
+  checkingLabel,
   showIdle = false,
 }: ScanBadgeProps) {
   if (!result && !isChecking) {
@@ -51,10 +53,11 @@ export function ScanBadge({
 
     return (
       <div className="rounded-lg border border-border bg-background p-3">
-        <p className="text-xs font-medium text-foreground">Not checked yet</p>
+        <p className="text-xs font-medium text-foreground">
+          ScanCheck runs on download
+        </p>
         <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-          Finish customising, then click Check QR to run the four-scale browser
-          scan test.
+          Every download is tested automatically before the file is saved.
         </p>
       </div>
     );
@@ -91,8 +94,8 @@ export function ScanBadge({
                 aria-hidden="true"
               />
               {isChecking && !result
-                ? "Checking ScanCheck…"
-                : (config?.label ?? "Checking…")}
+                ? (checkingLabel ?? "Running ScanCheck…")
+                : (config?.label ?? "Running ScanCheck…")}
             </span>
             {result ? (
               <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
@@ -148,7 +151,7 @@ export function ScanBadge({
         <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
           {result.status === "passed"
             ? "Automated browser check. Always test a printed copy with your phone."
-            : "Adjust the design and run Check QR again before downloading."}
+            : "Adjust the design and try again."}
         </p>
       ) : null}
     </div>
