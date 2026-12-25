@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   AlignLeft,
@@ -76,11 +76,26 @@ const FORM_GROUP_CLASS = "grid max-w-2xl gap-4";
 
 interface PayloadFormProps {
   onPayloadChange?: () => void;
+  payloadType?: PayloadType;
+  hideTabs?: boolean;
 }
 
-export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
+export function PayloadForm({
+  onPayloadChange,
+  payloadType: propPayloadType,
+  hideTabs = false,
+}: PayloadFormProps) {
+  const settings = useStudioStore((state) => state.settings);
   const payloadType = useStudioStore((state) => state.settings.payloadType);
   const setPayload = useStudioStore((state) => state.setPayload);
+
+  const effectivePayloadType = propPayloadType ?? payloadType;
+
+  useEffect(() => {
+    if (propPayloadType !== undefined && propPayloadType !== payloadType) {
+      setPayload(propPayloadType, settings.text);
+    }
+  }, [propPayloadType, payloadType, setPayload, settings.text]);
 
   const [drafts, setDrafts] = useState<PayloadDrafts>(() => {
     const current = useStudioStore.getState();
@@ -88,7 +103,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
       return DEFAULT_PAYLOAD_DRAFTS;
     }
     return hydrateDraftsFromPayload(
-      current.settings.payloadType,
+      effectivePayloadType,
       current.settings.text,
       DEFAULT_PAYLOAD_DRAFTS,
     );
@@ -108,8 +123,9 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
     app: false,
   });
 
-  const activeResult = buildPayload(payloadType, drafts);
-  const showValidationError = touched[payloadType] && !activeResult.ok;
+  const activeResult = buildPayload(effectivePayloadType, drafts);
+  const showValidationError =
+    touched[effectivePayloadType] && !activeResult.ok;
 
   function applyDrafts(
     nextType: PayloadType,
@@ -174,7 +190,7 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
   return (
     <div className="grid gap-4">
       <Tabs
-        value={payloadType}
+        value={effectivePayloadType}
         className="min-w-0"
         onValueChange={(value) => {
           const nextType = value as PayloadType;
@@ -183,7 +199,12 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
       >
         <div className="min-w-0 max-w-full rounded-lg border border-border/70 bg-muted/50 p-1.5">
           <div className="w-full min-w-0 max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <TabsList className="flex h-auto w-max max-w-none gap-1 rounded-none bg-transparent p-0">
+            <TabsList
+              className={cn(
+                "flex h-auto w-max max-w-none gap-1 rounded-none bg-transparent p-0",
+                hideTabs ? "hidden" : undefined,
+              )}
+            >
               {PAYLOAD_TABS.map((tab) => (
                 <TabsTrigger
                   key={tab.value}

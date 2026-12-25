@@ -86,13 +86,15 @@ const PAYLOAD_LABELS: Record<PayloadType, string> = {
   upi: "UPI",
   email: "Email",
   phone: "Phone",
-  vcard: "vCard",
+  vcard: "Contact",
   pdf: "PDF",
   file: "File",
   "multi-url": "Multi-URL",
   socials: "Socials",
   app: "App",
 };
+
+export { PAYLOAD_LABELS };
 
 function requirePayload(result: PayloadResult): string {
   if (!result.ok) {
@@ -475,6 +477,19 @@ export function resolveTemplateSettings(
     frame: { ...template.frame },
     quietZone: 4,
     size: 1024,
+  };
+}
+
+export function applyTemplateSettings(
+  current: StyleSettings,
+  template: CatalogTemplate,
+): StyleSettings {
+  const templateSettings = resolveTemplateSettings(template);
+  return {
+    ...current,
+    ...templateSettings,
+    payloadType: current.payloadType,
+    text: current.text,
   };
 }
 

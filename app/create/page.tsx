@@ -22,7 +22,7 @@ async function StudioWithCheckout() {
     dodoConfig?.webhookKey && isDodoProductMapConfigured(),
   );
 
-  return <CreateStudio checkoutEnabled={checkoutEnabled} />;
+  return <CreateStudio checkoutEnabled={checkoutEnabled} variant="steps" />;
 }
 
 export default function CreatePage() {

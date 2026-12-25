@@ -14,6 +14,7 @@ import { FramePicker } from "@/components/studio/frame-picker";
 import { LogoUploader } from "@/components/studio/logo-uploader";
 import { PayloadForm } from "@/components/studio/payload-form";
 import { ScanBadge } from "@/components/studio/scan-badge";
+import { CreateStudioSteps } from "@/components/studio/create-studio-steps";
 import {
   ColorControls,
   StyleControls,
@@ -67,6 +68,7 @@ type QrState =
 interface CreateStudioProps {
   initialSettings?: StyleSettings;
   checkoutEnabled?: boolean;
+  variant?: "classic" | "steps";
 }
 
 interface ExportProgress {
@@ -114,7 +116,11 @@ function withTemplateParam(query: string, currentSearch: string): string {
 export function CreateStudio({
   initialSettings,
   checkoutEnabled = false,
+  variant = "classic",
 }: CreateStudioProps = {}) {
+  if (variant === "steps") {
+    return <CreateStudioSteps initialSettings={initialSettings} checkoutEnabled={checkoutEnabled} />;
+  }
   const studioRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const settings = useStudioStore((state) => state.settings);
