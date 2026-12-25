@@ -65,7 +65,7 @@ const PAYLOAD_TABS: {
 ];
 
 const TAB_ITEM_CLASS =
-  "flex h-auto min-w-[4.4rem] flex-none flex-col items-center gap-1 rounded-lg px-3 py-2 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground data-active:bg-background data-active:text-foreground data-active:shadow-none lg:min-w-0 lg:flex-1";
+  "flex h-auto min-w-[4.4rem] flex-none flex-col items-center gap-1 rounded-lg px-3 py-2 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground data-active:bg-background data-active:text-foreground data-active:shadow-none";
 
 const FIELD_CLASS =
   "h-11 rounded-lg border-border bg-background px-3.5 text-sm";
@@ -175,14 +175,15 @@ export function PayloadForm({ onPayloadChange }: PayloadFormProps) {
     <div className="grid gap-4">
       <Tabs
         value={payloadType}
+        className="min-w-0"
         onValueChange={(value) => {
           const nextType = value as PayloadType;
           applyDrafts(nextType, drafts, false);
         }}
       >
-        <div className="rounded-lg border border-border/70 bg-muted/50 p-1.5">
-          <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <TabsList className="flex h-auto w-max gap-1 rounded-none bg-transparent p-0 lg:w-full">
+        <div className="min-w-0 max-w-full rounded-lg border border-border/70 bg-muted/50 p-1.5">
+          <div className="w-full min-w-0 max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <TabsList className="flex h-auto w-max max-w-none gap-1 rounded-none bg-transparent p-0">
               {PAYLOAD_TABS.map((tab) => (
                 <TabsTrigger
                   key={tab.value}

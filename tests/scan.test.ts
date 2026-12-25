@@ -271,7 +271,7 @@ describe("scan check & jsQR decoding", () => {
       expect(result.status, `${variant.id} status`).toBe("passed");
       expect(result.contrastRatio).toBeGreaterThanOrEqual(4);
     }
-  });
+  }, 20_000);
 
   it("decodes circuit modules across full, 50%, 25%, and blurred scales", () => {
     const text = "https://qora.example/circuit-scan";

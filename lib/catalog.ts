@@ -9,7 +9,10 @@ import {
   getStylePatch,
   type QRStyleId,
 } from "@/lib/presets";
-import { serializeSettingsToSearch } from "@/lib/url-state";
+import {
+  parseSettingsFromSearch,
+  serializeSettingsToSearch,
+} from "@/lib/url-state";
 import type { Fill, FrameOptions, PayloadType, StyleSettings } from "@/types";
 
 export type UseCaseId =
@@ -475,8 +478,42 @@ export function resolveTemplateSettings(
   };
 }
 
+function searchParams(search: string): URLSearchParams {
+  return new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+}
+
+export function getTemplateIdFromSearch(search: string): string | null {
+  const templateId = searchParams(search).get("template");
+  return CATALOG_TEMPLATES.some((template) => template.id === templateId)
+    ? templateId
+    : null;
+}
+
+export function resolveTemplateSettingsFromSearch(
+  search: string,
+): StyleSettings | null {
+  const templateId = getTemplateIdFromSearch(search);
+  if (!templateId) {
+    return null;
+  }
+
+  const template = CATALOG_TEMPLATES.find(
+    (candidate) => candidate.id === templateId,
+  );
+  if (!template) {
+    return null;
+  }
+
+  return parseSettingsFromSearch(search, resolveTemplateSettings(template))
+    .settings;
+}
+
 export function buildTemplateHref(template: CatalogTemplate): string {
-  return `/create?${serializeSettingsToSearch(resolveTemplateSettings(template))}`;
+  const params = new URLSearchParams(
+    serializeSettingsToSearch(resolveTemplateSettings(template)),
+  );
+  params.set("template", template.id);
+  return `/create?${params.toString()}`;
 }
 
 export function getCatalogCardModels(): CatalogCardModel[] {

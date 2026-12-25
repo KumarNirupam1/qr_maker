@@ -8,7 +8,7 @@ import {
 import type { StyleSettings } from "@/types";
 
 describe("URL state serialization", () => {
-  it("round-trips full style settings including frame and payload", () => {
+  it("round-trips style settings including frame and type without payload text", () => {
     const style = QR_STYLES[3];
     const settings: StyleSettings = {
       ...DEFAULT_SETTINGS,
@@ -33,10 +33,51 @@ describe("URL state serialization", () => {
 
     const query = serializeSettingsToSearch(settings);
     const parsed = parseSettingsFromSearch(query);
+    const expected = { ...settings, text: DEFAULT_SETTINGS.text };
 
+    expect(new URLSearchParams(query).has("text")).toBe(false);
+    expect(query).not.toContain("Caf%C3%A9");
+    expect(query).not.toContain("p%40ss");
     expect(parsed.found).toBe(true);
-    expect(parsed.settings).toEqual(settings);
-    expect(parseSettingsFromSearch(`?${query}`).settings).toEqual(settings);
+    expect(parsed.settings).toEqual(expected);
+    expect(parseSettingsFromSearch(`?${query}`).settings).toEqual(expected);
+  });
+
+  it("never serializes Wi-Fi names, passwords, or encoded payload content", () => {
+    const settings: StyleSettings = {
+      ...DEFAULT_SETTINGS,
+      payloadType: "wifi",
+      text: "WIFI:T:WPA;S:PrivateNetwork;P:super-secret-password;;",
+    };
+
+    const query = serializeSettingsToSearch(settings);
+    const params = new URLSearchParams(query);
+
+    expect(params.get("type")).toBe("wifi");
+    expect(params.has("text")).toBe(false);
+    expect(query).not.toContain("WIFI");
+    expect(query).not.toContain("PrivateNetwork");
+    expect(query).not.toContain("super-secret-password");
+  });
+
+  it("ignores legacy URL payload text and keeps the base content", () => {
+    const base: StyleSettings = {
+      ...DEFAULT_SETTINGS,
+      text: "Private content kept in memory",
+    };
+    const legacy = parseSettingsFromSearch(
+      "?type=wifi&text=WIFI%3AT%3AWPA%3BS%3ASecret%3BP%3Dhunter2%3B%3B&shape=rounded",
+      base,
+    );
+
+    expect(legacy.found).toBe(true);
+    expect(legacy.settings.text).toBe(base.text);
+    expect(legacy.settings.payloadType).toBe("wifi");
+    expect(legacy.settings.moduleShape).toBe("rounded");
+
+    const textOnly = parseSettingsFromSearch("?text=SECRET_PAYLOAD", base);
+    expect(textOnly.found).toBe(false);
+    expect(textOnly.settings).toEqual(base);
   });
 
   it("never serializes uploaded logo data", () => {

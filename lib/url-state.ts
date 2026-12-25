@@ -41,7 +41,6 @@ const FINDER_SHAPES: readonly FinderShape[] = [
 ];
 
 const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
-const MAX_SHARED_TEXT_LENGTH = 1500;
 const MAX_FRAME_LABEL_LENGTH = 60;
 const MIN_SHARED_SIZE = 100;
 const MAX_SHARED_SIZE = 4096;
@@ -51,7 +50,6 @@ const MAX_SHARED_QUIET_ZONE = 16;
 const SETTING_KEYS = [
   "v",
   "type",
-  "text",
   "shape",
   "finder",
   "artistic",
@@ -159,7 +157,6 @@ export function serializeSettingsToSearch(settings: StyleSettings): string {
 
   params.set("v", "1");
   params.set("type", settings.payloadType);
-  params.set("text", settings.text.slice(0, MAX_SHARED_TEXT_LENGTH));
   params.set("shape", settings.moduleShape);
   params.set("finder", settings.finderShape);
   if (settings.artisticStyle !== "none") {
@@ -241,12 +238,6 @@ export function parseSettingsFromSearch(
     ? (artisticRaw as ArtisticStyle)
     : base.artisticStyle;
 
-  const textRaw = params.get("text");
-  const text =
-    textRaw !== null
-      ? textRaw.slice(0, MAX_SHARED_TEXT_LENGTH)
-      : base.text;
-
   const quietRaw = Number(params.get("quiet"));
   const quietZone =
     params.has("quiet") && Number.isFinite(quietRaw)
@@ -270,7 +261,7 @@ export function parseSettingsFromSearch(
 
   const settings: StyleSettings = {
     payloadType,
-    text,
+    text: base.text,
     moduleShape,
     finderShape,
     artisticStyle,

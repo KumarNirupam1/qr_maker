@@ -151,12 +151,15 @@ describe("public catalog card merging", () => {
       frame: { kind: "counter-card", label: "Scan the menu" },
     });
     expect(cards[0]?.href.startsWith("/create?")).toBe(true);
-    const parsed = parseSettingsFromSearch(
+    const hrefParams = new URLSearchParams(
       cards[0]?.href.slice("/create?".length) ?? "",
     );
+    expect(hrefParams.has("text")).toBe(false);
+    expect(hrefParams.get("type")).toBe("url");
+    const parsed = parseSettingsFromSearch(hrefParams.toString());
     expect(parsed.found).toBe(true);
     if (parsed.found) {
-      expect(parsed.settings.text).toBe("https://example.com/managed-menu");
+      expect(parsed.settings.text).toBe(DEFAULT_SETTINGS.text);
       expect(parsed.settings.frame).toEqual({
         kind: "counter-card",
         label: "Scan the menu",

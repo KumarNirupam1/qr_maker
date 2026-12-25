@@ -17,6 +17,13 @@ export function ExampleGallery({ examples }: ExampleGalleryProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
 
   function loadExample(example: CatalogCardModel) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("template", example.id);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${url.pathname}${url.search}${url.hash}`,
+    );
     replaceSettings({ ...example.previewSettings, size: 1024 });
     setActiveId(example.id);
     window.requestAnimationFrame(() => {

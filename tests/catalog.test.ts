@@ -8,6 +8,7 @@ import {
   getPrimaryTemplateForUseCase,
   getUseCaseBySlug,
   resolveTemplateSettings,
+  resolveTemplateSettingsFromSearch,
 } from "@/lib/catalog";
 import {
   buildPayload,
@@ -15,7 +16,6 @@ import {
   hydrateDraftsFromPayload,
 } from "@/lib/payload";
 import { DEFAULT_SETTINGS } from "@/lib/presets";
-import { parseSettingsFromSearch } from "@/lib/url-state";
 import type { UseCaseId } from "@/lib/catalog";
 
 describe("design catalog", () => {
@@ -105,25 +105,29 @@ describe("design catalog", () => {
     }
   });
 
-  it("prefills /create with settings that round-trip through the URL", () => {
+  it("restores every template preset from its link without URL payload text", () => {
     for (const template of CATALOG_TEMPLATES) {
       const resolved = resolveTemplateSettings(template);
       const href = buildTemplateHref(template);
+      const url = new URL(href, "https://qora.test");
+      const params = url.searchParams;
 
       expect(href.startsWith("/create?")).toBe(true);
-      const parsed = parseSettingsFromSearch(href.slice("/create?".length));
-
-      expect(parsed.found, template.id).toBe(true);
-      expect(parsed.settings, template.id).toEqual(resolved);
-      expect(parsed.settings.frame, template.id).toEqual(template.frame);
-      expect(parsed.settings.payloadType, template.id).toBe(
-        template.payloadType,
+      expect(params.get("template")).toBe(template.id);
+      expect(params.get("type")).toBe(template.payloadType);
+      expect(params.has("text")).toBe(false);
+      expect(Array.from(params.values())).not.toContain(template.text);
+      expect(resolveTemplateSettingsFromSearch(url.search), template.id).toEqual(
+        resolved,
       );
-      expect(parsed.settings.text, template.id).toBe(template.text);
-      expect(parsed.settings.quietZone, template.id).toBeGreaterThanOrEqual(4);
-      expect(parsed.settings.size, template.id).toBe(1024);
       expect(resolved.logo).toBeUndefined();
+      expect(resolved.quietZone).toBeGreaterThanOrEqual(4);
+      expect(resolved.size).toBe(1024);
     }
+
+    expect(
+      resolveTemplateSettingsFromSearch("?template=not-a-template"),
+    ).toBeNull();
   });
 
   it("hydrates studio payload drafts for UPI and Wi-Fi templates", () => {

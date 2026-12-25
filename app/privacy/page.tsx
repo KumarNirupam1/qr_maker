@@ -14,7 +14,7 @@ const SECTIONS = [
     title: "QR content and uploaded logos",
     paragraphs: [
       "QR creation, rendering, and ScanCheck run in your browser. Qora does not send your QR payload to a QR-generation API or save generated QR images or uploaded logos in an application database.",
-      "If you copy or open a shared design link, its URL can contain the QR payload as query parameters. Opening that link sends the URL to the website like any other page request; it can also remain in browser history and be visible to people you share it with. Do not put sensitive information, such as a private Wi-Fi password, in a link you intend to share.",
+      "Shared design links can contain design settings such as colours, shape, frame, payload type, and an optional built-in template ID. They never contain the content encoded in your QR, Wi-Fi credentials, uploaded logos, generated images, or scan history. Content stays in this browser, and older links that include a content parameter are ignored and that parameter is removed when the studio opens.",
       "Uploaded logos remain in your browser and are not included in shared design links.",
     ],
   },
@@ -58,12 +58,12 @@ export default function PrivacyPage() {
           Privacy
         </h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          Last updated: December 18, 2026
+          Last updated: December 25, 2026
         </p>
         <p className="mt-6 rounded-xl border border-border bg-muted/30 p-4 text-sm leading-relaxed text-foreground/80">
-          Qora creates QR codes in your browser. Shared links can contain
-          the content encoded in your QR, so treat them as sensitive when
-          appropriate.
+          Qora creates QR codes in your browser. Shared links contain design
+          settings and an optional template ID only — never the content encoded
+          in your QR, Wi-Fi credentials, or uploaded logos.
         </p>
 
         <div className="mt-8 grid gap-4">

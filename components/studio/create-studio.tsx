@@ -37,6 +37,10 @@ import {
   getDefaultPngSize,
   isPaidPlan,
 } from "@/lib/entitlements";
+import {
+  getTemplateIdFromSearch,
+  resolveTemplateSettingsFromSearch,
+} from "@/lib/catalog";
 import { isCollectionFrameKind } from "@/lib/frame-kinds";
 import { createQrCode } from "@/lib/qr";
 import { drawRenderPlan } from "@/lib/render/canvas";
@@ -85,6 +89,17 @@ function safeFilename(value: string): string {
   return cleaned || "Untitled 1";
 }
 
+function withTemplateParam(query: string, currentSearch: string): string {
+  const params = new URLSearchParams(query);
+  const templateId = getTemplateIdFromSearch(currentSearch);
+
+  if (templateId) {
+    params.set("template", templateId);
+  }
+
+  return params.toString();
+}
+
 export function CreateStudio({
   initialSettings,
   checkoutEnabled = false,
@@ -118,19 +133,29 @@ export function CreateStudio({
 
     if (!hydratedUrlRef.current) {
       hydratedUrlRef.current = true;
+      const currentSearch = window.location.search;
+      const templateSettings = initialSettings
+        ? null
+        : resolveTemplateSettingsFromSearch(currentSearch);
       const parsed = parseSettingsFromSearch(
-        window.location.search,
-        initialSettings ?? state.settings,
+        currentSearch,
+        templateSettings ?? initialSettings ?? state.settings,
       );
 
-      if (parsed.found) {
+      if (parsed.found || parsed.settings !== state.settings) {
         state.replaceSettings(parsed.settings);
-        lastSyncedSettingsRef.current = parsed.settings;
-      } else if (initialSettings) {
-        state.replaceSettings(initialSettings);
-        lastSyncedSettingsRef.current = initialSettings;
-      } else {
-        lastSyncedSettingsRef.current = state.settings;
+      }
+      lastSyncedSettingsRef.current = parsed.settings;
+
+      const params = new URLSearchParams(currentSearch);
+      if (params.has("text")) {
+        params.delete("text");
+        const query = params.toString();
+        window.history.replaceState(
+          window.history.state,
+          "",
+          `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+        );
       }
       return;
     }
@@ -141,10 +166,13 @@ export function CreateStudio({
     }
 
     lastSyncedSettingsRef.current = current;
-    const query = serializeSettingsToSearch(current);
+    const query = withTemplateParam(
+      serializeSettingsToSearch(current),
+      window.location.search,
+    );
     const nextUrl = query
-      ? `${window.location.pathname}?${query}`
-      : window.location.pathname;
+      ? `${window.location.pathname}?${query}${window.location.hash}`
+      : `${window.location.pathname}${window.location.hash}`;
     window.history.replaceState(window.history.state, "", nextUrl);
   }, [settings, initialSettings]);
 
@@ -385,7 +413,10 @@ export function CreateStudio({
     setShareError(null);
 
     try {
-      const query = serializeSettingsToSearch(settings);
+      const query = withTemplateParam(
+        serializeSettingsToSearch(settings),
+        window.location.search,
+      );
       const shareUrl = `${window.location.origin}${window.location.pathname}${query ? `?${query}` : ""}`;
       await navigator.clipboard.writeText(shareUrl);
       setCopiedLink(true);
@@ -703,7 +734,7 @@ export function CreateStudio({
                     ) : (
                       <Link2 className="size-3.5" aria-hidden="true" />
                     )}
-                    {copiedLink ? "Link copied" : "Copy link"}
+                    {copiedLink ? "Style link copied" : "Copy style link"}
                   </button>
                 </div>
 
